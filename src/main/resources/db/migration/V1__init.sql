@@ -323,6 +323,7 @@ CREATE TABLE `courses` (
   `user_id` bigint NOT NULL,
 
   `status` varchar(20) NOT NULL DEFAULT 'PENDING',
+  `description` varchar(500),
   `price` bigint NOT NULL,
   `language_code` varchar(3) NOT NULL,
 

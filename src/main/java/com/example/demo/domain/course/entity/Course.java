@@ -25,6 +25,7 @@ public class Course extends BaseTimeEntity {
 //    language_code	언어 분류	ENUM	    NOT NULL
 //    created_at	등록 날짜	DATETIME	NOT NULL DEFAULT CURRENT_TIMESTAMP
 //    updated_at    수정 날짜     DATETIME
+//    description	설명	        VARCHAR(500)
 
     @Column(name = "course_name", nullable = false, length = 100)
     private String courseName;
@@ -54,5 +55,8 @@ public class Course extends BaseTimeEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "language_code", nullable = false, length = 3)
     private LanguageCode languageCode;
+
+    @Column(name = "description", length = 500)
+    private String description;
 
 }
