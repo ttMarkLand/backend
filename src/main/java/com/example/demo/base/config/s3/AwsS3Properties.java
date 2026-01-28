@@ -2,7 +2,7 @@ package com.example.demo.base.config.s3;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-@ConfigurationProperties(prefix = "app.s3")
+@ConfigurationProperties(prefix = "aws.s3")
 public class AwsS3Properties {
     private String endpoint;
     private String region;
