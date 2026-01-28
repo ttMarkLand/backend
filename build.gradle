@@ -1,6 +1,6 @@
 plugins {
 	id 'java'
-	id 'org.springframework.boot' version '3.3.7'
+	id 'org.springframework.boot' version '3.5.10'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
 
@@ -29,6 +29,15 @@ ext {
 	mapstructVersion = "1.6.3"
 	lombokMapstructBindingVersion = "0.2.0"
 	querydslVersion = "5.1.0"
+}
+
+/**
+ * Spring AI BOM (버전은 여기서만 관리)
+ */
+dependencyManagement {
+	imports {
+		mavenBom "org.springframework.ai:spring-ai-bom:1.1.2"
+	}
 }
 
 dependencies {
@@ -73,11 +82,16 @@ dependencies {
 	testAnnotationProcessor 'org.projectlombok:lombok'
 	testAnnotationProcessor "org.projectlombok:lombok-mapstruct-binding:${lombokMapstructBindingVersion}"
 	testAnnotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
+
+	// AWS SDK v2 - S3
+	implementation platform("software.amazon.awssdk:bom:2.25.52")
+	implementation "software.amazon.awssdk:s3"
+
+	// Gemini (API Key 방식: Google GenAI)
+	// ※ BOM이 버전 관리하므로 버전 명시하지 않음
+	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
 }
 
-/*
- - MapStruct 기본 정책을 빌드 단계에서 강제
- */
 tasks.withType(JavaCompile).configureEach {
 	options.compilerArgs += [
 			"-Amapstruct.defaultComponentModel=spring",
