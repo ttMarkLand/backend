@@ -86,6 +86,10 @@ dependencies {
 	// AWS SDK v2 - S3
 	implementation platform("software.amazon.awssdk:bom:2.25.52")
 	implementation "software.amazon.awssdk:s3"
+	implementation "software.amazon.awssdk:auth"
+	implementation "software.amazon.awssdk:regions"
+	implementation "software.amazon.awssdk:apache-client"
+	implementation "software.amazon.awssdk:s3-transfer-manager"
 
 	// Gemini (API Key 방식: Google GenAI)
 	// ※ BOM이 버전 관리하므로 버전 명시하지 않음
