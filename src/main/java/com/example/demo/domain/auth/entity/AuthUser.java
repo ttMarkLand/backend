@@ -27,7 +27,7 @@ public class AuthUser {
     @Column(name = "login_id", length = 64, unique = true)
     private String loginId; // 소셜만 쓰면 null 가능
 
-    @Column(name = "password_hash", length = 255)
+    @Column(name = "password_hash")
     private String passwordHash; // 소셜만 쓰면 null 가능
 
     @Column(name = "password_changed_at")
