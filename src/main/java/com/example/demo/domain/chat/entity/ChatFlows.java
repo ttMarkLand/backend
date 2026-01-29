@@ -7,6 +7,9 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -58,6 +61,10 @@ public class ChatFlows {
     @Column(name = "is_active", nullable = false)
     @ColumnDefault("TRUE")
     private Boolean isActive = true;
+
+    @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL)
+    @OrderBy("displayOrder ASC") // 정렬 조건 추가
+    private List<ChatFlows> children = new ArrayList<>();
 
     // 편의상 생성자 (필요 시 추가)
     public ChatFlows(NodeType nodeType, String responseMessage) {
