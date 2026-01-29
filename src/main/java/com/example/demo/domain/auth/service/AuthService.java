@@ -122,4 +122,6 @@ public class AuthService {
     private ResponseStatusException unauthorized() {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
+
+
 }
