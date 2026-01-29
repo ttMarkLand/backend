@@ -41,7 +41,7 @@ public class ExpertApplicationService {
                 List.of(Status.PENDING)
         );
         if (exists) {
-            throw new BusinessException(ErrorCode.EXPERT_APPLICATION_ALREADY_PENDING);
+            throw new BusinessException(ErrorCode.CONFLICT);
         }
 
         // 2. expert_applications db 저장

@@ -31,7 +31,7 @@ public class AuthSession extends BasePkEntity {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
-    @Column(name = "refresh_hash", nullable = false, length = 64)
+    @Column(name = "refresh_hash", nullable = false, columnDefinition = "char(64)")
     private String refreshHash;
 
     @Column(name = "expires_at", nullable = false)
@@ -40,7 +40,7 @@ public class AuthSession extends BasePkEntity {
     @Column(name = "revoked_at")
     private LocalDateTime revokedAt;
 
-    @Column(name = "replaced_by_hash", length = 64)
+    @Column(name = "replaced_by_hash", columnDefinition = "char(64)")
     private String replacedByHash;
 
     @Column(name = "created_at", nullable = false)
