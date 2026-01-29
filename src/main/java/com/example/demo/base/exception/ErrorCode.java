@@ -1,0 +1,38 @@
+package com.example.demo.base.exception;
+
+public enum ErrorCode {
+
+    // 400
+    VALIDATION_ERROR(400, "요청 값이 올바르지 않습니다."),
+    BAD_REQUEST(400, "잘못된 요청입니다."),
+
+    // 401 / 403
+    UNAUTHORIZED(401, "인증이 필요합니다."),
+    FORBIDDEN(403, "권한이 없습니다."),
+
+    // 404
+    USER_NOT_FOUND(404, "사용자를 찾을 수 없습니다."),
+    RESOURCE_NOT_FOUND(404, "리소스를 찾을 수 없습니다."),
+
+    // 409
+    CONFLICT(409, "충돌이 발생했습니다."),
+
+    // 500
+    INTERNAL_ERROR(500, "서버 오류가 발생했습니다.");
+
+    private final int status;
+    private final String defaultMessage;
+
+    ErrorCode(int status, String defaultMessage) {
+        this.status = status;
+        this.defaultMessage = defaultMessage;
+    }
+
+    public int status() {
+        return status;
+    }
+
+    public String defaultMessage() {
+        return defaultMessage;
+    }
+}
