@@ -96,6 +96,9 @@ dependencies {
 	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
 }
 
+/*
+ - MapStruct 기본 정책을 빌드 단계에서 강제
+ */
 tasks.withType(JavaCompile).configureEach {
 	options.compilerArgs += [
 			"-Amapstruct.defaultComponentModel=spring",
