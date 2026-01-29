@@ -1,32 +1,87 @@
 package com.example.demo.domain.auth.controller;
 
-
 import com.example.demo.base.config.CookieProperties;
-import com.example.demo.domain.auth.DTO.LoginRequest;
-import com.example.demo.domain.auth.DTO.LoginResponse;
 import com.example.demo.domain.auth.service.AuthService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
 
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
+
     private final AuthService authService;
     private final CookieProperties cookieProps;
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest req){
-    var result = authService.login(req.loginId(), req.password());
-    return null;
+    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest req) {
+        var result = authService.login(req.loginId(), req.password());
 
+        ResponseCookie refreshCookie = buildRefreshCookie(result.refreshOpaque());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+                .body(new LoginResponse(result.accessToken()));
     }
 
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(@CookieValue(name = "${app.cookie.refresh-name}", required = false) String refreshOpaque) {
+        // ↑ @CookieValue에 프로퍼티 직접 주입이 애매하면 아래처럼 이름 상수로 받는 방식으로 바꾸는 걸 추천
+        // 또는 @CookieValue(name="refresh")로 고정하고 cookieProps.refreshName과 동일하게 맞추기
 
+        var result = authService.refresh(refreshOpaque);
 
+        ResponseCookie refreshCookie = buildRefreshCookie(result.refreshOpaque());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+                .body(new LoginResponse(result.accessToken()));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@CookieValue(name = "refresh", required = false) String refreshOpaque) {
+        authService.logout(refreshOpaque);
+
+        ResponseCookie cleared = clearRefreshCookie();
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, cleared.toString())
+                .build();
+    }
+
+    private ResponseCookie buildRefreshCookie(String value) {
+        var b = ResponseCookie.from(cookieProps.getRefreshName(), value)
+                .httpOnly(cookieProps.isHttpOnly())
+                .secure(cookieProps.isSecure())
+                .path(cookieProps.getPath() == null ? "/" : cookieProps.getPath())
+                .sameSite(cookieProps.getSameSite() == null ? "Lax" : cookieProps.getSameSite())
+                .maxAge(Duration.ofDays(cookieProps.getRefreshTtlDays()));
+
+        if (cookieProps.getDomain() != null && !cookieProps.getDomain().isBlank()) {
+            b.domain(cookieProps.getDomain());
+        }
+        return b.build();
+    }
+
+    private ResponseCookie clearRefreshCookie() {
+        var b = ResponseCookie.from(cookieProps.getRefreshName(), "")
+                .httpOnly(true)
+                .secure(cookieProps.isSecure())
+                .path(cookieProps.getPath() == null ? "/" : cookieProps.getPath())
+                .sameSite(cookieProps.getSameSite() == null ? "Lax" : cookieProps.getSameSite())
+                .maxAge(0);
+
+        if (cookieProps.getDomain() != null && !cookieProps.getDomain().isBlank()) {
+            b.domain(cookieProps.getDomain());
+        }
+        return b.build();
+    }
+
+    // --- DTO ---
+    public record LoginRequest(String loginId, String password) {}
+    public record LoginResponse(String accessToken) {}
 }
