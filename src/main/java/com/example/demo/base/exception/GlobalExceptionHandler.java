@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.validation.BindException;
 
 import java.util.List;
 
@@ -47,7 +48,31 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
-    // 3) 그 외 예상 못한 예외는 500으로 통일 (운영에서는 로그 꼭 남기기)
+    // 3) multipart/@ModelAttribute 검증 실패 (폼 검증 용)
+    @ExceptionHandler(BindException.class)
+    public ResponseEntity<ErrorResponse> handleBindException(
+            BindException ex,
+            HttpServletRequest request
+    ) {
+        List<ErrorResponse.FieldError> errors = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(e -> new ErrorResponse.FieldError(e.getField(), e.getDefaultMessage()))
+                .toList();
+
+        ErrorCode code = ErrorCode.VALIDATION_ERROR;
+
+        return ResponseEntity.status(code.status())
+                .body(ErrorResponse.of(
+                        code,
+                        "요청 값이 올바르지 않습니다.",
+                        code.status(),
+                        request.getRequestURI(),
+                        errors
+                ));
+    }
+
+    // 4) 그 외 예상 못한 예외는 500으로 통일 (운영에서는 로그 꼭 남기기)
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception e, HttpServletRequest req) {
         // TODO: log.error("Unhandled exception", e);
@@ -61,4 +86,6 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
     }
+
+
 }

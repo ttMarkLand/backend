@@ -17,6 +17,7 @@ public enum ErrorCode {
     // 409
     CONFLICT(409, "충돌이 발생했습니다."),
 
+
     // 500
     INTERNAL_ERROR(500, "서버 오류가 발생했습니다.");
 
