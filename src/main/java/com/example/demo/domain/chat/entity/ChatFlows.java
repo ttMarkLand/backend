@@ -10,8 +10,8 @@ import org.hibernate.annotations.OnDeleteAction;
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(
         name = "chat_flows",
@@ -29,7 +29,7 @@ public class ChatFlows {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id", foreignKey = @ForeignKey(name = "fk_chat_flows_parent"))
     @OnDelete(action = OnDeleteAction.CASCADE) // DDL: ON DELETE CASCADE 반영
-    private ChatFlows parent;
+    private ChatFlows parentId;
 
     // [2] 흐름 제어 (Next Node)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -62,7 +62,7 @@ public class ChatFlows {
     @ColumnDefault("TRUE")
     private Boolean isActive = true;
 
-    @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "parentId", cascade = CascadeType.ALL)
     @OrderBy("displayOrder ASC") // 정렬 조건 추가
     private List<ChatFlows> children = new ArrayList<>();
 
