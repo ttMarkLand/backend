@@ -13,7 +13,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/chatTalk")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "http://localhost:3000", allowCredentials = "true")
 public class ChatController {
 
     private final ChatFlowsService chatFlowsService;
