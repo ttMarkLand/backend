@@ -1,14 +1,17 @@
-package com.example.demo.base.entity;
+package com.example.demo.base.S3.entity;
 
+import com.example.demo.base.entity.BasePkEntity;
 import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
@@ -24,7 +27,11 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_upload_staging_files_expires_at", columnList = "expires_at")
         }
 )
-public class UploadStagingFile extends BasePkEntity{
+public class UploadStagingFile extends BasePkEntity {
+
+
+    @Column(name = "upload_by", nullable = false)
+    private Long userId;
 
     // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -35,7 +42,7 @@ public class UploadStagingFile extends BasePkEntity{
             updatable = false,
             foreignKey = @ForeignKey(name = "fk_upload_staging_files_user")
     )
-    private User uploadByUser;
+    private User uploadBy;
 
     @Column(name = "storage_provider", nullable = false, length = 50)
     private String storageProvider;
