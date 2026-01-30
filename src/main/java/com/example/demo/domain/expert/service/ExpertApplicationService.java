@@ -3,13 +3,15 @@ package com.example.demo.domain.expert.service;
 import com.example.demo.base.enums.Status;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.expert.dto.ExpertApplicationResponse;
 import com.example.demo.domain.expert.dto.ExpertApplyRequest;
 import com.example.demo.domain.expert.entity.ExpertApplication;
 import com.example.demo.domain.expert.entity.ExpertApplicationDetail;
+import com.example.demo.domain.expert.mapping.ExpertApplicationMapper;
 import com.example.demo.domain.expert.mapping.ExpertApplicationDetailMapper;
 import com.example.demo.domain.expert.repository.ExpertApplicationRepository;
 import com.example.demo.domain.expert.repository.ExpertApplicationDetailRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +23,7 @@ public class ExpertApplicationService {
 
     private final ExpertApplicationRepository applicationRepository;
     private final ExpertApplicationDetailRepository applicationDetailRepository;
+    private final ExpertApplicationMapper applicationMapper;
     private final ExpertApplicationDetailMapper detailMapper;
 
     /*
@@ -33,7 +36,7 @@ public class ExpertApplicationService {
     */
 
     @Transactional
-    public Long apply(Long userId, ExpertApplyRequest req) {
+    public ExpertApplicationResponse apply(Long userId, ExpertApplyRequest req) {
 
         // 1. 중복 신청 차단
         boolean exists = applicationRepository.existsByUserIdAndStatusIn(
@@ -41,7 +44,7 @@ public class ExpertApplicationService {
                 List.of(Status.PENDING)
         );
         if (exists) {
-            throw new BusinessException(ErrorCode.CONFLICT);
+            throw new BusinessException(ErrorCode.CONFLICT, "이미 심사 대기중인 전문가 신청이 존재합니다.");
         }
 
         // 2. expert_applications db 저장
@@ -51,13 +54,18 @@ public class ExpertApplicationService {
         ExpertApplication saved = applicationRepository.save(app);
 
         // 3. 계좌번호 임시로 원문 저장, 응답 시 무조건 마스킹
-        String storedAccountNumber = req.getAccountNumber().trim();
+        String storedAccountNumber  = req.getAccountNumber() == null ? "" :
+                req.getAccountNumber().replaceAll("[^0-9]", "");
+
+        if (storedAccountNumber.length() < 6 || storedAccountNumber.length() > 30) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR);
+        }
 
         // 4. expert_application_detail 저장 (폼 내용)
         ExpertApplicationDetail detail = detailMapper.toEntity(req, storedAccountNumber);
         detail.setExpertApplicationId(saved.getId()); // 공유 PK
         applicationDetailRepository.save(detail);
 
-        return saved.getId();
+        return applicationMapper.toResponse(saved);
     }
 }

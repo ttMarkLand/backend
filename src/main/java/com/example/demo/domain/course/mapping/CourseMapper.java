@@ -1,6 +1,5 @@
 package com.example.demo.domain.course.mapping;
 
-import com.example.demo.base.config.MapStructConfig;
 import com.example.demo.domain.course.dto.CourseUpdateReq;
 import com.example.demo.domain.course.entity.Course;
 import org.mapstruct.BeanMapping;
