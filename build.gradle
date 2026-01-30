@@ -29,12 +29,11 @@ ext {
 	querydslVersion = "5.1.0"
 }
 
-/**
- * Spring AI BOM (버전은 여기서만 관리)
- */
+
 dependencyManagement {
 	imports {
 		mavenBom "org.springframework.ai:spring-ai-bom:1.1.2"
+		mavenBom "software.amazon.awssdk:bom:2.41.18"
 	}
 }
 
@@ -45,6 +44,11 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
+
+	//AWS S3
+	implementation 'software.amazon.awssdk:s3'
+	implementation 'software.amazon.awssdk:auth'
+	implementation 'software.amazon.awssdk:sts'
 
 	// Flyway
 	implementation 'org.flywaydb:flyway-core'
