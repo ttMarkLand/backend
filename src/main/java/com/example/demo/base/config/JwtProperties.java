@@ -13,5 +13,4 @@ public class JwtProperties {
     private int accessTokenTtlSeconds;
     private String secretCurrentBase64;
     private String secretPreviousBase64;
-
 }
