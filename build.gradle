@@ -24,10 +24,8 @@ repositories {
 	mavenCentral()
 }
 
-/* MapStruct/Lombok/Querydsl 버전 고정 */
+/* Querydsl 버전 고정 */
 ext {
-	mapstructVersion = "1.6.3"
-	lombokMapstructBindingVersion = "0.2.0"
 	querydslVersion = "5.1.0"
 }
 
@@ -61,18 +59,10 @@ dependencies {
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'
 
-	// Lombok-MapStruct Binding
-	annotationProcessor "org.projectlombok:lombok-mapstruct-binding:${lombokMapstructBindingVersion}"
-
-	// MapStruct
-	implementation "org.mapstruct:mapstruct:${mapstructVersion}"
-	annotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
-
 	// jjwt
 	implementation "io.jsonwebtoken:jjwt-api:0.13.0"
 	runtimeOnly   "io.jsonwebtoken:jjwt-impl:0.13.0"
 	runtimeOnly   "io.jsonwebtoken:jjwt-jackson:0.13.0"
-
 
 	// Querydsl (Spring Boot 3 / Jakarta 기준)
 	implementation "com.querydsl:querydsl-jpa:${querydslVersion}:jakarta"
@@ -84,37 +74,16 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-	// Test (Lombok/MapStruct Support)
+	// Test (Lombok Support)
 	testCompileOnly 'org.projectlombok:lombok'
 	testAnnotationProcessor 'org.projectlombok:lombok'
-	testAnnotationProcessor "org.projectlombok:lombok-mapstruct-binding:${lombokMapstructBindingVersion}"
-	testAnnotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
 
 	// WebSocket
 	implementation 'org.springframework.boot:spring-boot-starter-websocket'
 
-	// AWS SDK v2 - S3
-	implementation platform("software.amazon.awssdk:bom:2.25.52")
-	implementation "software.amazon.awssdk:s3"
-	implementation "software.amazon.awssdk:auth"
-	implementation "software.amazon.awssdk:regions"
-	implementation "software.amazon.awssdk:apache-client"
-	implementation "software.amazon.awssdk:s3-transfer-manager"
-
 	// Gemini (API Key 방식: Google GenAI)
 	// ※ BOM이 버전 관리하므로 버전 명시하지 않음
 	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
-}
-
-/*
- - MapStruct 기본 정책을 빌드 단계에서 강제
- */
-tasks.withType(JavaCompile).configureEach {
-	options.compilerArgs += [
-			"-Amapstruct.defaultComponentModel=spring",
-			"-Amapstruct.unmappedTargetPolicy=ERROR",
-			"-Amapstruct.suppressGeneratorTimestamp=true"
-	]
 }
 
 tasks.named('test') {
