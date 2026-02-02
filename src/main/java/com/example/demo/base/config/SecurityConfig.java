@@ -46,7 +46,8 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
                                 "/auth/login",
                                 "/auth/refresh",
                                 "/chatTalk/**", // [추가] 챗봇 API는 인증 없이 접근 가능하게 설정
-                                "/api/attachment/**"
+                                "/api/attachment/**",
+                                "/api/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

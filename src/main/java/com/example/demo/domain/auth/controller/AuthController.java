@@ -1,7 +1,12 @@
 package com.example.demo.domain.auth.controller;
 
 import com.example.demo.base.config.CookieProperties;
+import com.example.demo.domain.auth.DTO.LoginRequest;
+import com.example.demo.domain.auth.DTO.LoginResponse;
+import com.example.demo.domain.auth.DTO.SignUpReq;
 import com.example.demo.domain.auth.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -30,10 +35,10 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<LoginResponse> refresh(@CookieValue(name = "${app.cookie.refresh-name}", required = false) String refreshOpaque) {
+    public ResponseEntity<LoginResponse> refresh(HttpServletRequest request) {
         // ↑ @CookieValue에 프로퍼티 직접 주입이 애매하면 아래처럼 이름 상수로 받는 방식으로 바꾸는 걸 추천
         // 또는 @CookieValue(name="refresh")로 고정하고 cookieProps.refreshName과 동일하게 맞추기
-
+        String refreshOpaque = readCookie(request, cookieProps.getRefreshName());
         var result = authService.refresh(refreshOpaque);
 
         ResponseCookie refreshCookie = buildRefreshCookie(result.refreshOpaque());
@@ -44,14 +49,36 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@CookieValue(name = "refresh", required = false) String refreshOpaque) {
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
+        String refreshOpaque = readCookie(request, cookieProps.getRefreshName());
         authService.logout(refreshOpaque);
-
         ResponseCookie cleared = clearRefreshCookie();
+
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cleared.toString())
                 .build();
     }
+
+    @PostMapping("signup")
+    public ResponseEntity<?> SignUp(@Valid @RequestBody SignUpReq req)
+    {
+        String nick = authService.signUp(req);
+
+        return ResponseEntity.status(201).body(nick + " 님 회원가입이 완료되었습니다.");
+    }
+
+    @PostMapping("/confirm")
+    public ResponseEntity<?> LoginIdConfirm(@RequestBody ConfirmId id){
+        authService.ConfirmId(id);
+        return ResponseEntity.ok().build();
+    }
+    @PostMapping("/pwcng/{id}")
+    public ResponseEntity<?> passwordChange(@RequestBody ChangeReq req,@RequestParam Long id){
+        authService.PasswordChange(req,id);
+
+        return ResponseEntity.ok().build();
+    }
+
 
     private ResponseCookie buildRefreshCookie(String value) {
         var b = ResponseCookie.from(cookieProps.getRefreshName(), value)
@@ -81,7 +108,15 @@ public class AuthController {
         return b.build();
     }
 
-    // --- DTO ---
-    public record LoginRequest(String loginId, String password) {}
-    public record LoginResponse(String accessToken) {}
+    private String readCookie(HttpServletRequest request, String name) {
+        if (request.getCookies() == null) return null;
+        for (var c : request.getCookies()) {
+            if (name.equals(c.getName())) return c.getValue();
+        }
+        return null;
+    }
+
+    public record ChangeReq(String changePw,String repeat){}
+
+    public record ConfirmId(String loginId){}
 }

@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "users")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+
 /* 사용자 */
 public  class User extends BaseTimeEntity {
 //    변수명	내용	규격	제약조건
@@ -55,6 +56,13 @@ public  class User extends BaseTimeEntity {
     private LocalDateTime lastLoginAt;
 
 
+    @Builder
+    public User(String nickname, LocalDate birth, String address, String addressDetail){
+        this.nickname = nickname;
+        this.birth = birth;
+        this.address = address;
+        this.addressDetail = addressDetail;
+    }
 
 /*  [comments]
 1. 소셜로그인으로 회원가입 시 기본정보만 이곳에 저장되고 소셜로그인 관련 정보는 user_oauth_accounts 테이블에 저장됨.

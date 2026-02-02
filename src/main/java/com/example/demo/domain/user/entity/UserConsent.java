@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Builder
+@AllArgsConstructor
 @ToString(exclude = {"user", "policy"})
 @Entity
 @Table(
@@ -80,6 +82,7 @@ public class UserConsent extends BaseTimeEntity {
         // private Boolean status = Boolean.FALSE;랑 맥락상 비슷
         if (status == null) status = Boolean.FALSE;
     }
+
 
 /*  [comments]
 유저의 약관 동의 이력 관리용 테이블

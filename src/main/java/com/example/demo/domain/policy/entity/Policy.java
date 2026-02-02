@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @ToString
 @Entity
+@Builder
+@AllArgsConstructor
 @Table(
         name = "policy",
         uniqueConstraints = {
@@ -34,6 +36,9 @@ public class Policy extends BaseTimeEntity {
 //    status	    초안/발행/ 폐기 등 상태                     VARCHAR(20)	NOT NULL DEFAULT 'DRAFT’
 //                  DRAFT / PUBLISHED / RETIRED
 
+    @Column(name="title",nullable = false, length = 40)
+    private String title;
+
     @Column(name = "type", nullable = false, length = 50)
     private String type;
 
@@ -45,17 +50,20 @@ public class Policy extends BaseTimeEntity {
     private String content;
 
     @Column(name = "effective_at", nullable = false)
-    private LocalDateTime effective_at;
+    private LocalDateTime effectiveAt;
 
     // DRAFT / PUBLISHED / RETIRED
     @Column(name = "status", nullable = false, length = 20)
     private String status;
 
     @Column(name = "published_at")
-    private LocalDateTime published_at;
+    private LocalDateTime publishedAt;
 
     @Column(name = "locale", nullable = false, length = 10)
     private String locale;
+
+    @Column(name = "required", nullable = false)
+    private Boolean required = false;
 
     @PrePersist
     void prePersist() {
