@@ -3,10 +3,13 @@ package com.example.demo.domain.auth.controller;
 import com.example.demo.base.config.CookieProperties;
 import com.example.demo.domain.auth.DTO.LoginRequest;
 import com.example.demo.domain.auth.DTO.LoginResponse;
+import com.example.demo.domain.auth.DTO.SignUpReq;
 import com.example.demo.domain.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -56,6 +59,15 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, cleared.toString())
                 .build();
     }
+
+    @PostMapping("signup")
+    public ResponseEntity<?> SignUp(@Valid @RequestBody SignUpReq req)
+    {
+        String nick = authService.signUp(req);
+
+        return ResponseEntity.status(201).body(nick + " 님 회원가입이 완료되었습니다.");
+    }
+
 
     private ResponseCookie buildRefreshCookie(String value) {
         var b = ResponseCookie.from(cookieProps.getRefreshName(), value)

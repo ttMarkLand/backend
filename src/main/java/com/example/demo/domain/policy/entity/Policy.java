@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @ToString
 @Entity
+@Builder
+@AllArgsConstructor
 @Table(
         name = "policy",
         uniqueConstraints = {
