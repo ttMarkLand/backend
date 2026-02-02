@@ -1,5 +1,7 @@
 package com.example.demo.base.exception;
 
+import org.springframework.http.HttpStatus;
+
 public enum ErrorCode {
 
     // 400
@@ -20,6 +22,7 @@ public enum ErrorCode {
 
     // 500
     INTERNAL_ERROR(500, "서버 오류가 발생했습니다.");
+
 
     private final int status;
     private final String defaultMessage;
