@@ -18,7 +18,6 @@ import java.util.List;
  * agreePrivacy / agreeSettlement / proofFiles
  */
 @Getter
-@Setter
 public class ExpertApplyRequest {
     // 필수 정보
     @NotBlank(message = "이름을 입력해주세요.")
