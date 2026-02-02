@@ -207,10 +207,10 @@ public class AuthService {
                     boolean agreed = Boolean.TRUE.equals(uniqueConsentMap.get(p.getId()));
 
                     return  UserConsent.builder()
-                            .user_id(p.getId())
-                            .policy_id(p.getId())
+                            .user(savedUser)
+                            .policy(p)
+                            .consentType(p.getType())
                             .status(agreed)
-                            .consent_type(p.getType())
                             .given_at(agreed ? now : null)
                             .revoked_at(null)
                             .build();
