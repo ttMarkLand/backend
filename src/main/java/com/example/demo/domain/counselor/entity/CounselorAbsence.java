@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@ToString(exclude = {"counselorProfile", "createdByUser"})
+@ToString
 @Entity
 @Builder // [1] 빌더 패턴 활성화
 @AllArgsConstructor // [2] 빌더가 사용할 전체 생성자 자동 생성
