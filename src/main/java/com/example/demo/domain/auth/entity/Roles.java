@@ -28,6 +28,7 @@ public class Roles extends BasePkEntity {
 //              HR_ADMIN/
 //              CONTENT_ADMIN/
 //              ACCOUNT_ADMINCOUNSELOR/
+//              MASTER
 
 //    name	    표시명	                VARCHAR(50)	    NOT NULL
 
