@@ -9,7 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -68,6 +67,18 @@ public class AuthController {
         return ResponseEntity.status(201).body(nick + " 님 회원가입이 완료되었습니다.");
     }
 
+    @PostMapping("/confirm")
+    public ResponseEntity<?> LoginIdConfirm(@RequestBody ConfirmId id){
+        authService.ConfirmId(id);
+        return ResponseEntity.ok().build();
+    }
+    @PostMapping("/pwcng/{id}")
+    public ResponseEntity<?> passwordChange(@RequestBody ChangeReq req,@RequestParam Long id){
+        authService.PasswordChange(req,id);
+
+        return ResponseEntity.ok().build();
+    }
+
 
     private ResponseCookie buildRefreshCookie(String value) {
         var b = ResponseCookie.from(cookieProps.getRefreshName(), value)
@@ -105,4 +116,7 @@ public class AuthController {
         return null;
     }
 
+    public record ChangeReq(String changePw,String repeat){}
+
+    public record ConfirmId(String loginId){}
 }

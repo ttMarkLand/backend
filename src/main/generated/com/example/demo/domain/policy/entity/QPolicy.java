@@ -26,16 +26,20 @@ public class QPolicy extends EntityPathBase<Policy> {
     //inherited
     public final DateTimePath<java.time.LocalDateTime> createdAt = _super.createdAt;
 
-    public final DateTimePath<java.time.LocalDateTime> effective_at = createDateTime("effective_at", java.time.LocalDateTime.class);
+    public final DateTimePath<java.time.LocalDateTime> effectiveAt = createDateTime("effectiveAt", java.time.LocalDateTime.class);
 
     //inherited
     public final NumberPath<Long> id = _super.id;
 
     public final StringPath locale = createString("locale");
 
-    public final DateTimePath<java.time.LocalDateTime> published_at = createDateTime("published_at", java.time.LocalDateTime.class);
+    public final DateTimePath<java.time.LocalDateTime> publishedAt = createDateTime("publishedAt", java.time.LocalDateTime.class);
+
+    public final BooleanPath required = createBoolean("required");
 
     public final StringPath status = createString("status");
+
+    public final StringPath title = createString("title");
 
     public final StringPath type = createString("type");
 

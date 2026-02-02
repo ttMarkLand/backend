@@ -3,6 +3,7 @@ package com.example.demo.domain.auth.service;
 
 import com.example.demo.base.config.CookieProperties;
 import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -13,11 +14,11 @@ import java.util.Base64;
 
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class TokenService {
     //Random 클래스에는 48 비트만 있는 반면, SecureRandom은 최대 128 비트를 포함 할 수 있다.
-    private final SecureRandom secureRandom = new SecureRandom();
     private final CookieProperties cookieProps;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     // Opaque는 불투명 토큰 <-> JWT는 투명 토큰
     public String createRefreshOpaque(){
