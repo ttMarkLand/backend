@@ -56,6 +56,10 @@ public class AttService {
             case "COURSE_INTRO_VIDEO" -> "intro-video";
             case "COURSE_CONTENT" -> "content";
             case "COURSE_CERT_PROOF" -> "cert-proof";
+
+            // 전문가 증빙
+            case "EXPERT_CERT_PROOF" -> "expert-cert-proof";
+
             default -> throw new BusinessException(ErrorCode.BAD_REQUEST, "invalid purpose: " + purpose);
         };
 
@@ -254,6 +258,33 @@ public class AttService {
                 if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "cert proof must be image/* or application/pdf");
                 }
+            }
+
+            case "EXPERT_CERT_PROOF" -> {
+                boolean mimeOk =
+                        ct.startsWith("image/")
+                                || ct.equals("application/pdf")
+                                || ct.equals("application/zip")
+                                || ct.equals("application/x-zip-compressed")
+                                || ct.equals("application/vnd.ms-powerpoint")
+                                || ct.equals("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                                || ct.equals("application/msword")
+                                || ct.equals("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+
+                boolean extOk =
+                        ext.equals("jpg") || ext.equals("jpeg") || ext.equals("png") || ext.equals("webp")
+                                || ext.equals("pdf")
+                                || ext.equals("zip")
+                                || ext.equals("ppt") || ext.equals("pptx")
+                                || ext.equals("doc") || ext.equals("docx");
+
+                // type 비는 브라우저 케이스(= octet-stream) 대비
+                if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "expert proof type not allowed: " + contentType);
+                }
+
+                long max = 20L * 1024 * 1024; // 20MB
+                if (fileSizeBytes > max) throw new BusinessException(ErrorCode.BAD_REQUEST, "expert proof too large");
             }
 
             default -> throw new BusinessException(ErrorCode.BAD_REQUEST, "invalid purpose: " + purpose);

@@ -1,7 +1,7 @@
 package com.example.demo.domain.expert.controller;
 
-import com.example.demo.domain.expert.dto.ExpertApplicationResponse;
-import com.example.demo.domain.expert.dto.ExpertApplyRequest;
+import com.example.demo.domain.expert.dto.ExpertApplicationRes;
+import com.example.demo.domain.expert.dto.ExpertApplyReq;
 import com.example.demo.domain.expert.service.ExpertApplicationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,13 +16,16 @@ public class ExpertApplicationController {
 
     private final ExpertApplicationService expertApplicationService;
 
-    // 전문가 신청 (multipart/form-data)
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ExpertApplicationResponse> apply(
-            @RequestParam Long userId,
-            @Valid @ModelAttribute ExpertApplyRequest req
+    // ✅ 전문가 신청 (application/json)
+    @PostMapping(
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<ExpertApplicationRes> apply(
+            @RequestParam Long userId,           // TODO: 추후 인증 붙이면 제거하고 서버에서 추출
+            @RequestBody @Valid ExpertApplyReq req
     ) {
-        ExpertApplicationResponse response = expertApplicationService.apply(userId, req);
+        ExpertApplicationRes response = expertApplicationService.apply(userId, req);
         return ResponseEntity.status(201).body(response);
     }
 }

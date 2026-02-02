@@ -75,4 +75,10 @@ public class ExpertApplicationDetail {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "teaching_languages", nullable = false, length = 255)
+    private String teachingLanguages;
+
+    @Column(name = "teaching_areas", nullable = false, length = 255)
+    private String teachingAreas;
 }
