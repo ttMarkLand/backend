@@ -13,12 +13,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -119,5 +121,49 @@ public class AttService {
 
         // Pattern 검증이 걸러주긴 하지만, 안전장치
         throw new BusinessException(ErrorCode.BAD_REQUEST, "result must be complete or failed");
+    }
+    @Transactional
+    public void deleteStaging(Long stagingId) {
+        UploadStagingFile row = uploadStagingFileRepository.findById(stagingId)
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.RESOURCE_NOT_FOUND,
+                        "staging file not found: " + stagingId
+                ));
+
+        // S3 삭제(객체 없어도 AWS는 보통 성공처럼 처리됨)
+        try {
+            s3Client.deleteObject(DeleteObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(row.getS3Key())
+                    .build());
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "s3 delete failed: stagingId=" + stagingId);
+        }
+
+        uploadStagingFileRepository.delete(row);
+    }
+
+    /**
+     * best-effort: 페이지 이탈 시 여러 건 삭제용
+     * - 일부 실패해도 나머지는 최대한 진행하고 DB row는 삭제하는 방향(원하면 정책 바꿔도 됨)
+     */
+    @Transactional
+    public void bulkDelete(List<Long> stagingIds) {
+        if (stagingIds == null || stagingIds.isEmpty()) return;
+
+        List<UploadStagingFile> rows = uploadStagingFileRepository.findAllById(stagingIds);
+
+        for (UploadStagingFile row : rows) {
+            try {
+                s3Client.deleteObject(DeleteObjectRequest.builder()
+                        .bucket(bucket)
+                        .key(row.getS3Key())
+                        .build());
+            } catch (Exception ignore) {
+                // 페이지 이탈 cleanup은 best-effort로 무시 (정책상 OK)
+            }
+        }
+
+        uploadStagingFileRepository.deleteAll(rows);
     }
 }
