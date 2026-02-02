@@ -1,14 +1,16 @@
-package com.example.demo.base.entity;
+// /src/main/java/com/example/demo/base/attachment/entity/UploadStagingFile.java
+package com.example.demo.base.attachment.entity;
 
+import com.example.demo.base.entity.BasePkEntity;
+import com.example.demo.base.enums.UploadStagingStatus;
 import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
@@ -24,7 +26,10 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_upload_staging_files_expires_at", columnList = "expires_at")
         }
 )
-public class UploadStagingFile extends BasePkEntity{
+public class UploadStagingFile extends BasePkEntity {
+
+    @Column(name = "upload_by", nullable = false)
+    private Long uploadById;
 
     // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -35,7 +40,7 @@ public class UploadStagingFile extends BasePkEntity{
             updatable = false,
             foreignKey = @ForeignKey(name = "fk_upload_staging_files_user")
     )
-    private User uploadByUser;
+    private User uploadBy;
 
     @Column(name = "storage_provider", nullable = false, length = 50)
     private String storageProvider;
@@ -53,6 +58,10 @@ public class UploadStagingFile extends BasePkEntity{
     @Column(name = "checksum", length = 255)
     private String checksum;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private UploadStagingStatus status;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -62,9 +71,34 @@ public class UploadStagingFile extends BasePkEntity{
     @Column(name = "original_file_name", nullable = false, length = 255)
     private String originalFileName;
 
+    @Builder
+    private UploadStagingFile(
+            Long userId,
+            String storageProvider,
+            String s3Key,
+            String contentType,
+            Long fileSizeBytes,
+            String checksum,
+            UploadStagingStatus status,
+            LocalDateTime expiresAt,
+            String originalFileName
+    ) {
+        this.uploadById = userId;
+        this.storageProvider = storageProvider;
+        this.s3Key = s3Key;
+        this.contentType = contentType;
+        this.fileSizeBytes = fileSizeBytes;
+        this.checksum = checksum;
+        this.status = status;
+        this.expiresAt = expiresAt;
+        this.originalFileName = originalFileName;
+    }
+
     @PrePersist
     void prePersist() {
         if (this.createdAt == null) this.createdAt = LocalDateTime.now();
         if (this.expiresAt == null) this.expiresAt = this.createdAt.plusDays(1);
+        if (this.status == null) this.status = UploadStagingStatus.PRESIGNED;
+        if (this.storageProvider == null || this.storageProvider.isBlank()) this.storageProvider = "S3";
     }
 }

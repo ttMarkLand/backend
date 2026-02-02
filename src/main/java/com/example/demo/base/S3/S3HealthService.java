@@ -1,4 +1,4 @@
-package com.example.demo.base.config.S3;
+package com.example.demo.base.S3;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
