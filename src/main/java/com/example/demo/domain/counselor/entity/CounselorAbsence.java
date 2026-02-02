@@ -4,6 +4,7 @@ import com.example.demo.base.entity.BaseTimeEntity;
 import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.LocalDateTime;
 
@@ -12,6 +13,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @ToString(exclude = {"counselorProfile", "createdByUser"})
 @Entity
+@Builder // [1] 빌더 패턴 활성화
+@AllArgsConstructor // [2] 빌더가 사용할 전체 생성자 자동 생성
 @Table(
         name = "counselor_absence",
         indexes = {
@@ -44,28 +47,22 @@ public class CounselorAbsence extends BaseTimeEntity {
     @Column(name = "reason", nullable = false, length = 200)
     private String reason;
 
-    @Column(name = "created_by", nullable = true) // NULL 가능 (ON DELETE SET NULL)
-    private Long createdBy;
+    // [추가] 승인 상태 (PENDING, APPROVED, REJECTED)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    @ColumnDefault("'PENDING'") // DB Default
+    @Builder.Default            // Builder 사용 시 Default 적용
+    private AbsenceStatus status = AbsenceStatus.PENDING;
 
-    // [2] 연관관계 매핑 (읽기 전용)
-    // 상담사 프로필 (삭제 시 Cascade)
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "counselor_id",
-            insertable = false,
-            updatable = false,
-            foreignKey = @ForeignKey(name = "fk_absence_counselor")
-    )
-    private CounselorProfile counselorProfile;
+    // [추가] 승인한 관리자 ID (기존 createdBy와 분리)
+    // createdBy는 "신청한 사람(상담사)"이 되고, adminId는 "승인한 사람(관리자)"이 됨.
+    @Column(name = "admin_id", nullable = true)
+    private Long adminId;
 
-    // 생성자 (삭제 시 Set Null)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = "created_by",
-            insertable = false,
-            updatable = false,
-            foreignKey = @ForeignKey(name = "fk_absence_created_by")
-    )
-    private User createdByUser;
+    // [추가] 반려 사유 (관리자가 거절했을 때 이유 작성)
+    @Column(name = "reject_reason", length = 255)
+    private String rejectReason;
+
+
 
 }
