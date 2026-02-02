@@ -146,15 +146,16 @@ public class AuthService {
         //약관 동의 처리
         // 1. 요청된 약관 ID 중복 제거 및 추출
         var consentDtos = req.getConsentDtos();
-        Map<Long, SignUpReq.PolicyConsentDto> uniqueConsentMap =
-                consentDtos.stream().collect(Collectors.toMap(
+
+        Map<Long, Boolean> uniqueConsentMap =
+                consentDtos.stream().collect(
+                        Collectors.toMap(
                         SignUpReq.PolicyConsentDto::getPolicyId,
-                        dto -> dto,
+                        SignUpReq.PolicyConsentDto::getAgreed,
                         (a, b) -> b // 중복이면 마지막 값 사용
                 ));
 
-        var uniqueConsents = new ArrayList<>(uniqueConsentMap.values());
-        var policyIds = uniqueConsents.stream().map(SignUpReq.PolicyConsentDto::getPolicyId).toList();
+        var policyIds = uniqueConsentMap.keySet().stream().toList();
         // 2. DB에서 약관 조회
         var policies = policyRepository.findAllById(policyIds);
 
@@ -162,13 +163,20 @@ public class AuthService {
         if (policies.size() != policyIds.size()) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "존재하지 않는 약관이 포함되어 있습니다.");
         }
-        var policyMap = policies.stream()
-                .collect(java.util.stream.Collectors.toMap(Policy::getId, p -> p));
-        // 약관 유효성 및 필수 동의여부
 
-        Set<String> agreedMandatoryTypes = new HashSet<>();
-        for (var dto : uniqueConsents) {
-            Policy p = policyMap.get(dto.getPolicyId());
+        Map<Long, Policy> policyMap = policies.stream()
+                .collect(Collectors.toMap(Policy::getId, p -> p));
+        // 약관 유효성 및 필수 동의여부
+        List<Policy> activePolicies = policyRepository.findActiveLatestByLocale("ko-KR", now);
+
+        var requiredPolicyIds = activePolicies.stream()
+                .filter(p -> Boolean.TRUE.equals(p.getRequired()))
+                .map(Policy::getId)
+                .toList();
+
+
+        for (var requiredId : requiredPolicyIds) {
+            Policy p = policyMap.get(requiredId);
 
             // A. 발행 상태 및 기간 확인
             if (!"PUBLISHED".equals(p.getStatus())) {
@@ -179,17 +187,11 @@ public class AuthService {
             }
 
             // B. 유저가 '동의(true)' 했는지 확인하여 필수 약관 체크리스트에 추가
-            if (Boolean.TRUE.equals(dto.getAgreed())) {
-                if (MANDATORY_POLICY_TYPES.contains(p.getType())) {
-                    agreedMandatoryTypes.add(p.getType());
-                }
+            if (!Boolean.TRUE.equals(uniqueConsentMap.get(requiredId))) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "필수 약관에 모두 동의해야 합니다.");
             }
         }
 
-        // 필수 약관 목록(MANDATORY)에 있는 모든 타입이 유저 동의 목록(agreed)에 있는지 확인
-        if (!agreedMandatoryTypes.containsAll(MANDATORY_POLICY_TYPES)) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "필수 약관에 모두 동의해야 합니다.");
-        }
         //유저 정보
         User user = User.builder()
                 .nickname(req.getNickname())
@@ -197,23 +199,23 @@ public class AuthService {
                 .address(req.getAddress())
                 .addressDetail(req.getAddressDetail())
                 .build();
-        User savedUser = userRepository.save(user);
+        User savedUser = userRepository.saveAndFlush(user);
 
 
-        var consentEntities = uniqueConsents.stream()
-                .map(dto -> {
-                    Policy p = policyMap.get(dto.getPolicyId());
-                    boolean agreed = dto.getAgreed();
+        var consentEntities = activePolicies.stream()
+                .map(p -> {
+                    boolean agreed = Boolean.TRUE.equals(uniqueConsentMap.get(p.getId()));
 
-                    return UserConsent.builder()
-                            .user_id(savedUser.getId())
+                    return  UserConsent.builder()
+                            .user_id(p.getId())
                             .policy_id(p.getId())
                             .status(agreed)
+                            .consent_type(p.getType())
                             .given_at(agreed ? now : null)
                             .revoked_at(null)
                             .build();
-                })
-                .toList();
+                        }
+                ).toList();
 
         userconsentRepository.saveAll(consentEntities);
 
