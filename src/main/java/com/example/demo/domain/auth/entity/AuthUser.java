@@ -41,4 +41,9 @@ public class AuthUser extends BaseAuditEntity {
     @MapsId
     @JoinColumn(name = "user_id", foreignKey = @ForeignKey(name = "fk_user_auth_user"))
     private User user;
+
+    public void updatePassword(String encodePassword) {
+        this.passwordHash = encodePassword;
+        this.passwordChangedAt = LocalDateTime.now();
+    }
 }

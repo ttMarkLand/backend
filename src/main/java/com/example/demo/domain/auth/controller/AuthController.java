@@ -7,6 +7,8 @@ import com.example.demo.domain.auth.DTO.SignUpReq;
 import com.example.demo.domain.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -115,6 +117,18 @@ public class AuthController {
         }
         return null;
     }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody @Valid ResetPasswordReq req) {
+        // 1. 서비스 호출 (유저 확인 -> 임시 비번 생성 -> DB 업데이트 -> 메일 발송)
+        authService.sendTemporaryPassword(req.email());
+
+        return ResponseEntity.ok().body("임시 비밀번호가 메일로 발송되었습니다.");
+    }
+
+    public record ResetPasswordReq(
+            @NotBlank @Email String email
+    ) {}
 
     public record ChangeReq(String changePw,String repeat){}
 
