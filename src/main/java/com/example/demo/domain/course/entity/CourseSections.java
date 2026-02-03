@@ -10,6 +10,7 @@ import lombok.ToString;
 @Setter
 @ToString(exclude = "course")
 @Entity
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(
         name = "course_sections",
         uniqueConstraints = {
@@ -48,4 +49,15 @@ public class CourseSections extends BasePkEntity {
     @Column(name = "sort_order", nullable = false)
     private Long sortOrder;
 
+
+    @Builder
+    private CourseSections(Long courseId,
+                           String title,
+                           Long sortOrder
+    ) {
+
+        this.courseId = courseId;
+        this.title = title;
+        this.sortOrder = sortOrder;
+    }
 }

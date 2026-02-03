@@ -2,6 +2,7 @@
 package com.example.demo.base.attachment.entity;
 
 import com.example.demo.base.entity.BasePkEntity;
+import com.example.demo.base.enums.StorageProvider;
 import com.example.demo.base.enums.UploadStagingStatus;
 import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
@@ -42,8 +43,9 @@ public class UploadStagingFile extends BasePkEntity {
     )
     private User uploadBy;
 
-    @Column(name = "storage_provider", nullable = false, length = 50)
-    private String storageProvider;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "storage_provider", nullable = false, length = 30)
+    private StorageProvider storageProvider;
 
     @Column(name = "s3_key", nullable = false, length = 500)
     private String s3Key;
@@ -74,7 +76,7 @@ public class UploadStagingFile extends BasePkEntity {
     @Builder
     private UploadStagingFile(
             Long userId,
-            String storageProvider,
+            StorageProvider storageProvider,
             String s3Key,
             String contentType,
             Long fileSizeBytes,
@@ -99,6 +101,6 @@ public class UploadStagingFile extends BasePkEntity {
         if (this.createdAt == null) this.createdAt = LocalDateTime.now();
         if (this.expiresAt == null) this.expiresAt = this.createdAt.plusDays(1);
         if (this.status == null) this.status = UploadStagingStatus.PRESIGNED;
-        if (this.storageProvider == null || this.storageProvider.isBlank()) this.storageProvider = "S3";
+        if (this.storageProvider == null) this.storageProvider = StorageProvider.S3 ;
     }
 }

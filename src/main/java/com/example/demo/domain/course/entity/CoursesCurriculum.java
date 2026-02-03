@@ -19,6 +19,7 @@ import lombok.ToString;
                 )
         }
 )
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 /* 강의 커리큘럼 */
 public class CoursesCurriculum extends BasePkEntity {
 //    변수명	                내용	        규격	        제약조건
@@ -46,6 +47,19 @@ public class CoursesCurriculum extends BasePkEntity {
     @Column(name = "title", nullable = false, length = 200)
     private String title;
 
+    @Column(name = "description", nullable = false, length = 1000)
+    private String description;
+
     @Column(name = "sort_order", nullable = false)
     private Long sortOrder;
+
+    @Builder
+    private CoursesCurriculum(Long courseSectionId,
+                              String title,
+                              Long sortOrder) {
+
+        this.courseSectionId = courseSectionId;
+        this.title = title;
+        this.sortOrder = sortOrder;
+    }
 }
