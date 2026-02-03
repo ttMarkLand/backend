@@ -2,14 +2,13 @@ package com.example.demo.domain.course.entity;
 
 import com.example.demo.base.entity.BasePkEntity;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 
 @Getter
 @Setter
 @ToString(exclude = "course")
 @Entity
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(
         name = "course_sections",
         uniqueConstraints = {
@@ -25,13 +24,10 @@ public class CourseSections extends BasePkEntity {
 //    course_id	        강의 ID	        BIGINT	    FK, NOT NULL
 //    title	            챕터 이름	    VARCHAR 	NOT NULL
 //    sort_order	    챕터 회차	    INT	    NOT NULL
-//    description	    설명	            VARCHAR	    NOT NULL
 
-    // FK 컬럼(쓰기용)
     @Column(name = "course_id", nullable = false)
     private Long courseId;
 
-    // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "course_id",
@@ -46,8 +42,17 @@ public class CourseSections extends BasePkEntity {
     private String title;
 
     @Column(name = "sort_order", nullable = false)
-    private Integer sortOrder;
+    private Long sortOrder;
 
-    @Column(name = "description", nullable = false, length = 1000)
-    private String description;
+
+    @Builder
+    private CourseSections(Long courseId,
+                           String title,
+                           Long sortOrder
+    ) {
+
+        this.courseId = courseId;
+        this.title = title;
+        this.sortOrder = sortOrder;
+    }
 }

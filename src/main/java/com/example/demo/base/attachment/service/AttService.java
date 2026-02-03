@@ -5,6 +5,7 @@ import com.example.demo.base.attachment.dto.UploadPresignReq;
 import com.example.demo.base.attachment.dto.UploadPresignRes;
 import com.example.demo.base.attachment.entity.UploadStagingFile;
 import com.example.demo.base.attachment.repository.UploadStagingFileRepository;
+import com.example.demo.base.enums.StorageProvider;
 import com.example.demo.base.enums.UploadStagingStatus;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
@@ -12,12 +13,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
+import software.amazon.awssdk.utils.http.SdkHttpUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
 
 import java.time.Duration;
 import java.util.List;
@@ -71,7 +76,7 @@ public class AttService {
         UploadStagingFile saved = uploadStagingFileRepository.save(
                 UploadStagingFile.builder()
                         .userId(req.uploadBy())
-                        .storageProvider("S3")
+                        .storageProvider(StorageProvider.S3)
                         .s3Key(s3Key)
                         .contentType(contentType)
                         .fileSizeBytes(req.fileSizeBytes())
@@ -128,12 +133,22 @@ public class AttService {
         // 2) 프론트가 성공 통지(complete) → 서버가 HEAD로 “실제 존재” 확인 후 UPLOADED 확정
         if ("COMPLETE".equals(result)) {
             try {
-                s3Client.headObject(
+                var head = s3Client.headObject(
                         HeadObjectRequest.builder()
                                 .bucket(bucket)
                                 .key(row.getS3Key())
                                 .build()
                 );
+
+                // ETag 저장
+                String etag = head.eTag(); // 보통 "\"abcd...\"" 형태일 수 있음
+                if (etag != null) {
+                    etag = etag.replace("\"", "");
+                }
+
+                // checksum 컬럼이 NOT NULL이면 여기서 반드시 세팅해야 함
+                row.setChecksum(etag);
+
                 row.setStatus(UploadStagingStatus.UPLOADED);
                 return;
             } catch (Exception e) {
@@ -291,5 +306,61 @@ public class AttService {
         }
     }
 
+    /**
+     * S3 key를 staging/... -> upload/... 로 이동
+     * - COPY는 즉시 수행(커밋 전에 upload 객체 존재 보장)
+     * - DELETE(staging)는 afterCommit에 best-effort로 수행(롤백 시 원본 유지)
+     */
+    public String moveStagingToUpload(String stagingKey) {
+        if (stagingKey == null || stagingKey.isBlank()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "stagingKey is blank");
+        }
+        if (!stagingKey.startsWith("staging/")) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "not a staging key: " + stagingKey);
+        }
 
+        String uploadKey = "upload/" + stagingKey.substring("staging/".length());
+        String copySource = bucket + "/" + SdkHttpUtils.urlEncodeIgnoreSlashes(stagingKey);
+
+        // 1) COPY는 커밋 전에 반드시 성공해야 함 (DB가 uploadKey를 가리키는데 객체가 없으면 안 됨)
+        try {
+            s3Client.copyObject(CopyObjectRequest.builder()
+                    .copySource(copySource)
+                    .destinationBucket(bucket)
+                    .destinationKey(uploadKey)
+                    .build());
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "s3 copy failed: " + stagingKey);
+        }
+
+        // 2) DELETE는 afterCommit에 best-effort (트랜잭션 롤백되면 실행 안 됨)
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        s3Client.deleteObject(DeleteObjectRequest.builder()
+                                .bucket(bucket)
+                                .key(stagingKey)
+                                .build());
+                    } catch (Exception ignore) {
+                        // best-effort: 실패해도 uploadKey는 존재하므로 "유실"은 아니고 "중복"만 남음
+                    }
+                }
+            });
+        } else {
+            // 트랜잭션 밖에서 호출되는 경우: 그냥 즉시 삭제
+            try {
+                s3Client.deleteObject(DeleteObjectRequest.builder()
+                        .bucket(bucket)
+                        .key(stagingKey)
+                        .build());
+            } catch (Exception e) {
+                // 여기서 던질지/무시할지는 정책 선택. 일단 내부오류로 던짐.
+                throw new BusinessException(ErrorCode.INTERNAL_ERROR, "s3 delete failed: " + stagingKey);
+            }
+        }
+
+        return uploadKey;
+    }
 }
