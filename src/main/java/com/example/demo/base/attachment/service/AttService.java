@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
@@ -22,7 +23,6 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 import software.amazon.awssdk.utils.http.SdkHttpUtils;
-import org.springframework.transaction.support.TransactionSynchronization;
 
 import java.time.Duration;
 import java.util.List;
@@ -61,10 +61,7 @@ public class AttService {
             case "COURSE_INTRO_VIDEO" -> "intro-video";
             case "COURSE_CONTENT" -> "content";
             case "COURSE_CERT_PROOF" -> "cert-proof";
-
-            // 전문가 증빙
             case "EXPERT_CERT_PROOF" -> "expert-cert-proof";
-
             default -> throw new BusinessException(ErrorCode.BAD_REQUEST, "invalid purpose: " + purpose);
         };
 
@@ -161,6 +158,7 @@ public class AttService {
         // Pattern 검증이 걸러주긴 하지만, 안전장치
         throw new BusinessException(ErrorCode.BAD_REQUEST, "result must be complete or failed");
     }
+
     @Transactional
     public void deleteStaging(Long stagingId) {
         UploadStagingFile row = uploadStagingFileRepository.findById(stagingId)
@@ -260,19 +258,6 @@ public class AttService {
                                 || ext.equals("pdf")
                                 || ext.equals("zip")
                                 || ext.equals("ppt") || ext.equals("pptx");
-
-                if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
-                    throw new BusinessException(ErrorCode.BAD_REQUEST, "content type not allowed: " + contentType);
-                }
-            }
-
-            case "COURSE_CERT_PROOF" -> {
-                boolean mimeOk = ct.startsWith("image/") || ct.equals("application/pdf");
-                boolean extOk = ext.equals("jpg") || ext.equals("jpeg") || ext.equals("png") || ext.equals("webp") || ext.equals("pdf");
-
-                if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
-                    throw new BusinessException(ErrorCode.BAD_REQUEST, "cert proof must be image/* or application/pdf");
-                }
             }
 
             case "EXPERT_CERT_PROOF" -> {
@@ -293,19 +278,25 @@ public class AttService {
                                 || ext.equals("ppt") || ext.equals("pptx")
                                 || ext.equals("doc") || ext.equals("docx");
 
-                // type 비는 브라우저 케이스(= octet-stream) 대비
                 if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
-                    throw new BusinessException(ErrorCode.BAD_REQUEST, "expert proof type not allowed: " + contentType);
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "content type not allowed: " + contentType);
                 }
+            }
 
-                long max = 20L * 1024 * 1024; // 20MB
-                if (fileSizeBytes > max) throw new BusinessException(ErrorCode.BAD_REQUEST, "expert proof too large");
+            case "COURSE_CERT_PROOF" -> {
+                boolean mimeOk = ct.startsWith("image/") || ct.equals("application/pdf");
+                boolean extOk = ext.equals("jpg") || ext.equals("jpeg") || ext.equals("png") || ext.equals("webp") || ext.equals("pdf");
+
+                if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "cert proof must be image/* or application/pdf");
+                }
             }
 
             default -> throw new BusinessException(ErrorCode.BAD_REQUEST, "invalid purpose: " + purpose);
         }
     }
 
+    // 추가 메소드
     /**
      * S3 key를 staging/... -> upload/... 로 이동
      * - COPY는 즉시 수행(커밋 전에 upload 객체 존재 보장)

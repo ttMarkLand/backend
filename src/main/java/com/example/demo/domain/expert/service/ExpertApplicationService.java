@@ -56,18 +56,18 @@ public class ExpertApplicationService {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 심사 대기중인 전문가 신청이 존재합니다.");
         }
 
-        // 2) 마스터 저장
+        // 2) 전문가 신청 내역 저장
         ExpertApplication app = new ExpertApplication();
         app.setUserId(userId);
         ExpertApplication savedApp = applicationRepository.save(app);
 
-        // 3) 계좌번호 숫자만 저장 + 검증
+        // 3) 계좌번호 마스킹 (숫자만 저장 + 검증)
         String storedAccountNumber = (req.accountNumber() == null) ? "" : req.accountNumber().replaceAll("[^0-9]", "");
         if (storedAccountNumber.length() < 6 || storedAccountNumber.length() > 30) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "계좌번호 길이가 올바르지 않습니다.");
         }
 
-        // 4) detail 저장 (공유 PK)
+        // 4) 전문가 신청 세부 내용 저장 (공유 PK)
         ExpertApplicationDetail detail = detailMapper.toEntity(req, storedAccountNumber);
         detail.setExpertApplicationId(savedApp.getId());
         ExpertApplicationDetail savedDetail = applicationDetailRepository.save(detail);
