@@ -24,10 +24,13 @@ public class CourseSections extends BasePkEntity {
 //    course_id	        강의 ID	        BIGINT	    FK, NOT NULL
 //    title	            챕터 이름	    VARCHAR 	NOT NULL
 //    sort_order	    챕터 회차	    INT	    NOT NULL
+//    description	    설명	            VARCHAR	    NOT NULL
 
+    // FK 컬럼(쓰기용)
     @Column(name = "course_id", nullable = false)
     private Long courseId;
 
+    // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "course_id",
