@@ -42,7 +42,7 @@ public class AttService {
 
 
     @Transactional
-    public UploadPresignRes presign(UploadPresignReq req) {
+    public UploadPresignRes presign(UploadPresignReq req, Long id) {
         String contentType = (req.contentType() == null || req.contentType().isBlank())
                 ? "application/octet-stream"
                 : req.contentType().trim();
@@ -71,11 +71,11 @@ public class AttService {
         String safeName = req.originalFileName().replaceAll("[\\\\/\\s]+", "_");
 
         // 목적별로 폴더 분리
-        String s3Key = "staging/" + req.uploadBy() + "/" + purposePrefix + "/" + UUID.randomUUID() + "_" + safeName;
+        String s3Key = "staging/" + id + "/" + purposePrefix + "/" + UUID.randomUUID() + "_" + safeName;
 
         UploadStagingFile saved = uploadStagingFileRepository.save(
                 UploadStagingFile.builder()
-                        .userId(req.uploadBy())
+                        .userId(id)
                         .storageProvider(StorageProvider.S3)
                         .s3Key(s3Key)
                         .contentType(contentType)

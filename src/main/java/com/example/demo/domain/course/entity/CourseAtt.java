@@ -52,7 +52,9 @@ public class CourseAtt extends BaseAttEntity {
     )
     private CoursesCurriculum coursesCurriculum;
 
-    private AttPurpose attPurpose;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "att_purpose", length = 50, nullable = false)
+    private AttPurpose attPurpose = AttPurpose.UNKNOWN;
 
     @Builder
     private CourseAtt(
