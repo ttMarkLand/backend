@@ -24,7 +24,7 @@ public class QUserConsent extends EntityPathBase<UserConsent> {
 
     public final com.example.demo.base.entity.QBaseTimeEntity _super = new com.example.demo.base.entity.QBaseTimeEntity(this);
 
-    public final StringPath consent_type = createString("consent_type");
+    public final StringPath consentType = createString("consentType");
 
     //inherited
     public final DateTimePath<java.time.LocalDateTime> createdAt = _super.createdAt;
@@ -36,7 +36,7 @@ public class QUserConsent extends EntityPathBase<UserConsent> {
 
     public final com.example.demo.domain.policy.entity.QPolicy policy;
 
-    public final NumberPath<Long> policy_id = createNumber("policy_id", Long.class);
+    public final NumberPath<Long> policyId = createNumber("policyId", Long.class);
 
     public final DateTimePath<java.time.LocalDateTime> revoked_at = createDateTime("revoked_at", java.time.LocalDateTime.class);
 
@@ -47,7 +47,7 @@ public class QUserConsent extends EntityPathBase<UserConsent> {
 
     public final QUser user;
 
-    public final NumberPath<Long> user_id = createNumber("user_id", Long.class);
+    public final NumberPath<Long> userId = createNumber("userId", Long.class);
 
     public QUserConsent(String variable) {
         this(UserConsent.class, forVariable(variable), INITS);
