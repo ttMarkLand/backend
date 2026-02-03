@@ -24,12 +24,12 @@ public class CounselorAbsenceService {
     public Long createAbsence(Long counselorId, AbsenceRequestDto dto) {
         // 1. 날짜 유효성 검사(시작일이 종료일보다 앞설 수 없음)
         if(dto.getStartAt().isAfter(dto.getEndAt())){
-            throw new IllegalArgumentException("종료일이 시작일보다 빠를 수 없습니다.");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "종료일이 시작일보다 빠를 수 없습니다.");
         }
 
         // 2. 상담사 프로필 존재 여부 검증
-        if(profileRepository.existsById(counselorId)){
-            throw new IllegalArgumentException("존재하지 않는 상담사입니다.");
+        if(!profileRepository.existsById(counselorId)){
+            throw new BusinessException(ErrorCode.BAD_REQUEST,"존재하지 않는 상담사입니다.");
         }
 
         // 3. 이미 신청한 내 휴무와 겹치는지 확인
@@ -38,7 +38,7 @@ public class CounselorAbsenceService {
         );
 
         if (hasOverlap){
-            throw new BusinessException(ErrorCode.CONFLICT);
+            throw new BusinessException(ErrorCode.CONFLICT,"이미 신청한 휴무와 날짜가 중복됩니다.");
         }
 
         // 4. 저장하기
@@ -57,7 +57,7 @@ public class CounselorAbsenceService {
     public void reviewAbsence(Long absenceId, Long adminId, boolean isApproved, String rejectReason){
         // 휴무 신청 내역이 존재하는지 확인
         CounselorAbsence absence = absenceRepository.findById(absenceId)
-                .orElseThrow(() -> new EntityNotFoundException("해당 휴무 신청 내역이 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,"해당 휴무 신청 내역이 없습니다."));
 
         if(isApproved){
             // 승인 처리
@@ -73,4 +73,7 @@ public class CounselorAbsenceService {
         // JPAsave 불필요, 메소드 타입도 void임.
     }
 
+    public void selectAllRequests(Long counselorId){
+
+    }
 }
