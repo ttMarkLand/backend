@@ -22,11 +22,19 @@ public class QAuthUser extends EntityPathBase<AuthUser> {
 
     public static final QAuthUser authUser = new QAuthUser("authUser");
 
+    public final com.example.demo.base.entity.QBaseAuditEntity _super = new com.example.demo.base.entity.QBaseAuditEntity(this);
+
+    //inherited
+    public final DateTimePath<java.time.LocalDateTime> createdAt = _super.createdAt;
+
     public final StringPath loginId = createString("loginId");
 
     public final DateTimePath<java.time.LocalDateTime> passwordChangedAt = createDateTime("passwordChangedAt", java.time.LocalDateTime.class);
 
     public final StringPath passwordHash = createString("passwordHash");
+
+    //inherited
+    public final DateTimePath<java.time.LocalDateTime> updatedAt = _super.updatedAt;
 
     public final com.example.demo.domain.user.entity.QUser user;
 

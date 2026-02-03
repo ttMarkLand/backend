@@ -38,14 +38,31 @@ public class AttService {
 
     @Transactional
     public UploadPresignRes presign(UploadPresignReq req) {
-        // ※ 필수값/형식 검증은 Controller의 @Valid에서 처리
-
         String contentType = (req.contentType() == null || req.contentType().isBlank())
                 ? "application/octet-stream"
                 : req.contentType().trim();
 
+        // purpose 정규화 + 기본값
+        String purpose = (req.purpose() == null || req.purpose().isBlank())
+                ? "COURSE_CONTENT"
+                : req.purpose().trim().toUpperCase(Locale.ROOT);
+
+        // 서버에서 목적별 정책 강제 (프론트 accept는 UX용, 보안/정책은 서버가 최종)
+        validateByPurpose(purpose, contentType, req.fileSizeBytes(), req.originalFileName());
+
+        // 안전한 prefix 매핑(폴더명으로 쓸 거라서 고정 문자열로 매핑 권장)
+        String purposePrefix = switch (purpose) {
+            case "COURSE_THUMBNAIL" -> "thumbnail";
+            case "COURSE_INTRO_VIDEO" -> "intro-video";
+            case "COURSE_CONTENT" -> "content";
+            case "COURSE_CERT_PROOF" -> "cert-proof";
+            default -> throw new BusinessException(ErrorCode.BAD_REQUEST, "invalid purpose: " + purpose);
+        };
+
         String safeName = req.originalFileName().replaceAll("[\\\\/\\s]+", "_");
-        String s3Key = "staging/" + req.uploadBy() + "/" + UUID.randomUUID() + "_" + safeName;
+
+        // 목적별로 폴더 분리
+        String s3Key = "staging/" + req.uploadBy() + "/" + purposePrefix + "/" + UUID.randomUUID() + "_" + safeName;
 
         UploadStagingFile saved = uploadStagingFileRepository.save(
                 UploadStagingFile.builder()
@@ -56,13 +73,15 @@ public class AttService {
                         .fileSizeBytes(req.fileSizeBytes())
                         .status(UploadStagingStatus.PRESIGNED)
                         .originalFileName(req.originalFileName())
+                        // (선택) DB에도 purpose 저장하고 싶으면 엔터티/테이블에 컬럼 추가 후 여기도 추가
+                        //.purpose(purpose)
                         .build()
         );
 
         PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                 .bucket(bucket)
                 .key(s3Key)
-                .contentType(contentType) // 프론트 PUT의 Content-Type과 일치해야 함
+                .contentType(contentType)
                 .build();
 
         PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
@@ -74,6 +93,7 @@ public class AttService {
 
         return new UploadPresignRes(saved.getId(), uploadUrl, s3Key);
     }
+
 
     @Transactional
     public void changeStatus(UploadChangeStatusReq req) {
@@ -166,4 +186,79 @@ public class AttService {
 
         uploadStagingFileRepository.deleteAll(rows);
     }
+
+    private void validateByPurpose(String purpose, String contentType, Long fileSizeBytes, String originalFileName) {
+        if (fileSizeBytes == null || fileSizeBytes <= 0) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "fileSizeBytes is invalid");
+        }
+
+        String ct = (contentType == null) ? "" : contentType.trim().toLowerCase(Locale.ROOT);
+
+        String ext = "";
+        if (originalFileName != null) {
+            int dot = originalFileName.lastIndexOf('.');
+            if (dot >= 0 && dot + 1 < originalFileName.length()) {
+                ext = originalFileName.substring(dot + 1).toLowerCase(Locale.ROOT);
+            }
+        }
+
+        switch (purpose) {
+            case "COURSE_THUMBNAIL" -> {
+                boolean mimeOk = ct.startsWith("image/");
+                boolean extOk = ext.equals("jpg") || ext.equals("jpeg") || ext.equals("png") || ext.equals("webp");
+
+                if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "thumbnail must be image/*");
+                }
+
+                long max = 20L * 1024 * 1024;
+                if (fileSizeBytes > max) throw new BusinessException(ErrorCode.BAD_REQUEST, "thumbnail too large");
+            }
+
+            case "COURSE_INTRO_VIDEO" -> {
+                boolean mimeOk = ct.startsWith("video/");
+                boolean extOk = ext.equals("mp4") || ext.equals("webm") || ext.equals("mov");
+
+                if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "intro video must be video/*");
+                }
+
+                long max = 300L * 1024 * 1024;
+                if (fileSizeBytes > max) throw new BusinessException(ErrorCode.BAD_REQUEST, "intro video too large");
+            }
+
+            case "COURSE_CONTENT" -> {
+                boolean mimeOk =
+                        ct.startsWith("video/")
+                                || ct.equals("application/pdf")
+                                || ct.equals("application/zip")
+                                || ct.equals("application/x-zip-compressed")
+                                || ct.equals("application/vnd.ms-powerpoint")
+                                || ct.equals("application/vnd.openxmlformats-officedocument.presentationml.presentation");
+
+                boolean extOk =
+                        ext.equals("mp4") || ext.equals("webm")
+                                || ext.equals("pdf")
+                                || ext.equals("zip")
+                                || ext.equals("ppt") || ext.equals("pptx");
+
+                if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "content type not allowed: " + contentType);
+                }
+            }
+
+            case "COURSE_CERT_PROOF" -> {
+                boolean mimeOk = ct.startsWith("image/") || ct.equals("application/pdf");
+                boolean extOk = ext.equals("jpg") || ext.equals("jpeg") || ext.equals("png") || ext.equals("webp") || ext.equals("pdf");
+
+                if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "cert proof must be image/* or application/pdf");
+                }
+            }
+
+            default -> throw new BusinessException(ErrorCode.BAD_REQUEST, "invalid purpose: " + purpose);
+        }
+    }
+
+
 }
