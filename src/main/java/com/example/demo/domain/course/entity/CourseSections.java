@@ -46,8 +46,6 @@ public class CourseSections extends BasePkEntity {
     private String title;
 
     @Column(name = "sort_order", nullable = false)
-    private Integer sortOrder;
+    private Long sortOrder;
 
-    @Column(name = "description", nullable = false, length = 1000)
-    private String description;
 }
