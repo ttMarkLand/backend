@@ -260,7 +260,7 @@ public class AuthService {
     @Transactional
     public void sendVerificationCode(String email) {
         // 1. 유저 존재 확인
-        authUserRepository.findByEmail(email)
+        authUserRepository.findByLoginId(email)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND,"해당 이메일의 사용자를 찾을 수 없습니다."));
 
         // 2. 6자리 난수 생성(인증 코드)
@@ -297,7 +297,7 @@ public class AuthService {
     @Transactional
     public void sendTemporaryPassword(String email) {
         // 1. 유저 존재 확인
-        AuthUser user = authUserRepository.findByEmail(email)
+        AuthUser user = authUserRepository.findByLoginId(email)
                 .orElseThrow(() -> new RuntimeException("해당 이메일의 사용자를 찾을 수 없습니다."));
 
         // 2. 임시 비밀번호 생성 (8자리 무작위 문자열)

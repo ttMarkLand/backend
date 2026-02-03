@@ -12,5 +12,4 @@ public interface AuthUserRepository extends JpaRepository<AuthUser,Long> {
 
     Optional<AuthUser> findByUserId(Long id);
 
-    Optional<AuthUser> findByEmail(String email);
 }
