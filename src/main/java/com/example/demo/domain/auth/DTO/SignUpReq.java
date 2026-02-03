@@ -27,6 +27,7 @@ public class SignUpReq {
     @Builder
     @AllArgsConstructor
     @NoArgsConstructor
+
     public static class PolicyConsentDto {
         private Long policyId;
         private Boolean agreed;

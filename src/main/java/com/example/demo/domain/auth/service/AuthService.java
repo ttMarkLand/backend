@@ -203,7 +203,7 @@ public class AuthService {
                 .address(req.getAddress())
                 .addressDetail(req.getAddressDetail())
                 .build();
-        User savedUser = userRepository.saveAndFlush(user);
+        User savedUser = userRepository.save(user);
 
 
         var consentEntities = activePolicies.stream()
