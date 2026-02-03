@@ -1,6 +1,7 @@
 package com.example.demo.domain.course.entity;
 
 import com.example.demo.base.entity.BaseAttEntity;
+import com.example.demo.base.enums.AttPurpose;
 import com.example.demo.base.enums.StorageProvider;
 import jakarta.persistence.*;
 import lombok.*;
@@ -23,12 +24,25 @@ public class CourseAtt extends BaseAttEntity {
 //    checksum	                        해쉬나 태그	            VARCHAR	    NOT NULL
 //    created_at	                    등록 날짜	            DATETIME	NOT NULL DEFAULT CURRENT_TIMESTAMP
 
+    @Column(name = "course_id", nullable = false)
+    private Long courseId;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "course_id",
+            nullable = false,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = "fk_course_att_course")
+    )
+    private Course course;
+
     // FK 컬럼(쓰기용)
-    @Column(name = "courses_curriculum_id", nullable = false)
+    @Column(name = "courses_curriculum_id")
     private Long coursesCurriculumId;
 
     // 연관관계(읽기전용)
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "courses_curriculum_id",
             nullable = false,
@@ -38,6 +52,10 @@ public class CourseAtt extends BaseAttEntity {
     )
     private CoursesCurriculum coursesCurriculum;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "att_purpose", length = 50, nullable = false)
+    private AttPurpose attPurpose = AttPurpose.UNKNOWN;
+
     @Builder
     private CourseAtt(
             Long coursesCurriculumId,
@@ -46,7 +64,9 @@ public class CourseAtt extends BaseAttEntity {
             String s3Key,
             String contentType,
             Long fileSizeBytes,
-            String checksum
+            String checksum,
+            AttPurpose attPurpose,
+            Long courseId
     ) {
         this.coursesCurriculumId = coursesCurriculumId;
 
@@ -57,6 +77,8 @@ public class CourseAtt extends BaseAttEntity {
         this.setContentType(contentType);
         this.setFileSizeBytes(fileSizeBytes);
         this.setChecksum(checksum);
+        this.setAttPurpose(attPurpose);
+        this.setCourseId(courseId);
     }
 }
 
