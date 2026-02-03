@@ -32,7 +32,7 @@ public class JWTTokenProvider {
     }
 
 
-    public String createAccessToken(Long userId, List<String> roles) {
+    public String createAccessToken(Long userId, List<String> roles,String nickname) {
         Instant now = Instant.now();
         Instant exp = now.plusSeconds(props.getAccessTokenTtlSeconds());
 
@@ -42,6 +42,7 @@ public class JWTTokenProvider {
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(exp))
                 .claim("roles", roles)
+                .claim("nickname",nickname)
                 .signWith(currentKey) // 발급은 current만 :contentReference[oaicite:0]{index=0}
                 .compact();
     }

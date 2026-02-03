@@ -1,6 +1,8 @@
 package com.example.demo.domain.auth.entity;
 
+import com.example.demo.base.entity.BaseAuditEntity;
 import com.example.demo.base.entity.BasePkEntity;
+import com.example.demo.base.entity.BaseTimeEntity;
 import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -20,7 +22,7 @@ import java.time.LocalDateTime;
                 @UniqueConstraint(name = "uq_user_auth_login_id", columnNames = {"login_id"})
         }
 )
-public class AuthUser {
+public class AuthUser extends BaseAuditEntity {
     // users.id를 그대로 PK로 사용 (PK 공유)
     @Id
     @Column(name = "user_id")

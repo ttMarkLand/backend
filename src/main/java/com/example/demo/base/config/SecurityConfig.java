@@ -49,6 +49,7 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
                                 "/api/attachment/**",
                                 "/api/**"
                         ).permitAll()
+                        //.requestMatchers("/api").hasRole("ROLE_ADMIN")
                         .anyRequest().authenticated()
                 )
                 // 2. JWT 필터 순서 유지
@@ -57,7 +58,7 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
         return http.build();
     }
 
-    // 3. CORS 상세 설정 빈 추가
+    // 3. CORS 상세 설정 빈 추가 Nginx proxy 설정 시에 삭제
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();

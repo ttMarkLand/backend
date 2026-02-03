@@ -34,14 +34,11 @@ public class UserConsent extends BaseTimeEntity {
 //    created_at	해당 행이 처음 만들어진 시각	                DATETIME	    NOT NULL DEFAULT CURRENT_TIMESTAMP
 //    updated_at	해당 행이 마지막으로 수정된 시각	                DATETIME	    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 
-    @Column(name = "user_id", nullable = false)
-    private Long user_id;
+    @Column(name="user_id", insertable=false, updatable=false)
+    private Long userId;
 
-    @Column(name = "consent_type", nullable = false, length = 50)
-    private String consent_type;
-
-    @Column(name = "policy_id", nullable = false)
-    private Long policy_id;
+    @Column(name="policy_id", insertable=false, updatable=false)
+    private Long policyId;
 
     // TINYINT(1) NOT NULL  (동의 여부)
     @Column(name = "status", nullable = false)
@@ -53,28 +50,20 @@ public class UserConsent extends BaseTimeEntity {
     @Column(name = "revoked_at")
     private LocalDateTime revoked_at;
 
-    // --- 연관관계 (단방향, 읽기 전용 매핑) ---
+    @Column(name="consent_type", nullable=false, length=50)
+    private String consentType;
 
+
+    // 저장은 관계로
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "user_id",
-            nullable = false,
-            insertable = false,
-            updatable = false,
-            foreignKey = @ForeignKey(name = "fk_user_consent_user")
-    )
+    @JoinColumn(name="user_id", nullable=false,
+            foreignKey=@ForeignKey(name="fk_user_consent_user"))
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "policy_id",
-            nullable = false,
-            insertable = false,
-            updatable = false,
-            foreignKey = @ForeignKey(name = "fk_user_consent_policy")
-    )
+    @JoinColumn(name="policy_id", nullable=false,
+            foreignKey=@ForeignKey(name="fk_user_consent_policy"))
     private Policy policy;
-
     @PrePersist
     void prePersist() {
         // ddl-auto=create에서 Boolean이 NULL로 들어가 NOT NULL 깨지는 케이스 방지
