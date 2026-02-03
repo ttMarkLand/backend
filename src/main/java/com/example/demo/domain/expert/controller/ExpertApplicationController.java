@@ -1,12 +1,15 @@
 package com.example.demo.domain.expert.controller;
 
+import com.example.demo.base.exception.BusinessException;
+import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.expert.dto.ExpertApplicationRes;
 import com.example.demo.domain.expert.dto.ExpertApplyReq;
 import com.example.demo.domain.expert.service.ExpertApplicationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,11 +21,17 @@ public class ExpertApplicationController {
 
     @PostMapping("/application")
     public ResponseEntity<ExpertApplicationRes> apply(
-            @RequestParam Long userId,
-            @RequestBody @Valid ExpertApplyReq req
+            @Valid @RequestBody ExpertApplyReq req,
+            @AuthenticationPrincipal CustomUserDetails user
     ) {
+        if (user == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
+        }
+
+        // user.getId() 사용
+        Long userId = user.getId();
+
         ExpertApplicationRes response = expertApplicationService.apply(userId, req);
         return ResponseEntity.status(201).body(response);
     }
 }
-
