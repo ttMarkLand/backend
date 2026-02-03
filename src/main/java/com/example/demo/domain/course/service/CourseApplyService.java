@@ -34,11 +34,11 @@ public class CourseApplyService {
     private final UploadStagingFileRepository uploadStagingFileRepo;
 
     @Transactional
-    public void apply(@Valid CourseApplyReq req) {
+    public void apply(@Valid CourseApplyReq req, Long id) {
 
         Course course = courseRepo.save(
                 Course.builder()
-                        .userId(req.userId())
+                        .userId(id)
                         .price(req.course().price())
                         .courseName(req.course().courseName())
                         .description(req.course().description())
@@ -134,18 +134,18 @@ public class CourseApplyService {
 
             Long i = 1L;
 
-            for (Long id : chapter.contentStagingIds()) {
+            for (Long attid : chapter.contentStagingIds()) {
 
-                UploadStagingFile uploadStagingFile = uploadStagingFileRepo.findById(id)
+                UploadStagingFile uploadStagingFile = uploadStagingFileRepo.findById(attid)
                         .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND));
 
                 if (uploadStagingFile.getStatus() != UploadStagingStatus.UPLOADED) {
-                    throw new BusinessException(ErrorCode.CONFLICT, "staging not uploaded: " + id);
+                    throw new BusinessException(ErrorCode.CONFLICT, "staging not uploaded: " + attid);
                 }
 
                 String checksum = uploadStagingFile.getChecksum();
                 if (checksum == null || checksum.isBlank()) {
-                    throw new BusinessException(ErrorCode.CONFLICT, "checksum missing for stagingId=" + id);
+                    throw new BusinessException(ErrorCode.CONFLICT, "checksum missing for stagingId=" + attid);
                 }
 
                 CoursesCurriculum curriculum = courseCurriculumRepo.save(
@@ -175,7 +175,7 @@ public class CourseApplyService {
                 );
 
                 //  staging row는 트랜잭션 안에서 삭제 (롤백되면 복구됨)
-                uploadStagingFileRepo.deleteById(id);
+                uploadStagingFileRepo.deleteById(attid);
             }
         }
     }
