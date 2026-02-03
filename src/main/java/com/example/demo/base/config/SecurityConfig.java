@@ -42,6 +42,7 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/counselor/**").hasRole("ADMIN_COUNSEL")
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/refresh",

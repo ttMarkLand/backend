@@ -2,9 +2,7 @@ package com.example.demo.domain.course.entity;
 
 import com.example.demo.base.entity.BasePkEntity;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 
 @Getter
 @Setter
@@ -46,9 +44,6 @@ public class CoursesCurriculum extends BasePkEntity {
 
     @Column(name = "title", nullable = false, length = 200)
     private String title;
-
-    @Column(name = "description", nullable = false, length = 1000)
-    private String description;
 
     @Column(name = "sort_order", nullable = false)
     private Long sortOrder;
