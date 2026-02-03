@@ -1,7 +1,8 @@
 package com.example.demo.base.enums;
 
 public enum AttPurpose {
-    INTRO,
-    THUMBNAIL,
-    COURSE_VIDEO
+    COURSE_INTRO_VIDEO,
+    COURSE_THUMBNAIL,
+    COURSE_VIDEO,
+    UNKNOWN
 }
