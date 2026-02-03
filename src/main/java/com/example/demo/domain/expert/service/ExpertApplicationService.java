@@ -2,26 +2,25 @@ package com.example.demo.domain.expert.service;
 
 import com.example.demo.base.attachment.entity.UploadStagingFile;
 import com.example.demo.base.attachment.repository.UploadStagingFileRepository;
+import com.example.demo.base.attachment.service.AttService;
 import com.example.demo.base.enums.Status;
 import com.example.demo.base.enums.StorageProvider;
+import com.example.demo.base.enums.UploadStagingStatus;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.expert.dto.ExpertApplicationRes;
 import com.example.demo.domain.expert.dto.ExpertApplyReq;
 import com.example.demo.domain.expert.entity.ExpertApplication;
 import com.example.demo.domain.expert.entity.ExpertApplicationDetail;
-import com.example.demo.domain.expert.entity.ExpertApplicationsAtt;
+import com.example.demo.domain.expert.entity.ExpertAtt;
 import com.example.demo.domain.expert.mapping.ExpertApplicationDetailMapper;
 import com.example.demo.domain.expert.mapping.ExpertApplicationMapper;
 import com.example.demo.domain.expert.repository.ExpertApplicationDetailRepository;
 import com.example.demo.domain.expert.repository.ExpertApplicationRepository;
-import com.example.demo.domain.expert.repository.ExpertApplicationsAttRepository;
+import com.example.demo.domain.expert.repository.ExpertAttRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -32,17 +31,14 @@ public class ExpertApplicationService {
 
     private final ExpertApplicationRepository applicationRepository;
     private final ExpertApplicationDetailRepository applicationDetailRepository;
-    private final ExpertApplicationsAttRepository attRepository;
+    private final ExpertAttRepository expertAttRepository;
 
     private final UploadStagingFileRepository uploadStagingFileRepository;
 
     private final ExpertApplicationMapper applicationMapper;
     private final ExpertApplicationDetailMapper detailMapper;
 
-    private final S3Client s3Client;
-
-    @Value("${aws.s3.bucket}")
-    private String bucket;
+    private final AttService attService;
 
     @Transactional
     public ExpertApplicationRes apply(Long userId, ExpertApplyReq req) {
@@ -62,7 +58,10 @@ public class ExpertApplicationService {
         ExpertApplication savedApp = applicationRepository.save(app);
 
         // 3) 계좌번호 마스킹 (숫자만 저장 + 검증)
-        String storedAccountNumber = (req.accountNumber() == null) ? "" : req.accountNumber().replaceAll("[^0-9]", "");
+        String storedAccountNumber = (req.accountNumber() == null)
+                ? ""
+                : req.accountNumber().replaceAll("[^0-9]", "");
+
         if (storedAccountNumber.length() < 6 || storedAccountNumber.length() > 30) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "계좌번호 길이가 올바르지 않습니다.");
         }
@@ -72,8 +71,9 @@ public class ExpertApplicationService {
         detail.setExpertApplicationId(savedApp.getId());
         ExpertApplicationDetail savedDetail = applicationDetailRepository.save(detail);
 
-        // 5) 증빙파일 stagingId 검증 + expert_applications_att 생성
+        // 5) 증빙파일 stagingId 검증 + staging -> upload 승격 + expert_application_att 저장
         List<Long> stagingIds = Optional.ofNullable(req.proofStagingIds()).orElseGet(List::of);
+
         if (stagingIds.isEmpty()) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "증빙파일을 1개 이상 첨부해주세요.");
         }
@@ -81,9 +81,13 @@ public class ExpertApplicationService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "증빙파일은 최대 5개까지 첨부 가능합니다.");
         }
 
-        // 중복 제거(같은 id 여러 번 방지)
+        // 중복 제거
         List<Long> uniqueIds = stagingIds.stream().distinct().collect(Collectors.toList());
+        if (uniqueIds.size() > 5) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "증빙파일은 최대 5개까지 첨부 가능합니다.");
+        }
 
+        // staging row 조회
         List<UploadStagingFile> rows = uploadStagingFileRepository.findAllById(uniqueIds);
         if (rows.size() != uniqueIds.size()) {
             Set<Long> found = rows.stream().map(UploadStagingFile::getId).collect(Collectors.toSet());
@@ -91,59 +95,61 @@ public class ExpertApplicationService {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "staging file not found: " + missing);
         }
 
-        // staging/<userId>/<purposePrefix>/... 형태 강제
-        // AttService에서 EXPERT_CERT_PROOF -> "expert-cert-proof"로 키를 만들도록 했다는 전제
-        final String requiredPrefixSegment = "/expert-cert-proof/";
-
-        List<ExpertApplicationsAtt> attEntities = new ArrayList<>();
+        List<ExpertAtt> attEntities = new ArrayList<>();
 
         for (UploadStagingFile row : rows) {
+
             // (A) 소유자 검증
+            // ⚠️ 프로젝트 필드명에 맞춰 필요시 교체: getUserId(), getUploadBy(), getUploadById() 등
             if (!Objects.equals(row.getUploadById(), userId)) {
-                throw new BusinessException(ErrorCode.FORBIDDEN, "다른 사용자의 staging 파일입니다. stagingId=" + row.getId());
+                throw new BusinessException(ErrorCode.FORBIDDEN,
+                        "다른 사용자의 staging 파일입니다. stagingId=" + row.getId());
             }
 
-            // (B) 목적 검증(현재 UploadStagingFile에 purpose 컬럼이 없어서 s3Key로 판별)
-            String key = row.getS3Key();
-            if (key == null || !key.contains(requiredPrefixSegment)) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "증빙 목적이 아닌 파일입니다. stagingId=" + row.getId());
+            // (B) 상태 검증: 반드시 UPLOADED
+            if (row.getStatus() != UploadStagingStatus.UPLOADED) {
+                throw new BusinessException(ErrorCode.CONFLICT,
+                        "업로드가 완료(UPLOADED)되지 않은 파일입니다. stagingId=" + row.getId() + ", status=" + row.getStatus());
             }
 
-            // (C) 실제 업로드 존재 검증(HEAD)
-            // - 프론트가 /api/attachment/status를 안 불러도 여기서 존재 확인 가능
+            // (C) checksum 검증
             String checksum = row.getChecksum();
-            try {
-                var head = s3Client.headObject(
-                        HeadObjectRequest.builder()
-                                .bucket(bucket)
-                                .key(key)
-                                .build()
-                );
-                // eTag를 checksum으로 사용(없으면 빈 문자열)
-                if (checksum == null || checksum.isBlank()) {
-                    checksum = (head.eTag() == null) ? "" : head.eTag();
-                }
-            } catch (Exception e) {
-                throw new BusinessException(ErrorCode.CONFLICT, "업로드가 완료되지 않은 파일입니다. stagingId=" + row.getId());
+            if (checksum == null || checksum.isBlank()) {
+                throw new BusinessException(ErrorCode.CONFLICT,
+                        "checksum(ETag) 확인이 되지 않았습니다. /api/attachment/status(COMPLETE) 호출 여부를 확인하세요. stagingId=" + row.getId());
             }
 
-            // (D) expert_applications_att row 생성
-            ExpertApplicationsAtt att = new ExpertApplicationsAtt();
-            att.setExpertApplicationId(savedApp.getId());
+            // (D) (선택) stagingKey 형식 검증
+            // - presign에서 이미 목적별 prefix를 강제하고 있다면 최소한의 방어만 해도 됨
+            String stagingKey = row.getS3Key();
+            if (stagingKey == null || !stagingKey.startsWith("staging/" + userId + "/")) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST,
+                        "stagingKey 형식이 올바르지 않습니다. stagingId=" + row.getId());
+            }
 
-            att.setStorageProvider(StorageProvider.S3);
-            att.setS3Key(key);
-            att.setContentType(row.getContentType());
-            att.setFileSizeBytes(row.getFileSizeBytes());
-            att.setOriginalFileName(row.getOriginalFileName());
+            // (E) staging -> upload 승격
+            String uploadKey = attService.moveStagingToUpload(stagingKey);
 
-            // BaseAttEntity의 checksum은 NOT NULL이라서 빈문자라도 넣어야 함
-            att.setChecksum((checksum == null) ? "" : checksum);
+            // (F) 최종 att 저장 (✅ 반드시 uploadKey 저장)
+            ExpertAtt att = ExpertAtt.builder()
+                    .expertApplicationId(savedApp.getId())
+                    .storageProvider(row.getStorageProvider() == null ? StorageProvider.S3 : row.getStorageProvider())
+                    .originalFileName(row.getOriginalFileName())
+                    .s3Key(uploadKey)
+                    .contentType(row.getContentType())
+                    .fileSizeBytes(row.getFileSizeBytes())
+                    .checksum(checksum)
+                    .build();
 
             attEntities.add(att);
         }
 
-        attRepository.saveAll(attEntities);
+        // 일괄 저장
+        expertAttRepository.saveAll(attEntities);
+
+        // staging row 정리(삭제)
+        // - 제출 성공 시점에 staging row를 DB에서 정리
+        uploadStagingFileRepository.deleteAll(rows);
 
         // 6) 응답 (마스킹 포함)
         return applicationMapper.toResponse(savedApp, savedDetail);
