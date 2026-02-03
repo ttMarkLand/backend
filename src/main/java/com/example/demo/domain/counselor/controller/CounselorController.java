@@ -1,6 +1,7 @@
 package com.example.demo.domain.counselor.controller;
 
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
+import com.example.demo.domain.counselor.Dto.AbsenceListDto;
 import com.example.demo.domain.counselor.Dto.AbsenceRequestDto;
 import com.example.demo.domain.counselor.service.CounselorAbsenceService;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -29,5 +32,12 @@ public class CounselorController {
 
         absenceService.createAbsence(myId, dto);
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/selectAllRequest")
+    public List<AbsenceListDto> findAllRequests(@AuthenticationPrincipal CustomUserDetails user){
+        Long myId = user.getId();
+        List<AbsenceListDto> list = absenceService.selectAllRequests(myId);
+        return list;
     }
 }

@@ -2,6 +2,7 @@ package com.example.demo.domain.counselor.service;
 
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.counselor.Dto.AbsenceListDto;
 import com.example.demo.domain.counselor.Dto.AbsenceRequestDto;
 import com.example.demo.domain.counselor.entity.AbsenceStatus;
 import com.example.demo.domain.counselor.entity.CounselorAbsence;
@@ -11,6 +12,9 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -73,7 +77,16 @@ public class CounselorAbsenceService {
         // JPAsave 불필요, 메소드 타입도 void임.
     }
 
-    public void selectAllRequests(Long counselorId){
+    // 상담사 휴무 신청 내역 가져오기
+    public List<AbsenceListDto> selectAllRequests(Long counselorId){
+        // 상담사 프로필 존재 여부 검증
+        if(!profileRepository.existsById(counselorId)){
+            throw new BusinessException(ErrorCode.BAD_REQUEST,"존재하지 않는 상담사입니다.");
+        }
 
+        List<CounselorAbsence> list = absenceRepository.findAllByCounselorId(counselorId);
+        return list.stream()
+                .map(AbsenceListDto::from)
+                .toList();
     }
 }
