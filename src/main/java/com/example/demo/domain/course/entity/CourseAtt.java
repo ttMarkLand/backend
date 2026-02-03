@@ -1,14 +1,14 @@
 package com.example.demo.domain.course.entity;
 
 import com.example.demo.base.entity.BaseAttEntity;
+import com.example.demo.base.enums.StorageProvider;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 
 @Getter
 @Setter
 @ToString(exclude="coursesCurriculum")
+@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA 기본 생성자
 @Entity
 @Table(name = "course_att")
 /*  */
@@ -37,5 +37,26 @@ public class CourseAtt extends BaseAttEntity {
             foreignKey = @ForeignKey(name = "fk_course_att_courses_curriculum")
     )
     private CoursesCurriculum coursesCurriculum;
+
+    @Builder
+    private CourseAtt(
+            Long coursesCurriculumId,
+            StorageProvider storageProvider,
+            String originalFileName,
+            String s3Key,
+            String contentType,
+            Long fileSizeBytes,
+            String checksum
+    ) {
+        this.coursesCurriculumId = coursesCurriculumId;
+
+        // BaseAttEntity(부모) 필드 세팅 - 상속된 setter 사용
+        this.setStorageProvider(storageProvider);
+        this.setOriginalFileName(originalFileName);
+        this.setS3Key(s3Key);
+        this.setContentType(contentType);
+        this.setFileSizeBytes(fileSizeBytes);
+        this.setChecksum(checksum);
+    }
 }
 
