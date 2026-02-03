@@ -1,15 +1,14 @@
 package com.example.demo.domain.course.entity;
 
 import com.example.demo.base.entity.BaseAttEntity;
-import com.example.demo.base.enums.AttPurpose;
-import com.example.demo.base.enums.StorageProvider;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 @Getter
 @Setter
 @ToString(exclude="coursesCurriculum")
-@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA 기본 생성자
 @Entity
 @Table(name = "course_att")
 /*  */
@@ -24,25 +23,12 @@ public class CourseAtt extends BaseAttEntity {
 //    checksum	                        해쉬나 태그	            VARCHAR	    NOT NULL
 //    created_at	                    등록 날짜	            DATETIME	NOT NULL DEFAULT CURRENT_TIMESTAMP
 
-    @Column(name = "course_id", nullable = false)
-    private Long courseId;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "course_id",
-            nullable = false,
-            insertable = false,
-            updatable = false,
-            foreignKey = @ForeignKey(name = "fk_course_att_course")
-    )
-    private Course course;
-
     // FK 컬럼(쓰기용)
-    @Column(name = "courses_curriculum_id")
+    @Column(name = "courses_curriculum_id", nullable = false)
     private Long coursesCurriculumId;
 
     // 연관관계(읽기전용)
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "courses_curriculum_id",
             nullable = false,
@@ -51,32 +37,5 @@ public class CourseAtt extends BaseAttEntity {
             foreignKey = @ForeignKey(name = "fk_course_att_courses_curriculum")
     )
     private CoursesCurriculum coursesCurriculum;
-
-    private AttPurpose attPurpose;
-
-    @Builder
-    private CourseAtt(
-            Long coursesCurriculumId,
-            StorageProvider storageProvider,
-            String originalFileName,
-            String s3Key,
-            String contentType,
-            Long fileSizeBytes,
-            String checksum,
-            AttPurpose attPurpose,
-            Long courseId
-    ) {
-        this.coursesCurriculumId = coursesCurriculumId;
-
-        // BaseAttEntity(부모) 필드 세팅 - 상속된 setter 사용
-        this.setStorageProvider(storageProvider);
-        this.setOriginalFileName(originalFileName);
-        this.setS3Key(s3Key);
-        this.setContentType(contentType);
-        this.setFileSizeBytes(fileSizeBytes);
-        this.setChecksum(checksum);
-        this.setAttPurpose(attPurpose);
-        this.setCourseId(courseId);
-    }
 }
 
