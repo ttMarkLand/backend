@@ -40,10 +40,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final UserConsentRepository userconsentRepository;
     private final PolicyRepository policyRepository;
-    private static final Set<String> MANDATORY_POLICY_TYPES = Set.of(
-            "TERMS_OF_SERVICE", // 서비스 이용약관
-            "PRIVACY_POLICY"    // 개인정보 처리방침
-    );
+
     @Transactional
     public AuthResult login(String loginId, String password) {
         var authUser = authUserRepository.findByLoginId(loginId)
@@ -59,7 +56,7 @@ public class AuthService {
         user.setLastLoginAt(LocalDateTime.now());
 
         List<String> roles = userRolesRepository.findRoleCodesByUserId(userId);
-        String access = jwtTokenProvider.createAccessToken(userId, roles);
+        String access = jwtTokenProvider.createAccessToken(userId, roles, user.getNickname());
 
 
         String refreshOpaque = tokenService.createRefreshOpaque();
@@ -92,6 +89,9 @@ public class AuthService {
 
         LocalDateTime now = LocalDateTime.now();
 
+        User user = userRepository.findById(session.getUserId()).orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+
         // 만료
         if (session.getExpiresAt() != null && session.getExpiresAt().isBefore(now)) {
             throw unauthorized();
@@ -121,8 +121,12 @@ public class AuthService {
         authSessionRepository.save(newSession);
 
         List<String> roles = userRolesRepository.findRoleCodesByUserId(session.getUserId());
-        String access = jwtTokenProvider.createAccessToken(session.getUserId(), roles);
 
+        System.out.println("DEBUG: roles = " + roles);
+
+        System.out.println("DEBUG: nickname = " + user.getNickname());
+        String access = jwtTokenProvider.createAccessToken(session.getUserId(), roles,user.getNickname());
+        System.out.println("DEBUG: access = " + access);
         return new AuthResult(access, newOpaque);
     }
 
