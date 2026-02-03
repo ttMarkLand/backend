@@ -42,7 +42,6 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/counselor/**").hasRole("ADMIN_COUNSEL")
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/refresh",
@@ -51,6 +50,7 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
                                 "/api/**"
                         ).permitAll()
                         //.requestMatchers("/api").hasRole("ROLE_ADMIN")
+                        // .requestMatchers("/api/counselor/**").hasRole("ADMIN_COUNSEL")
                         .anyRequest().authenticated()
                 )
                 // 2. JWT 필터 순서 유지
