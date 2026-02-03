@@ -5,27 +5,15 @@ import com.example.demo.domain.user.entity.User;
 import com.example.demo.base.enums.LanguageCode;
 import com.example.demo.base.enums.Status;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 
 @Getter
 @Setter
-@ToString(exclude="user")
+@ToString(exclude = "user")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "courses")
-/* 강의 헤더 */
 public class Course extends BaseTimeEntity {
-//    변수명	        내용	        규격	        제약조건
-//    id	        테이블 PK	BIGINT	    PK
-//    course_name	강의명	    VARCHAR	    NOT NULL
-//    user_id	    사용자 ID	BIGINT	    FK, NOT NULL
-//    status	    상태	        ENUM	    NOT NULL
-//    price	        가격	        BIGINT	    NOT NULL
-//    language_code	언어 분류	ENUM	    NOT NULL
-//    created_at	등록 날짜	DATETIME	NOT NULL DEFAULT CURRENT_TIMESTAMP
-//    updated_at    수정 날짜     DATETIME
-//    description	설명	        VARCHAR(500)
 
     @Column(name = "course_name", nullable = false, length = 100)
     private String courseName;
@@ -50,7 +38,7 @@ public class Course extends BaseTimeEntity {
     private Status status = Status.PENDING;
 
     @Column(name = "price", nullable = false)
-    private Long price; // v2 만들 때 DDL에서 음수 막아야합니다.
+    private Long price;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "language_code", nullable = false, length = 3)
@@ -59,4 +47,19 @@ public class Course extends BaseTimeEntity {
     @Column(name = "description", length = 500)
     private String description;
 
+    @Builder
+    private Course(String courseName,
+                   Long userId,
+                   Status status,
+                   Long price,
+                   LanguageCode languageCode,
+                   String description) {
+
+        this.courseName = courseName;
+        this.userId = userId;
+        this.status = (status == null) ? Status.PENDING : status; // 기본값 보장
+        this.price = price;
+        this.languageCode = languageCode;
+        this.description = description;
+    }
 }

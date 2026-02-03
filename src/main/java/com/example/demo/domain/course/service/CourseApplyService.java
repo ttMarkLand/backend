@@ -1,4 +1,143 @@
 package com.example.demo.domain.course.service;
 
+import com.example.demo.base.attachment.entity.UploadStagingFile;
+import com.example.demo.base.attachment.repository.UploadStagingFileRepository;
+import com.example.demo.base.attachment.service.AttService;
+import com.example.demo.base.enums.UploadStagingStatus;
+import com.example.demo.base.exception.BusinessException;
+import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.course.dto.ChapterDto;
+import com.example.demo.domain.course.dto.CourseApplyReq;
+import com.example.demo.domain.course.entity.Course;
+import com.example.demo.domain.course.entity.CourseAtt;
+import com.example.demo.domain.course.entity.CourseSections;
+import com.example.demo.domain.course.entity.CoursesCurriculum;
+import com.example.demo.domain.course.repository.CourseAttRepository;
+import com.example.demo.domain.course.repository.CourseRepository;
+import com.example.demo.domain.course.repository.CourseSectionRepository;
+import com.example.demo.domain.course.repository.CoursesCurriculumRepository;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
 public class CourseApplyService {
+
+    private final AttService attService;
+    private final CourseRepository courseRepo;
+    private final CourseAttRepository courseAttRepo;
+    private final CoursesCurriculumRepository courseCurriculumRepo;
+    private final CourseSectionRepository courseSectionRepo;
+    private final UploadStagingFileRepository uploadStagingFileRepo;
+
+    @Transactional
+    public void apply(@Valid CourseApplyReq req) {
+
+        Course course = courseRepo.save(
+                Course.builder()
+                        .userId(req.userId())
+                        .price(req.course().price())
+                        .courseName(req.course().courseName())
+                        .description(req.course().description())
+                        .languageCode(req.course().languageCode())
+                        .build()
+        );
+        Long thumbnailStagingId = req.attachments().thumbnailStagingId();
+        if (thumbnailStagingId == null) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "thumbnailStagingId is required");
+        }
+
+        UploadStagingFile thumb = uploadStagingFileRepo.findById(thumbnailStagingId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND));
+
+        if (thumb.getStatus() != UploadStagingStatus.UPLOADED) {
+            throw new BusinessException(ErrorCode.CONFLICT, "thumbnail not uploaded: " + thumbnailStagingId);
+        }
+        String thumbChecksum = thumb.getChecksum();
+        if (thumbChecksum == null || thumbChecksum.isBlank()) {
+            throw new BusinessException(ErrorCode.CONFLICT, "thumbnail checksum missing: " + thumbnailStagingId);
+        }
+
+        String thumbUploadKey = attService.moveStagingToUpload(thumb.getS3Key());
+
+
+        uploadStagingFileRepo.deleteById(thumbnailStagingId);
+
+        Long introVideoStagingId = req.attachments().introVideoStagingId();
+        if (introVideoStagingId == null) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "introVideoStagingId is required");
+        }
+
+        UploadStagingFile intro = uploadStagingFileRepo.findById(introVideoStagingId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND));
+
+        if (intro.getStatus() != UploadStagingStatus.UPLOADED) {
+            throw new BusinessException(ErrorCode.CONFLICT, "intro video not uploaded: " + introVideoStagingId);
+        }
+        String introChecksum = intro.getChecksum();
+        if (introChecksum == null || introChecksum.isBlank()) {
+            throw new BusinessException(ErrorCode.CONFLICT, "intro video checksum missing: " + introVideoStagingId);
+        }
+
+        String introUploadKey = attService.moveStagingToUpload(intro.getS3Key());
+
+        uploadStagingFileRepo.deleteById(introVideoStagingId);
+
+        for (ChapterDto chapter : req.chapters()) {
+
+            CourseSections courseSection = courseSectionRepo.save(
+                    CourseSections.builder()
+                            .courseId(course.getId())
+                            .title(chapter.title())
+                            .sortOrder(chapter.order())
+                            .build()
+            );
+
+            Long i = 1L;
+
+            for (Long id : chapter.contentStagingIds()) {
+
+                UploadStagingFile uploadStagingFile = uploadStagingFileRepo.findById(id)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND));
+
+                if (uploadStagingFile.getStatus() != UploadStagingStatus.UPLOADED) {
+                    throw new BusinessException(ErrorCode.CONFLICT, "staging not uploaded: " + id);
+                }
+
+                String checksum = uploadStagingFile.getChecksum();
+                if (checksum == null || checksum.isBlank()) {
+                    throw new BusinessException(ErrorCode.CONFLICT, "checksum missing for stagingId=" + id);
+                }
+
+                CoursesCurriculum curriculum = courseCurriculumRepo.save(
+                        CoursesCurriculum.builder()
+                                .courseSectionId(courseSection.getId())
+                                .title(uploadStagingFile.getOriginalFileName())
+                                .sortOrder(i)
+                                .build()
+                );
+                i++;
+
+                // S3: staging -> upload (copy 즉시, delete는 afterCommit)
+                String uploadKey = attService.moveStagingToUpload(uploadStagingFile.getS3Key());
+
+                courseAttRepo.save(
+                        CourseAtt.builder()
+                                .s3Key(uploadKey) // uploadKey 저장
+                                .coursesCurriculumId(curriculum.getId())
+                                .contentType(uploadStagingFile.getContentType())
+                                .fileSizeBytes(uploadStagingFile.getFileSizeBytes())
+                                .originalFileName(uploadStagingFile.getOriginalFileName())
+                                .storageProvider(uploadStagingFile.getStorageProvider())
+                                .checksum(checksum)
+                                .build()
+                );
+
+                //  staging row는 트랜잭션 안에서 삭제 (롤백되면 복구됨)
+                uploadStagingFileRepo.deleteById(id);
+            }
+        }
+    }
 }
