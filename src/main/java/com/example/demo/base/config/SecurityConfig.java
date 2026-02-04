@@ -78,6 +78,7 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
 
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
