@@ -116,17 +116,17 @@ public class AuthController {
         return null;
     }
 
-    // 본인인증 6자링 인증코드 발송(임시비번 발급 전 본인인증 단계)
-    public ResponseEntity<?> sendCode(@RequestBody EmailRequest req){
-        authService.sendVerificationCode(req.email());
-        return ResponseEntity.ok("인증코드가 발송되었습니다.");
-    }
-
-    // 코드 검증 및 임시 비밀번호 발급
-    public ResponseEntity<?> verifyAndReset(@RequestBody VerifyAndResetReq req){
-        authService.verifyAndSendTempPw(req.email(), req.code());
-        return ResponseEntity.ok("인증에 성공하셨습니다! 임시 비밀번호가 발송되었습니다.");
-    }
+//    // 본인인증 6자리 인증코드 발송(임시비번 발급 전 본인인증 단계)
+//    public ResponseEntity<?> sendCode(@RequestBody EmailRequest req){
+//        authService.sendVerificationCode(req.email());
+//        return ResponseEntity.ok("인증코드가 발송되었습니다.");
+//    }
+//
+//    // 코드 검증 및 임시 비밀번호 발급
+//    public ResponseEntity<?> verifyAndReset(@RequestBody VerifyAndResetReq req){
+//        authService.verifyAndSendTempPw(req.email(), req.code());
+//        return ResponseEntity.ok("인증에 성공하셨습니다! 임시 비밀번호가 발송되었습니다.");
+//    }
 
     public record ChangeReq(String changePw,String repeat){}
 

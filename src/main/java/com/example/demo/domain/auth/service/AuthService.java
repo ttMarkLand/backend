@@ -7,7 +7,6 @@ import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 import com.example.demo.domain.auth.controller.AuthController;
 import com.example.demo.domain.auth.entity.AuthSession;
 import com.example.demo.domain.auth.entity.AuthUser;
-import com.example.demo.domain.auth.entity.EmailVerification;
 import com.example.demo.domain.auth.repository.AuthSessionRepository;
 import com.example.demo.domain.auth.repository.AuthUserRepository;
 import com.example.demo.domain.auth.repository.EmailVerificationRepository;
@@ -17,7 +16,12 @@ import com.example.demo.domain.policy.repository.PolicyRepository;
 import com.example.demo.domain.user.entity.UserConsent;
 import com.example.demo.domain.user.repository.UserConsentRepository;
 import com.example.demo.domain.user.repository.UserRepository;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -27,6 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import com.example.demo.domain.user.entity.User;
 
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.security.Key;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -46,6 +53,32 @@ public class AuthService {
     private final PolicyRepository policyRepository;
     private final JavaMailSender mailSender;
     private final EmailVerificationRepository verificationRepository;
+
+    @Value("${jwt.secret}") // application.yml의 설정값
+    private String secret;
+    private SecretKey secretKey;
+
+    @PostConstruct
+    protected void init() {
+        // 비밀키를 HMAC SHA 알고리즘에 맞는 Key 객체로 변환
+        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    // 토큰 검증 & 토큰의 정보 가져오는 메소드
+    public Claims parseAndValidateToken(String token) {
+        try {
+            String cleanToken = token.startsWith("Bearer ") ? token.substring(7) : token;
+
+            return Jwts.parser()
+                    .verifyWith(secretKey)
+                    .build()
+                    .parseSignedClaims(cleanToken)
+                    .getPayload();
+        } catch (Exception e) {
+            // SignatureException, ExpiredJwtException 등 발생 시
+            throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
+        }
+    }
 
     @Transactional
     public AuthResult login(String loginId, String password) {
@@ -257,66 +290,68 @@ public class AuthService {
     }
 
     // 사용자 임시 비밀번호 생성 전 본인인증(6자리)
-    @Transactional
-    public void sendVerificationCode(String email) {
-        // 1. 유저 존재 확인
-        authUserRepository.findByLoginId(email)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND,"해당 이메일의 사용자를 찾을 수 없습니다."));
+//    @Transactional
+//    public void sendVerificationCode(String email) {
+//        // 1. 유저 존재 확인
+//        authUserRepository.findByLoginId(email)
+//                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND,"해당 이메일의 사용자를 찾을 수 없습니다."));
+//
+//        // 2. 6자리 난수 생성(인증 코드)
+//        String code = String.valueOf((int)(Math.random() * 899999) + 100000);
+//
+//        // 3. DB 업데이트(이메일, 인증코드 저장)
+//        verificationRepository.save(new EmailVerification(email,code));
+//
+//        // 4. 메일 전송(평문 PW 전송)
+//        SimpleMailMessage message = new SimpleMailMessage();
+//        message.setTo(email);
+//        message.setSubject("[WordMark] 본인확인 인증번호");
+//        message.setText("안녕하세요. 요청하신 인증번호는 [" + code + "] 입니다.\n5분 이내에 입력해 주세요.");
+//        mailSender.send(message);
+//
+//    }
+//
+//    @Transactional
+//    public void verifyAndSendTempPw(String email, String code){
+//        // 1. 최근 발급된 코드 조회
+//        EmailVerification verification = verificationRepository.findTopByEmailAndCodeOrderByExpiredAtDesc(email, code)
+//                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,"인증번호가 일치하지 않습니다."));
+//
+//        // 2. 만료 여부 확인
+//        if (verification.isExpired()) throw new RuntimeException("만료된 인증입니다.");
+//
+//        // 3. 인증성공 처리
+//        verification.verify();
+//
+//        // 4. 실제 임시 비밀번호 발송로직 호출
+//        sendTemporaryPassword(email);
+//    }
+//
+//    @Transactional
+//    public void sendTemporaryPassword(String email) {
+//        // 1. 유저 존재 확인
+//        AuthUser user = authUserRepository.findByLoginId(email)
+//                .orElseThrow(() -> new RuntimeException("해당 이메일의 사용자를 찾을 수 없습니다."));
+//
+//        // 2. 임시 비밀번호 생성 (8자리 무작위 문자열)
+//        String tempPassword = UUID.randomUUID().toString().substring(0, 8);
+//
+//        // 3. DB 업데이트 (암호화하여 저장)
+//        user.updatePassword(passwordEncoder.encode(tempPassword));
+//
+//        // 4. 메일 전송 (평문 비밀번호 발송)
+//        sendEmail(email, tempPassword);
+//    }
+//
+//    private void sendEmail(String to, String tempPassword) {
+//        SimpleMailMessage message = new SimpleMailMessage();
+//        message.setTo(to);
+//        message.setSubject("[WordMark] 임시 비밀번호 발급 안내");
+//        message.setText("안녕하세요. 요청하신 임시 비밀번호는 [" + tempPassword + "] 입니다.\n로그인 후 반드시 비밀번호를 변경해 주세요.");
+//        mailSender.send(message);
+//    }
 
-        // 2. 6자리 난수 생성(인증 코드)
-        String code = String.valueOf((int)(Math.random() * 899999) + 100000);
 
-        // 3. DB 업데이트(이메일, 인증코드 저장)
-        verificationRepository.save(new EmailVerification(email,code));
-
-        // 4. 메일 전송(평문 PW 전송)
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(email);
-        message.setSubject("[WordMark] 본인확인 인증번호");
-        message.setText("안녕하세요. 요청하신 인증번호는 [" + code + "] 입니다.\n5분 이내에 입력해 주세요.");
-        mailSender.send(message);
-
-    }
-
-    @Transactional
-    public void verifyAndSendTempPw(String email, String code){
-        // 1. 최근 발급된 코드 조회
-        EmailVerification verification = verificationRepository.findTopByEmailAndCodeOrderByExpiredAtDesc(email, code)
-                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,"인증번호가 일치하지 않습니다."));
-
-        // 2. 만료 여부 확인
-        if (verification.isExpired()) throw new RuntimeException("만료된 인증입니다.");
-
-        // 3. 인증성공 처리
-        verification.verify();
-
-        // 4. 실제 임시 비밀번호 발송로직 호출
-        sendTemporaryPassword(email);
-    }
-
-    @Transactional
-    public void sendTemporaryPassword(String email) {
-        // 1. 유저 존재 확인
-        AuthUser user = authUserRepository.findByLoginId(email)
-                .orElseThrow(() -> new RuntimeException("해당 이메일의 사용자를 찾을 수 없습니다."));
-
-        // 2. 임시 비밀번호 생성 (8자리 무작위 문자열)
-        String tempPassword = UUID.randomUUID().toString().substring(0, 8);
-
-        // 3. DB 업데이트 (암호화하여 저장)
-        user.updatePassword(passwordEncoder.encode(tempPassword));
-
-        // 4. 메일 전송 (평문 비밀번호 발송)
-        sendEmail(email, tempPassword);
-    }
-
-    private void sendEmail(String to, String tempPassword) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(to);
-        message.setSubject("[WordMark] 임시 비밀번호 발급 안내");
-        message.setText("안녕하세요. 요청하신 임시 비밀번호는 [" + tempPassword + "] 입니다.\n로그인 후 반드시 비밀번호를 변경해 주세요.");
-        mailSender.send(message);
-    }
 
     public record AuthResult(String accessToken, String refreshOpaque) {}
 
