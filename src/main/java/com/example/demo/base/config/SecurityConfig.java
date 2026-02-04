@@ -49,6 +49,15 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
                                 "/api/attachment/**",
                                 "/api/**"
                         ).permitAll()
+//                        .requestMatchers("").hasRole("ROLE_USER")
+//                        .requestMatchers("").hasAnyRole(
+//                                "ROLE_INSTRUCTOR",
+//                                "ROLE_ADMIN_COUNSEL",
+//                                "ROLE_ADMIN_FINANCE",
+//                                "ROLE_ADMIN_CONTENT",
+//                                "ROLE_ADMIN_HR",
+//                                "ROLE_MASTER_ADMIN"
+//                        )
                         //.requestMatchers("/api").hasRole("ROLE_ADMIN")
                         // .requestMatchers("/api/counselor/**").hasRole("ADMIN_COUNSEL")
                         .anyRequest().authenticated()
@@ -68,6 +77,7 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
+
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

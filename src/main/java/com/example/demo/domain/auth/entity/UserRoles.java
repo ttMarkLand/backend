@@ -3,10 +3,7 @@ package com.example.demo.domain.auth.entity;
 import com.example.demo.base.entity.BasePkEntity;
 import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
@@ -15,6 +12,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @ToString(exclude = {"user", "role"})
 @Entity
+@Builder
+@AllArgsConstructor
 @Table(
         name = "user_roles",
         uniqueConstraints = {

@@ -1,0 +1,26 @@
+package com.example.demo.domain.user.DTO;
+
+import com.example.demo.base.enums.ROLE;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDate;
+
+public record UserInsertReq(
+     @NotBlank(message = "이메일은 필수입니다.")
+     String email,
+     @NotBlank(message = "주소를 입력해 주세요")
+     String address,
+
+     String addressDetail,
+     @NotBlank(message = "닉네임은 필수입니다.")
+     String nickname,
+
+     String password,
+
+     LocalDate birth,
+     @NotNull(message = "역할은 필수입니다.")
+     ROLE role
+
+){}
+

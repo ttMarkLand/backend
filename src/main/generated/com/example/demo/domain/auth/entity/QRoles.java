@@ -21,7 +21,7 @@ public class QRoles extends EntityPathBase<Roles> {
 
     public final com.example.demo.base.entity.QBasePkEntity _super = new com.example.demo.base.entity.QBasePkEntity(this);
 
-    public final StringPath code = createString("code");
+    public final EnumPath<com.example.demo.base.enums.ROLE> code = createEnum("code", com.example.demo.base.enums.ROLE.class);
 
     //inherited
     public final NumberPath<Long> id = _super.id;

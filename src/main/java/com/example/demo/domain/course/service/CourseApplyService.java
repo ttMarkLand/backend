@@ -9,14 +9,8 @@ import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.course.dto.ChapterDto;
 import com.example.demo.domain.course.dto.CourseApplyReq;
-import com.example.demo.domain.course.entity.Course;
-import com.example.demo.domain.course.entity.CourseAtt;
-import com.example.demo.domain.course.entity.CourseSections;
-import com.example.demo.domain.course.entity.CoursesCurriculum;
-import com.example.demo.domain.course.repository.CourseAttRepository;
-import com.example.demo.domain.course.repository.CourseRepository;
-import com.example.demo.domain.course.repository.CourseSectionRepository;
-import com.example.demo.domain.course.repository.CoursesCurriculumRepository;
+import com.example.demo.domain.course.entity.*;
+import com.example.demo.domain.course.repository.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +26,7 @@ public class CourseApplyService {
     private final CoursesCurriculumRepository courseCurriculumRepo;
     private final CourseSectionRepository courseSectionRepo;
     private final UploadStagingFileRepository uploadStagingFileRepo;
+    private final LearningSkillRepository learningSkillRepository;
 
     @Transactional
     public void apply(@Valid CourseApplyReq req, Long id) {
@@ -45,6 +40,17 @@ public class CourseApplyService {
                         .languageCode(req.course().languageCode())
                         .build()
         );
+
+        for(String skill : req.course().learningSkills()){
+            if (skill == null) continue;
+            learningSkillRepository.save(
+                    LearningSkill.builder()
+                            .courseId(course.getId())
+                            .skill(skill)
+                            .build()
+            );
+        }
+
         // 썸네일
         Long thumbnailStagingId = req.attachments().thumbnailStagingId();
         if (thumbnailStagingId == null) {

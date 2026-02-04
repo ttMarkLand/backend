@@ -30,22 +30,20 @@ public class QUserOauthAccounts extends EntityPathBase<UserOauthAccounts> {
     //inherited
     public final NumberPath<Long> id = _super.id;
 
-    public final DateTimePath<java.time.LocalDateTime> linked_at = createDateTime("linked_at", java.time.LocalDateTime.class);
+    public final DateTimePath<java.time.LocalDateTime> linkedAt = createDateTime("linkedAt", java.time.LocalDateTime.class);
 
-    public final StringPath provider = createString("provider");
+    public final EnumPath<com.example.demo.base.enums.OAuthProvider> provider = createEnum("provider", com.example.demo.base.enums.OAuthProvider.class);
 
-    public final StringPath provider_email = createString("provider_email");
+    public final StringPath providerEmail = createString("providerEmail");
 
-    public final BooleanPath provider_email_verified = createBoolean("provider_email_verified");
+    public final BooleanPath providerEmailVerified = createBoolean("providerEmailVerified");
 
-    public final StringPath provider_user_id = createString("provider_user_id");
+    public final StringPath providerUserId = createString("providerUserId");
 
     //inherited
     public final DateTimePath<java.time.LocalDateTime> updatedAt = _super.updatedAt;
 
     public final QUser user;
-
-    public final NumberPath<Long> user_id = createNumber("user_id", Long.class);
 
     public QUserOauthAccounts(String variable) {
         this(UserOauthAccounts.class, forVariable(variable), INITS);

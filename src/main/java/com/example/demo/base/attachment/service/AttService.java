@@ -258,6 +258,14 @@ public class AttService {
                                 || ext.equals("pdf")
                                 || ext.equals("zip")
                                 || ext.equals("ppt") || ext.equals("pptx");
+
+                if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "content type not allowed: " + contentType);
+                }
+
+                // (선택) 용량 제한도 필요하면 여기 추가
+                // long max = 500L * 1024 * 1024;
+                // if (fileSizeBytes > max) throw new BusinessException(ErrorCode.BAD_REQUEST, "content too large");
             }
 
             case "EXPERT_CERT_PROOF" -> {

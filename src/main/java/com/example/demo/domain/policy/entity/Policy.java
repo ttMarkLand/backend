@@ -62,6 +62,7 @@ public class Policy extends BaseTimeEntity {
     @Column(name = "locale", nullable = false, length = 10)
     private String locale;
 
+    @Builder.Default
     @Column(name = "required", nullable = false)
     private Boolean required = false;
 
