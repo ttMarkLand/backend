@@ -89,6 +89,9 @@ dependencies {
 	// Gemini (API Key 방식: Google GenAI)
 	// ※ BOM이 버전 관리하므로 버전 명시하지 않음
 	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
+
+	// 메일 전송용 SMTP 관련 라이브러리
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
 }
 
 tasks.named('test') {

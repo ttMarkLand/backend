@@ -1,28 +1,37 @@
 package com.example.demo.domain.expert.controller;
 
-import com.example.demo.domain.expert.dto.ExpertApplicationResponse;
-import com.example.demo.domain.expert.dto.ExpertApplyRequest;
+import com.example.demo.base.exception.BusinessException;
+import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.auth.JWT.CustomUserDetails;
+import com.example.demo.domain.expert.dto.ExpertApplicationRes;
+import com.example.demo.domain.expert.dto.ExpertApplyReq;
 import com.example.demo.domain.expert.service.ExpertApplicationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/v1/expert-applications")
+@RequestMapping("/api/expert")
 public class ExpertApplicationController {
 
     private final ExpertApplicationService expertApplicationService;
 
-    // 전문가 신청 (multipart/form-data)
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ExpertApplicationResponse> apply(
-            @RequestParam Long userId,
-            @Valid @ModelAttribute ExpertApplyRequest req
+    @PostMapping("/application")
+    public ResponseEntity<ExpertApplicationRes> apply(
+            @Valid @RequestBody ExpertApplyReq req,
+            @AuthenticationPrincipal CustomUserDetails user
     ) {
-        ExpertApplicationResponse response = expertApplicationService.apply(userId, req);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
+        }
+
+        // user.getId() 사용
+        Long userId = user.getId();
+
+        ExpertApplicationRes response = expertApplicationService.apply(userId, req);
         return ResponseEntity.status(201).body(response);
     }
 }

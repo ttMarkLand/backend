@@ -58,6 +58,8 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
 //                                "ROLE_ADMIN_HR",
 //                                "ROLE_MASTER_ADMIN"
 //                        )
+                        //.requestMatchers("/api").hasRole("ROLE_ADMIN")
+                        // .requestMatchers("/api/counselor/**").hasRole("ADMIN_COUNSEL")
                         .anyRequest().authenticated()
                 )
                 // 2. JWT 필터 순서 유지

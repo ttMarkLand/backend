@@ -10,7 +10,7 @@ import lombok.ToString;
 @Setter
 @ToString(exclude = {"expertApplication"})
 @Entity
-@Table(name = "expert_applications_att")
+@Table(name = "expert_application_att")
 /* 전문가 신청내역 파일첨부 */
 public class ExpertApplicationsAtt extends BaseAttEntity {
     //    변수명	                내용	                    규격	        제약조건

@@ -6,21 +6,32 @@ import com.example.demo.base.attachment.dto.UploadChangeStatusReq;
 import com.example.demo.base.attachment.dto.UploadPresignReq;
 import com.example.demo.base.attachment.dto.UploadPresignRes;
 import com.example.demo.base.attachment.service.AttService;
+import com.example.demo.base.exception.BusinessException;
+import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/attachment")
+@Slf4j
 public class AttController {
 
     private final AttService attService;
 
     @PostMapping("/presign")
-    public UploadPresignRes presign(@RequestBody @Valid UploadPresignReq req) {
-        return attService.presign(req);
+    public UploadPresignRes presign(@RequestBody @Valid UploadPresignReq req,
+                                    @AuthenticationPrincipal CustomUserDetails user) {
+        if (user == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
+        }
+        Long id = user.getId();
+        return attService.presign(req, id);
     }
 
     @PostMapping("/status")
