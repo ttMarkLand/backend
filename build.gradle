@@ -92,6 +92,9 @@ dependencies {
 
 	// 메일 전송용 SMTP 관련 라이브러리
 	implementation 'org.springframework.boot:spring-boot-starter-mail'
+
+	// JSON 데이터 처리를 위한 Jackson (보통 기본 포함)
+	implementation 'com.fasterxml.jackson.core:jackson-databind'
 }
 
 tasks.named('test') {

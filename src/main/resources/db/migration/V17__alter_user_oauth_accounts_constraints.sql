@@ -20,6 +20,6 @@ ALTER TABLE user_oauth_accounts
 
 
 -- 4) 한 User에 같은 provider 중복 연결 방지 유니크 추가 (추천)
--- 이미 동일 provider가 user_id에 여러개 붙어있는 데이터가 있으면 이 단계에서 실패함.
-ALTER TABLE user_oauth_accounts
-  ADD CONSTRAINT uq_oauth_user_provider UNIQUE (user_id, provider);
+---- 이미 동일 provider가 user_id에 여러개 붙어있는 데이터가 있으면 이 단계에서 실패함.
+--ALTER TABLE user_oauth_accounts
+--  ADD CONSTRAINT uq_oauth_user_provider UNIQUE (user_id, provider);
