@@ -6,9 +6,12 @@ import com.example.demo.base.attachment.dto.UploadChangeStatusReq;
 import com.example.demo.base.attachment.dto.UploadPresignReq;
 import com.example.demo.base.attachment.dto.UploadPresignRes;
 import com.example.demo.base.attachment.service.AttService;
+import com.example.demo.base.attachment.service.AttachmentDownloadService;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
+import com.example.demo.domain.course.dto.PresignDownloadReq;
+import com.example.demo.domain.course.dto.PresignDownloadRes;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +26,8 @@ import org.springframework.web.bind.annotation.*;
 public class AttController {
 
     private final AttService attService;
+    private final AttachmentDownloadService attachmentDownloadService;
+
 
     @PostMapping("/presign")
     public UploadPresignRes presign(@RequestBody @Valid UploadPresignReq req,
@@ -49,5 +54,10 @@ public class AttController {
     public ResponseEntity<Void> bulkDelete(@RequestBody @Valid UploadBulkDeleteReq req) {
         attService.bulkDelete(req.stagingIds());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/presign-download")
+    public ResponseEntity<PresignDownloadRes> presignDownload(@RequestBody PresignDownloadReq req) {
+        return ResponseEntity.ok(attachmentDownloadService.presignDownload(req));
     }
 }
