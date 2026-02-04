@@ -271,10 +271,11 @@ public class AuthService {
         boolean exist=true;
         if ("loginId".equals(type)) {
            exist= authUserRepository.existsByLoginId(value);
+            return exist;
         } else if ("nickname".equals(type)) {
            exist = userRepository.existsByNickname(value);
+            return exist;
         }
-
         return exist;
     }
 

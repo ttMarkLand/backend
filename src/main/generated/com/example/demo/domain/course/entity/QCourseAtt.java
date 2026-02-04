@@ -24,11 +24,17 @@ public class QCourseAtt extends EntityPathBase<CourseAtt> {
 
     public final com.example.demo.base.entity.QBaseAttEntity _super = new com.example.demo.base.entity.QBaseAttEntity(this);
 
+    public final EnumPath<com.example.demo.base.enums.AttPurpose> attPurpose = createEnum("attPurpose", com.example.demo.base.enums.AttPurpose.class);
+
     //inherited
     public final StringPath checksum = _super.checksum;
 
     //inherited
     public final StringPath contentType = _super.contentType;
+
+    public final QCourse course;
+
+    public final NumberPath<Long> courseId = createNumber("courseId", Long.class);
 
     public final QCoursesCurriculum coursesCurriculum;
 
@@ -70,6 +76,7 @@ public class QCourseAtt extends EntityPathBase<CourseAtt> {
 
     public QCourseAtt(Class<? extends CourseAtt> type, PathMetadata metadata, PathInits inits) {
         super(type, metadata, inits);
+        this.course = inits.isInitialized("course") ? new QCourse(forProperty("course"), inits.get("course")) : null;
         this.coursesCurriculum = inits.isInitialized("coursesCurriculum") ? new QCoursesCurriculum(forProperty("coursesCurriculum"), inits.get("coursesCurriculum")) : null;
     }
 

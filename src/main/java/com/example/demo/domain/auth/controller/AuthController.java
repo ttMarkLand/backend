@@ -122,7 +122,7 @@ public class AuthController {
         return null;
     }
 
-    @PostMapping("/check/{id}={value}")
+    @PostMapping("/check")
     public ResponseEntity<Boolean> checkDuplicate(
             @RequestParam String type,
             @RequestParam String value
