@@ -10,4 +10,6 @@ public interface AuthUserRepository extends JpaRepository<AuthUser,Long> {
 
 
     Optional<AuthUser> findByUserId(Long id);
+
+    boolean existsByLoginId(String email);
 }

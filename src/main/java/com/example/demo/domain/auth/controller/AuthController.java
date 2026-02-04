@@ -1,6 +1,7 @@
 package com.example.demo.domain.auth.controller;
 
 import com.example.demo.base.config.CookieProperties;
+import com.example.demo.base.exception.BusinessException;
 import com.example.demo.domain.auth.DTO.LoginRequest;
 import com.example.demo.domain.auth.DTO.LoginResponse;
 import com.example.demo.domain.auth.DTO.SignUpReq;
@@ -14,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -116,6 +118,17 @@ public class AuthController {
         }
         return null;
     }
+
+    @PostMapping("/check/{id}={value}")
+    public ResponseEntity<Boolean> checkDuplicate(
+            @RequestParam String type,
+            @RequestParam String value
+    ){
+        System.out.println("type :"+type+ "value: "+value);
+        boolean exist = authService.checkDup(type,value);
+        return ResponseEntity.ok(exist);
+    }
+
 
     public record ChangeReq(String changePw,String repeat){}
 

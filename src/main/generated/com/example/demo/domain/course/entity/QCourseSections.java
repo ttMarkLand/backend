@@ -28,12 +28,10 @@ public class QCourseSections extends EntityPathBase<CourseSections> {
 
     public final NumberPath<Long> courseId = createNumber("courseId", Long.class);
 
-    public final StringPath description = createString("description");
-
     //inherited
     public final NumberPath<Long> id = _super.id;
 
-    public final NumberPath<Integer> sortOrder = createNumber("sortOrder", Integer.class);
+    public final NumberPath<Long> sortOrder = createNumber("sortOrder", Long.class);
 
     public final StringPath title = createString("title");
 
