@@ -42,6 +42,10 @@ public class QExpertApplicationDetail extends EntityPathBase<ExpertApplicationDe
 
     public final StringPath phoneNumber = createString("phoneNumber");
 
+    public final StringPath teachingAreas = createString("teachingAreas");
+
+    public final StringPath teachingLanguages = createString("teachingLanguages");
+
     public QExpertApplicationDetail(String variable) {
         this(ExpertApplicationDetail.class, forVariable(variable), INITS);
     }
