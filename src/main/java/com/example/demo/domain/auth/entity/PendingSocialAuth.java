@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 )
 public class PendingSocialAuth extends BaseTimeEntity {
 
-    @Column(name="token_hash", nullable=false, length=64)
+    @Column(name="token_hash", nullable=false, length=64, columnDefinition = "CHAR(64)")
     private String tokenHash;
 
     @Enumerated(EnumType.STRING)

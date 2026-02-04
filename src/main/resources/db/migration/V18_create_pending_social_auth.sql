@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS pending_social_auth (
+CREATE TABLE IF NOT EXISTS pending_social_auth(
   id BIGINT NOT NULL AUTO_INCREMENT,
   token_hash CHAR(64) NOT NULL,
   provider VARCHAR(20) NOT NULL,
