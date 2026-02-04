@@ -26,8 +26,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry){
         registry.addEndpoint("/ws-chat")  // 웹소켓 연결 포인트(Handshake) 주소
-                .setAllowedOriginPatterns("/http://localhost:3000") // CORS 설정, 특정도메인 허용
-                .setAllowedOrigins("/http://localhost:3000") // Sock JS 사용 시 필요할 수 있음
+                .setAllowedOriginPatterns("http://localhost:3000") // CORS 설정, 특정도메인 허용
+                .setAllowedOrigins("http://localhost:3000") // Sock JS 사용 시 필요할 수 있음
                 .withSockJS(); // 구형 브라우저 대응용 Sock JS 활성화
     }
 
