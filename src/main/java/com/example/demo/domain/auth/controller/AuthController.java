@@ -126,11 +126,15 @@ public class AuthController {
     public ResponseEntity<Boolean> checkDuplicate(
             @RequestParam String type,
             @RequestParam String value
-    ){
-        System.out.println("type :"+type+ "value: "+value);
-        boolean exist = authService.checkDup(type,value);
+    ) {
+        System.out.println("type :" + type + "value: " + value);
+        boolean exist = authService.checkDup(type, value);
         return ResponseEntity.ok(exist);
     }
+
+
+
+
 
 
     // 본인인증 6자링 인증코드 발송(임시비번 발급 전 본인인증 단계)
