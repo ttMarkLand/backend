@@ -1,0 +1,35 @@
+package com.example.demo.domain.user.Mapper;
+
+import com.example.demo.base.enums.OAuthProvider;
+import com.example.demo.domain.user.DTO.OauthUserInfoReq;
+import com.example.demo.domain.user.utils.Attrs;
+
+import java.util.Map;
+
+public class GoogleUserInfoMapper implements OAuth2UserInfoMapper{
+    @Override
+    public OAuthProvider provider() {
+        return OAuthProvider.GOOGLE;
+    }
+
+    @Override
+    public OauthUserInfoReq map(Map<String, Object> attributes, Map<String, Object> idTokenClaims) {
+        Map<String, Object> src = (idTokenClaims != null) ? idTokenClaims : attributes;
+
+        String sub = Attrs.asString(src.get("sub"));
+        if (sub == null) throw new IllegalStateException("google sub is missing");
+
+        String email = Attrs.asString(src.get("email"));
+        Boolean verified = bool(src.get("email_verified"));
+
+        String name = Attrs.asString(src.get("name"));
+        String picture = Attrs.asString(src.get("picture"));
+
+        return new OauthUserInfoReq("google", sub, email, verified, name, picture);
+    }
+    private Boolean bool(Object v) {
+        if (v == null) return null;
+        if (v instanceof Boolean b) return b;
+        return Boolean.parseBoolean(v.toString());
+    }
+}
