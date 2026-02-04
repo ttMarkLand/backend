@@ -10,6 +10,7 @@ import com.example.demo.base.enums.UploadStagingStatus;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 import software.amazon.awssdk.utils.http.SdkHttpUtils;
+
 
 import java.time.Duration;
 import java.util.List;
@@ -196,7 +198,7 @@ public class AttService {
                         .bucket(bucket)
                         .key(row.getS3Key())
                         .build());
-            } catch (Exception ignore) {
+            } catch (Exception e) {
                 // 페이지 이탈 cleanup은 best-effort로 무시 (정책상 OK)
             }
         }
