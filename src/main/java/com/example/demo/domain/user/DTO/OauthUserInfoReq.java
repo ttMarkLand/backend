@@ -4,6 +4,7 @@ public record OauthUserInfoReq(
         String provider,
         String providerUserId,
         String email,
+        boolean emailVerified,
         String name,
-        String linkedAt
+        String imageURL
 ) {}
