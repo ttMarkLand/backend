@@ -1,6 +1,10 @@
 package com.example.demo.domain.auth.controller;
 
 import com.example.demo.base.config.CookieProperties;
+import com.example.demo.base.exception.BusinessException;
+import com.example.demo.domain.auth.DTO.LoginRequest;
+import com.example.demo.domain.auth.DTO.LoginResponse;
+import com.example.demo.domain.auth.DTO.SignUpReq;
 import com.example.demo.domain.auth.DTO.*;
 import com.example.demo.domain.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,10 +18,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+
 public class AuthController {
 
     private final AuthService authService;
@@ -115,6 +121,17 @@ public class AuthController {
         }
         return null;
     }
+
+    @PostMapping("/check")
+    public ResponseEntity<Boolean> checkDuplicate(
+            @RequestParam String type,
+            @RequestParam String value
+    ){
+        System.out.println("type :"+type+ "value: "+value);
+        boolean exist = authService.checkDup(type,value);
+        return ResponseEntity.ok(exist);
+    }
+
 
     // 본인인증 6자링 인증코드 발송(임시비번 발급 전 본인인증 단계)
     public ResponseEntity<?> sendCode(@RequestBody EmailRequest req){

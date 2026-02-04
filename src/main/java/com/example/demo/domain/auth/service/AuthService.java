@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -152,16 +153,26 @@ public class AuthService {
 
     @Transactional
     public String signUp(SignUpReq req) {
+
+        if (authUserRepository.existsByLoginId(req.loginId())) {
+            throw new BusinessException(ErrorCode.CONFLICT, "이미 존재하는 이메일입니다.");
+        }
+
+        if (userRepository.existsByNickname(req.nickname())) {
+            throw new BusinessException(ErrorCode.CONFLICT, "이미 존재하는 닉네임입니다.");
+        }
+
+
         var now = LocalDateTime.now();
         //약관 동의 처리
         // 1. 요청된 약관 ID 중복 제거 및 추출
-        var consentDtos = req.getConsentDtos();
+        var consentDtos = req.consentDtos();
 
         Map<Long, Boolean> uniqueConsentMap =
                 consentDtos.stream().collect(
                         Collectors.toMap(
-                        SignUpReq.PolicyConsentDto::getPolicyId,
-                        SignUpReq.PolicyConsentDto::getAgreed,
+                        SignUpReq.PolicyConsentDto::policyId,
+                        SignUpReq.PolicyConsentDto::agreed,
                         (a, b) -> b // 중복이면 마지막 값 사용
                 ));
 
@@ -204,12 +215,12 @@ public class AuthService {
 
         //유저 정보
         User user = User.builder()
-                .nickname(req.getNickname())
-                .birth(req.getBirth())
-                .address(req.getAddress())
-                .addressDetail(req.getAddressDetail())
+                .nickname(req.nickname())
+                .birth(req.birth())
+                .address(req.address())
+                .addressDetail(req.addressDetail())
                 .build();
-        User savedUser = userRepository.saveAndFlush(user);
+        User savedUser = userRepository.save(user);
 
 
         var consentEntities = activePolicies.stream()
@@ -233,12 +244,12 @@ public class AuthService {
         //유저 로그인 정보
         AuthUser authUser = AuthUser.builder()
                 .user(savedUser)
-                .loginId(req.getLoginId())
-                .passwordHash(passwordEncoder.encode(req.getPassword()))
+                .loginId(req.loginId())
+                .passwordHash(passwordEncoder.encode(req.password()))
                 .passwordChangedAt(now)
                 .build();
         authUserRepository.save(authUser);
-        return req.getNickname();
+        return req.nickname();
     }
 
     public void PasswordChange(AuthController.ChangeReq req, Long id) {
@@ -254,6 +265,18 @@ public class AuthService {
 
     public void ConfirmId(AuthController.ConfirmId id) {
 
+    }
+
+    public boolean checkDup(String type, String value) {
+        boolean exist=true;
+        if ("loginId".equals(type)) {
+           exist= authUserRepository.existsByLoginId(value);
+            return exist;
+        } else if ("nickname".equals(type)) {
+           exist = userRepository.existsByNickname(value);
+            return exist;
+        }
+        return exist;
     }
 
     // 사용자 임시 비밀번호 생성 전 본인인증(6자리)
