@@ -28,12 +28,16 @@ public class QCourseRequest extends EntityPathBase<CourseRequest> {
 
     public final NumberPath<Long> courseId = createNumber("courseId", Long.class);
 
-    public final StringPath description = createString("description");
-
     //inherited
     public final NumberPath<Long> id = _super.id;
 
     public final NumberPath<Long> price = createNumber("price", Long.class);
+
+    public final com.example.demo.domain.user.entity.QUser processedBy;
+
+    public final NumberPath<Long> processedBy_id = createNumber("processedBy_id", Long.class);
+
+    public final StringPath reason = createString("reason");
 
     //inherited
     public final DateTimePath<java.time.LocalDateTime> reviewedAt = _super.reviewedAt;
@@ -43,6 +47,10 @@ public class QCourseRequest extends EntityPathBase<CourseRequest> {
 
     //inherited
     public final DateTimePath<java.time.LocalDateTime> submittedAt = _super.submittedAt;
+
+    public final com.example.demo.domain.user.entity.QUser user;
+
+    public final NumberPath<Long> userId = createNumber("userId", Long.class);
 
     public QCourseRequest(String variable) {
         this(CourseRequest.class, forVariable(variable), INITS);
@@ -63,6 +71,8 @@ public class QCourseRequest extends EntityPathBase<CourseRequest> {
     public QCourseRequest(Class<? extends CourseRequest> type, PathMetadata metadata, PathInits inits) {
         super(type, metadata, inits);
         this.course = inits.isInitialized("course") ? new QCourse(forProperty("course"), inits.get("course")) : null;
+        this.processedBy = inits.isInitialized("processedBy") ? new com.example.demo.domain.user.entity.QUser(forProperty("processedBy")) : null;
+        this.user = inits.isInitialized("user") ? new com.example.demo.domain.user.entity.QUser(forProperty("user")) : null;
     }
 
 }
