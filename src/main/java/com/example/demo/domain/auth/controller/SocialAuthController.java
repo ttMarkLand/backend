@@ -63,17 +63,17 @@
 /// /                     .nickname(req.additionalInfo().nickname())
 /// /                     .build();
 //
-////             user = userRepository.save(user);
-////
-////             UserOauthAccounts oa = new UserOauthAccounts();
-////             oa.setUser(user);
-////             oa.setProvider(p.getProvider());
-////             oa.setProviderUserId(p.getProviderUserId());
-////             oa.setProviderEmail(p.getProviderEmail());
-////             oa.setProviderEmailVerified(false);
-////
-////             oauthRepo.save(oa);
-////             userId = oa.getUser().getId();
+/// /             user = userRepository.save(user);
+/// /
+/// /             UserOauthAccounts oa = new UserOauthAccounts();
+/// /             oa.setUser(user);
+/// /             oa.setProvider(p.getProvider());
+/// /             oa.setProviderUserId(p.getProviderUserId());
+/// /             oa.setProviderEmail(p.getProviderEmail());
+/// /             oa.setProviderEmailVerified(false);
+/// /
+/// /             oauthRepo.save(oa);
+/// /             userId = oa.getUser().getId();
 //
 //        }
 ////        var result = authService.issueTokens(userId); // 아래에 형태 예시 적어둠
