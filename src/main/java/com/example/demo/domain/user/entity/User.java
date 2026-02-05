@@ -16,7 +16,6 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "users")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-
 /* 사용자 */
 public class User extends BaseTimeEntity {
     /*
@@ -85,6 +84,23 @@ public class User extends BaseTimeEntity {
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 
+    @Builder
+    public User(String email, String password, LocalDateTime passwordUpdatedAt, LocalDateTime emailVerifiedAt, OAuthProvider provider, String providerUserId, LocalDateTime linkedAt, String nickname, LocalDate birth, String status, String address, String addressDetail, LocalDateTime deletedAt, LocalDateTime lastLoginAt) {
+        this.email = email;
+        this.password = password;
+        this.passwordUpdatedAt = passwordUpdatedAt;
+        this.emailVerifiedAt = emailVerifiedAt;
+        this.provider = provider;
+        this.providerUserId = providerUserId;
+        this.linkedAt = linkedAt;
+        this.nickname = nickname;
+        this.birth = birth;
+        this.status = status;
+        this.address = address;
+        this.addressDetail = addressDetail;
+        this.deletedAt = deletedAt;
+        this.lastLoginAt = lastLoginAt;
+    }
 
     @PrePersist
     void prePersist() {

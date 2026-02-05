@@ -13,6 +13,7 @@ import com.example.demo.domain.auth.repository.EmailVerificationRepository;
 import com.example.demo.domain.auth.repository.UserRolesRepository;
 import com.example.demo.domain.policy.entity.Policy;
 import com.example.demo.domain.policy.repository.PolicyRepository;
+import com.example.demo.domain.user.DTO.UserInsertReq;
 import com.example.demo.domain.user.entity.UserConsent;
 import com.example.demo.domain.user.repository.UserConsentRepository;
 import com.example.demo.domain.user.repository.UserRepository;
@@ -93,7 +94,8 @@ public class AuthService {
 
         Long userId = authUser.getUserId();
 
-        User user = userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         user.setLastLoginAt(LocalDateTime.now());
 
         List<String> roles = userRolesRepository.findRoleCodesByUserId(userId);
@@ -247,12 +249,9 @@ public class AuthService {
         }
 
         //유저 정보
-        User user = User.builder()
-                .nickname(req.nickname())
-                .birth(req.birth())
-                .address(req.address())
-                .addressDetail(req.addressDetail())
-                .build();
+        User user = UserInsertReq.
+                fromUser(req.loginId(), req.address(), req.addressDetail(), req.nickname(), passwordEncoder.encode(req.password()), req.birth());
+
         User savedUser = userRepository.save(user);
 
 
@@ -374,19 +373,18 @@ public class AuthService {
 //        mailSender.send(message);
 //    }
 
-
-    public record AuthResult(String accessToken, String refreshOpaque) {
-    }
-
     private ResponseStatusException unauthorized() {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 
-
-    public record IssueResult(String accessToken, ResponseCookie refreshCookie) {
-    }
     // TODO :  accessToken 생성 + refreshOpaque 발급 + refresh쿠키 생성
     public IssueResult issueTokens(Long userId) {
         return null;
+    }
+
+    public record AuthResult(String accessToken, String refreshOpaque) {
+    }
+
+    public record IssueResult(String accessToken, ResponseCookie refreshCookie) {
     }
 }

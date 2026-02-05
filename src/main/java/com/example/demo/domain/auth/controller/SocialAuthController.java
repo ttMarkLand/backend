@@ -32,11 +32,11 @@ public class SocialAuthController {
 
 
     @GetMapping("/pending")
-    public SocialPendingRes pending(@RequestParam("token") String token){
+    public SocialPendingRes pending(@RequestParam("token") String token) {
         PendingSocialAuth p = pendingService.getValid(token);
 
         boolean emailExist = false;
-        if(p.getProviderEmail()!=null && !p.getProviderEmail().isBlank()){
+        if (p.getProviderEmail() != null && !p.getProviderEmail().isBlank()) {
             emailExist = authUserRepository.existsByLoginId(p.getProviderEmail());
 
         }
@@ -48,6 +48,7 @@ public class SocialAuthController {
         );
 
     }
+
     @PostMapping("/complete")
     public ResponseEntity<SocialLoginResponse> complete(
             @RequestBody SocialCompleteReq req,
@@ -56,37 +57,37 @@ public class SocialAuthController {
 
         var existing = oauthRepo.findByProviderAndProviderUserId(String.valueOf(p.getProvider()), p.getProviderUserId());
         Long userId;
-        if(existing.isPresent()){
+        if (existing.isPresent()) {
             userId = existing.get().getUser().getId();
-        }else{
-             User user = User.builder()
-                     .address(req.additionalInfo().address())
-                     .addressDetail(req.additionalInfo().addressDetail())
-                     .birth(req.additionalInfo().birth())
-                     .nickname(req.additionalInfo().nickname())
-                     .build();
+        } else {
+//             User user = User.builder()
+//                     .address(req.additionalInfo().address())
+//                     .addressDetail(req.additionalInfo().addressDetail())
+//                     .birth(req.additionalInfo().birth())
+//                     .nickname(req.additionalInfo().nickname())
+//                     .build();
 
-             user = userRepository.save(user);
-
-             UserOauthAccounts oa = new UserOauthAccounts();
-             oa.setUser(user);
-             oa.setProvider(p.getProvider());
-             oa.setProviderUserId(p.getProviderUserId());
-             oa.setProviderEmail(p.getProviderEmail());
-             oa.setProviderEmailVerified(false);
-
-             oauthRepo.save(oa);
-             userId = oa.getUser().getId();
+//             user = userRepository.save(user);
+//
+//             UserOauthAccounts oa = new UserOauthAccounts();
+//             oa.setUser(user);
+//             oa.setProvider(p.getProvider());
+//             oa.setProviderUserId(p.getProviderUserId());
+//             oa.setProviderEmail(p.getProviderEmail());
+//             oa.setProviderEmailVerified(false);
+//
+//             oauthRepo.save(oa);
+//             userId = oa.getUser().getId();
 
         }
-        var result = authService.issueTokens(userId); // 아래에 형태 예시 적어둠
-        ResponseCookie refreshCookie = result.refreshCookie();
+//        var result = authService.issueTokens(userId); // 아래에 형태 예시 적어둠
+//        ResponseCookie refreshCookie = result.refreshCookie();
+//
+//        pendingService.markUsed(p);
 
-        pendingService.markUsed(p);
-
-        return ResponseEntity.ok()
-                .header("Set-Cookie", refreshCookie.toString())
-                .body(new SocialLoginResponse(result.accessToken()));
+        return ResponseEntity.ok().build();
+//                .header("Set-Cookie", refreshCookie.toString())
+//                .body(new SocialLoginResponse(result.accessToken()));
     }
 
 
