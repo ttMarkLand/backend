@@ -27,6 +27,7 @@ public class CourseApplyService {
     private final CourseSectionRepository courseSectionRepo;
     private final UploadStagingFileRepository uploadStagingFileRepo;
     private final LearningSkillRepository learningSkillRepository;
+    private final CourseRequestRepository courseRequestRepository;
 
     @Transactional
     public void apply(@Valid CourseApplyReq req, Long id) {
@@ -38,6 +39,13 @@ public class CourseApplyService {
                         .courseName(req.course().courseName())
                         .description(req.course().description())
                         .languageCode(req.course().languageCode())
+                        .build()
+        );
+
+        courseRequestRepository.save(
+                CourseRequest.builder()
+                        .courseId(course.getId())
+                        .price(course.getPrice())
                         .build()
         );
 
