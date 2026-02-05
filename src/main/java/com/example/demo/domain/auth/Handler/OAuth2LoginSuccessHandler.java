@@ -8,6 +8,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -26,6 +27,9 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
     private final OAuth2UserInfoMapperRegistry oAuth2UserInfoMapperRegistry;
     private final PendingSocialAuthService pendingSocialAuthService;
 
+    @Value("${app.front.social-complete-url}")
+    private String frontCompleteUrl;
+
     @Override
     public void onAuthenticationSuccess(
             HttpServletRequest request,
@@ -39,6 +43,8 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
 
         OAuth2User principal = auth.getPrincipal();
         Map<String,Object> attributes = principal.getAttributes();
+
+        Map<String, Object> idTokenClaims = null;
         if (principal instanceof OidcUser oidcUser) {
             idTokenClaims = oidcUser.getIdToken().getClaims();
         }

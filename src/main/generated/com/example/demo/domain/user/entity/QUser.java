@@ -32,12 +32,26 @@ public class QUser extends EntityPathBase<User> {
 
     public final DateTimePath<java.time.LocalDateTime> deletedAt = createDateTime("deletedAt", java.time.LocalDateTime.class);
 
+    public final StringPath email = createString("email");
+
+    public final DateTimePath<java.time.LocalDateTime> emailVerifiedAt = createDateTime("emailVerifiedAt", java.time.LocalDateTime.class);
+
     //inherited
     public final NumberPath<Long> id = _super.id;
 
     public final DateTimePath<java.time.LocalDateTime> lastLoginAt = createDateTime("lastLoginAt", java.time.LocalDateTime.class);
 
+    public final DateTimePath<java.time.LocalDateTime> linkedAt = createDateTime("linkedAt", java.time.LocalDateTime.class);
+
     public final StringPath nickname = createString("nickname");
+
+    public final StringPath password = createString("password");
+
+    public final DateTimePath<java.time.LocalDateTime> passwordUpdatedAt = createDateTime("passwordUpdatedAt", java.time.LocalDateTime.class);
+
+    public final EnumPath<com.example.demo.base.enums.OAuthProvider> provider = createEnum("provider", com.example.demo.base.enums.OAuthProvider.class);
+
+    public final StringPath providerUserId = createString("providerUserId");
 
     public final StringPath status = createString("status");
 

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 
-public record SignUpReq(
+public record UserInsertReq(
      @NotBlank(message = "이메일은 필수입니다.")
      String email,
      @NotBlank(message = "주소를 입력해 주세요")

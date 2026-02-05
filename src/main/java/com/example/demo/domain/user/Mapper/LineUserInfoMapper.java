@@ -27,8 +27,7 @@ public class LineUserInfoMapper implements OAuth2UserInfoMapper{
         String email = Attrs.asString(src.get("email")); // Attrs.asString(src.get("email")); 안되면 null
 
         String name = Attrs.asString(src.get("name"));
-        String picture = Attrs.asString(src.get("picture"));
 
-        return new Oauth2UserInfoReq("line", sub, email, false, name, picture);
+        return new Oauth2UserInfoReq("line", sub, email, false, name);
     }
 }
