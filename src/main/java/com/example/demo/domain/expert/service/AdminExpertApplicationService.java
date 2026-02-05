@@ -36,6 +36,9 @@ public class AdminExpertApplicationService {
     private final ExpertApplicationDetailRepository detailRepo;
     private final ExpertAttRepository attRepo;
 
+    // ✅ 추가: teachingLanguages/Areas 매핑 테이블 조회용
+    private final ExpertApplicationTeachingMappingService teachingMappingService;
+
     /**
      * 관리자 목록 조회 (상태 + 검색 + 페이징)
      * - 검색 범위: 이름/전화번호(신청 스냅샷)
@@ -74,6 +77,18 @@ public class AdminExpertApplicationService {
                 .sorted(Comparator.comparing(ExpertAtt::getCreatedAt)) // createdAt ASC
                 .toList();
 
+        // ✅ 1순위: 매핑 테이블에서 조회
+        // ✅ 2순위: (기존 데이터 호환) CSV 컬럼 fallback
+        List<String> teachingLanguages = teachingMappingService.getTeachingLanguageCodes(applicationId);
+        if (teachingLanguages.isEmpty()) {
+            teachingLanguages = splitCsv(detail.getTeachingLanguages());
+        }
+
+        List<String> teachingAreas = teachingMappingService.getTeachingAreaCodes(applicationId);
+        if (teachingAreas.isEmpty()) {
+            teachingAreas = splitCsv(detail.getTeachingAreas());
+        }
+
         return new AdminExpertApplicationDetailRes(
                 app.getId(),
                 app.getStatus(),
@@ -84,8 +99,8 @@ public class AdminExpertApplicationService {
                 detail.getName(),
                 detail.getPhoneNumber(),
 
-                splitCsv(detail.getTeachingLanguages()),
-                splitCsv(detail.getTeachingAreas()),
+                teachingLanguages,
+                teachingAreas,
 
                 detail.getBankCode(),
                 maskAccountNumber(detail.getAccountNumber()),
