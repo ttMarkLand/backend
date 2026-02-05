@@ -2,9 +2,10 @@ package com.example.demo.base.config;
 
 
 import com.example.demo.domain.auth.JWT.JWTAuthenticationFilter;
-import lombok.AllArgsConstructor;
+import com.example.demo.domain.auth.Handler.OAuth2LoginSuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -16,32 +17,32 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.List;
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity
-public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩니다.
+@EnableMethodSecurity // 메서드 보안 안 써도 켜져있어도 무방(원하면 제거 가능)
+public class SecurityConfig {
 
     private final JWTAuthenticationFilter jwtfilter;
-
-    public SecurityConfig(JWTAuthenticationFilter jwtfilter){
+    private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
+    public SecurityConfig(JWTAuthenticationFilter jwtfilter, OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler){
         this.jwtfilter = jwtfilter;
+        this.oAuth2LoginSuccessHandler=oAuth2LoginSuccessHandler;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // 1. CORS 설정 적용
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // ✅ 공개 엔드포인트
+                                .requestMatchers("/oauth2/**", "/login/**").permitAll()
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/refresh",
@@ -49,18 +50,20 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
                                 "/api/attachment/**",
                                 "/api/**"
                         ).permitAll()
-//                        .requestMatchers("").hasRole("ROLE_USER")
-//                        .requestMatchers("").hasAnyRole(
-//                                "ROLE_INSTRUCTOR",
-//                                "ROLE_ADMIN_COUNSEL",
-//                                "ROLE_ADMIN_FINANCE",
-//                                "ROLE_ADMIN_CONTENT",
-//                                "ROLE_ADMIN_HR",
-//                                "ROLE_MASTER_ADMIN"
-//                        )
-                        //.requestMatchers("/api").hasRole("ROLE_ADMIN")
-                        // .requestMatchers("/api/counselor/**").hasRole("ADMIN_COUNSEL")
+
+                        // ✅ 전문가 신청: ROLE_USER만
+                        .requestMatchers(HttpMethod.POST, "/api/expert/application")
+                        .hasAuthority("ROLE_USER")
+
+                        // ✅ 관리자(심사): ROLE_ADMIN_HR 또는 ROLE_MASTER_ADMIN
+                        .requestMatchers("/api/admin/expert/apps/**")
+                        .hasAnyAuthority("ROLE_ADMIN_HR", "ROLE_MASTER_ADMIN")
+
+                        // ✅ 그 외는 로그인 필요
                         .anyRequest().authenticated()
+                )
+                .oauth2Login(oauth -> oauth
+                        .successHandler(oAuth2LoginSuccessHandler)
                 )
                 // 2. JWT 필터 순서 유지
                 .addFilterBefore(jwtfilter, UsernamePasswordAuthenticationFilter.class);
@@ -68,16 +71,13 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
         return http.build();
     }
 
-    // 3. CORS 상세 설정 빈 추가 Nginx proxy 설정 시에 삭제
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-
-        config.setAllowedOrigins(List.of("http://localhost:3000")); // 프론트엔드 주소 허용
+        config.setAllowedOrigins(List.of("http://localhost:3000"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
-
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
@@ -85,7 +85,7 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
     }
 
     @Bean
-    public PasswordEncoder passwordEncoder(){
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 

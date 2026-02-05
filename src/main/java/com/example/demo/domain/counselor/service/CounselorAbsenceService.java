@@ -8,11 +8,15 @@ import com.example.demo.domain.counselor.entity.AbsenceStatus;
 import com.example.demo.domain.counselor.entity.CounselorAbsence;
 import com.example.demo.domain.counselor.repository.CounselorAbsenceRepositoryRepository;
 import com.example.demo.domain.counselor.repository.CounselorProfileRepository;
+import com.example.demo.domain.counselor.repository.SupportClosureRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,6 +26,10 @@ public class CounselorAbsenceService {
 
     private final CounselorAbsenceRepositoryRepository absenceRepository;
     private final CounselorProfileRepository profileRepository;
+    private final SupportClosureRepository supportClosureRepository;
+
+    private static final LocalTime OPEN_TIME = LocalTime.of(9,0);
+    private static final LocalTime CLOSE_TIME = LocalTime.of(18,0);
 
     // 상담사 휴무 신청
     @Transactional
@@ -88,5 +96,21 @@ public class CounselorAbsenceService {
         return list.stream()
                 .map(AbsenceListDto::from)
                 .toList();
+    }
+
+    // 오늘이 영업일인지 확인(주말+휴무일 테이블)
+    public boolean isServiceDay(LocalDate date){
+        DayOfWeek day = date.getDayOfWeek();
+
+        // 주말인지 체크
+        if(day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY) return false;
+
+        // 오늘 날짜가 휴무일에 포함이 되는지
+        return !supportClosureRepository.existsByStartAtLessThanEqualAndEndAtGreaterThanEqual(date, date);
+    }
+
+    // 현재 시간이 운영시간 내인지 확인 (09:00 ~ 18:00)
+    public boolean isOperatingTime(LocalTime time){
+        return !time.isBefore(OPEN_TIME) && !time.isAfter(CLOSE_TIME);
     }
 }
