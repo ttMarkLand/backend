@@ -17,9 +17,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PolicyService {
     private final PolicyRepository policyRepository;
+
     public PolicyDetailRes Policies(Long id) {
-        Policy policies=policyRepository.findById(id)
-                .orElseThrow(()-> new BusinessException(ErrorCode.VALIDATION_ERROR));
+        Policy policies = policyRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR));
         return PolicyDetailRes.builder()
                 .policyId(policies.getId())
                 .type(policies.getType())
@@ -35,21 +36,20 @@ public class PolicyService {
 
     public List<PolicyDetailRes> Actived() {
         var now = LocalDateTime.now();
-        List<Policy> policiesList =  policyRepository.findActiveLatestByLocale("ko-KR",now);
+        List<Policy> policiesList = policyRepository.findActiveLatestByLocale("ko-KR", now);
 
 
         return policiesList.stream()
-                .map(p->PolicyDetailRes.builder()
-                                .policyId(p.getId())
-                                .type(p.getType())
-                                .version(p.getVersion())
-                                .build()
+                .map(p -> PolicyDetailRes.builder()
+                        .policyId(p.getId())
+                        .type(p.getType())
+                        .version(p.getVersion())
+                        .required(p.getRequired())
+                        .build()
 
-                        ).toList();
+                ).toList();
 
     }
-
-
 
 
 }
