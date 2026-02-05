@@ -30,7 +30,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest req) {
-        var result = authService.login(req.loginId(), req.password());
+        var result = authService.login(req.email(), req.password());
 
         ResponseCookie refreshCookie = buildRefreshCookie(result.refreshOpaque());
 
