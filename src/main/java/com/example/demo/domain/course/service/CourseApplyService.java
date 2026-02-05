@@ -46,6 +46,7 @@ public class CourseApplyService {
                 CourseRequest.builder()
                         .courseId(course.getId())
                         .price(course.getPrice())
+                        .userId(id)
                         .build()
         );
 

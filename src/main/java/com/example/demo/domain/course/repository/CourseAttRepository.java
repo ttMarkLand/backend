@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface CourseAttRepository extends JpaRepository<CourseAtt, Long> {
     List<CourseAtt> findByCourseIdIn(List<Long> courseIds);
+
+    List<CourseAtt> findAllByCourseId(Long courseId);
 }
