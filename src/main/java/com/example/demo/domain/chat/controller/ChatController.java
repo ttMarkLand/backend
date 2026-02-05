@@ -1,17 +1,26 @@
 package com.example.demo.domain.chat.controller;
 
 import com.example.demo.base.config.StompPrincipal;
+import com.example.demo.domain.chat.document.ChatMessage;
 import com.example.demo.domain.chat.dto.ChatFlowsResponseDto;
+import com.example.demo.domain.chat.dto.ChatMessageDto;
+import com.example.demo.domain.chat.dto.ChatMessageRequest;
 import com.example.demo.domain.chat.service.ChatFlowsService;
+import com.example.demo.domain.chat.service.ChatService;
 import com.example.demo.domain.counselor.service.CounselorAbsenceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @RestController
@@ -21,8 +30,8 @@ import java.util.List;
 public class ChatController {
 
     private final ChatFlowsService chatFlowsService;
-    private final SimpMessagingTemplate messagingTemplate;
-    private final CounselorAbsenceService counselorAbsenceService;
+    private final ChatService chatService;
+    private final SimpMessageSendingOperations messagingTemplate;
 
     // root 메뉴 가져오기
     @GetMapping("/root")
@@ -40,10 +49,55 @@ public class ChatController {
     }
 
     /* ------------ 실시간 채팅 상담 ------------  */
+    // 학생의 문의 처리(관리자 알림 포함)
     @MessageMapping("/inquiry/send")
-    public void handleInquiry(String content, StompPrincipal principal){
+    public void sendInquiry(@Payload ChatMessageRequest request, StompHeaderAccessor accessor) {
+        StompPrincipal principal = (StompPrincipal) accessor.getUser();
+        Objects.requireNonNull(principal,"User must be authenticated");
+        Long senderId = Long.valueOf(principal.getName());
 
+        // 서비스 호출 (sessionId는 dto에서 가져옴)
+        ChatMessage savedDoc = chatService.saveMessage(
+                request.getSessionId(), // DTO에서 가져온 세션 ID
+                senderId,           // 헤더(토큰)에서 가져온 유저 ID
+                "USER",
+                request.getContent(),
+                request.getMessageType(),
+                request.getOpenKey()
+        );
+
+        // 응답 Dto로 변환, 엔티티로 바로 보내지않고 프론트용 Response로 변환하기
+        ChatMessageDto response = ChatMessageDto.from(savedDoc);
+
+        // 브로드캐스팅(response 전송)
+        // 관리자 채널(상담 요청 목록용)
+        messagingTemplate.convertAndSend("/topic/admin/inquiries", response);
+
+        // 학생 개인채널(채팅방 화면 갱신용
+        messagingTemplate.convertAndSend("/topic/chat/" + senderId, response);
     }
 
+    @MessageMapping("/inquiry/reply/{studentId}")
+    public void replyInquiry(@DestinationVariable Long studentId,
+                             @Payload ChatMessageRequest request,
+                             StompHeaderAccessor accessor){
+        StompPrincipal principal = (StompPrincipal) accessor.getUser();
+        Objects.requireNonNull(principal,"User must be authenticated");
+        Long counselorId = Long.valueOf(principal.getName());
+
+        ChatMessage savedDoc = chatService.saveMessage(
+                request.getSessionId(), // DTO에서 가져온 세션 ID
+                counselorId,           // 헤더(토큰)에서 가져온 유저 ID
+                "COUNSELOR",
+                request.getContent(),
+                request.getMessageType(),
+                request.getOpenKey()
+        );
+
+        ChatMessageDto response = ChatMessageDto.from(savedDoc);
+
+        // 상담사 답변만의 특수 로직: 학생 방에만 뿌린다 (관리자 알림 X)
+        messagingTemplate.convertAndSend("/topic/chat/" + studentId, response);
+    }
 
 }
