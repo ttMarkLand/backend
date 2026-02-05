@@ -1,7 +1,9 @@
 package com.example.demo.domain.course.entity;
 
 import com.example.demo.base.entity.BaseRequestTimeEntity;
+import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -41,9 +43,35 @@ public class CourseRequest extends BaseRequestTimeEntity {
     @Column(name = "price", nullable = false)
     private Long price;
 
-    @Column(name = "description", nullable = false, length = 2000)
-    private String description;
+    @Column(name = "reason",length = 300)
+    private String reason;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", insertable = false, updatable = false)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "processed_by", insertable = false, updatable = false)
+    private User processedBy;
+
+    /** 요청자 */
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    /** 처리자 (처리 전 = NULL) */
+    @Column(name = "processed_by")
+    private Long processedBy_id;
 
 
-
+    @Builder
+    public CourseRequest(Long courseId, Course course, Long price, String reason, User user, User processedBy, Long userId, Long processedBy_id) {
+        this.courseId = courseId;
+        this.course = course;
+        this.price = price;
+        this.reason = reason;
+        this.user = user;
+        this.processedBy = processedBy;
+        this.userId = userId;
+        this.processedBy_id = processedBy_id;
+    }
 }
