@@ -102,10 +102,11 @@ public class CounselorAbsenceService {
     public boolean isServiceDay(LocalDate date){
         DayOfWeek day = date.getDayOfWeek();
 
-        // 1. 주말인지 체크
+        // 주말인지 체크
         if(day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY) return false;
 
-        return !supportClosureRepository.existsByOffDate(date);
+        // 오늘 날짜가 휴무일에 포함이 되는지
+        return !supportClosureRepository.existsByStartAtLessThanEqualAndEndAtGreaterThanEqual(date, date);
     }
 
     // 현재 시간이 운영시간 내인지 확인 (09:00 ~ 18:00)

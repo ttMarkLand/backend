@@ -39,7 +39,7 @@ public class ChatController {
         return ResponseEntity.ok(nextSteps);
     }
 
-    /* 실시간 채팅 상담 */
+    /* ------------ 실시간 채팅 상담 ------------  */
     @MessageMapping("/inquiry/send")
     public void handleInquiry(String content, StompPrincipal principal){
 
