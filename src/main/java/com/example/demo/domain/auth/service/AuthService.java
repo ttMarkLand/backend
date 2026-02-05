@@ -6,13 +6,13 @@ import com.example.demo.domain.auth.DTO.SignUpReq;
 import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 import com.example.demo.domain.auth.controller.AuthController;
 import com.example.demo.domain.auth.entity.AuthSession;
-import com.example.demo.domain.auth.entity.AuthUser;
+import com.example.demo.domain.auth.entity.EmailVerification;
 import com.example.demo.domain.auth.repository.AuthSessionRepository;
-import com.example.demo.domain.auth.repository.AuthUserRepository;
 import com.example.demo.domain.auth.repository.EmailVerificationRepository;
 import com.example.demo.domain.auth.repository.UserRolesRepository;
 import com.example.demo.domain.policy.entity.Policy;
 import com.example.demo.domain.policy.repository.PolicyRepository;
+import com.example.demo.domain.user.DTO.UserInsertReq;
 import com.example.demo.domain.user.entity.UserConsent;
 import com.example.demo.domain.user.repository.UserConsentRepository;
 import com.example.demo.domain.user.repository.UserRepository;
@@ -23,9 +23,9 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +34,6 @@ import com.example.demo.domain.user.entity.User;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -43,7 +42,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final AuthUserRepository authUserRepository;
     private final AuthSessionRepository authSessionRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
@@ -82,17 +80,18 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResult login(String loginId, String password) {
-        var authUser = authUserRepository.findByLoginId(loginId)
-                .orElseThrow(this::unauthorized);
+    public AuthResult login(String email, String password) {
+        System.out.println(email + " " + password);
+        var authUser = userRepository.findByEmail(email).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        if (authUser.getPasswordHash() == null || !passwordEncoder.matches(password, authUser.getPasswordHash())) {
-            throw unauthorized();
+        if (authUser.getPassword() == null || !passwordEncoder.matches(password, authUser.getPassword())) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
 
-        Long userId = authUser.getUserId();
+        Long userId = authUser.getId();
 
         User user = userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
         user.setLastLoginAt(LocalDateTime.now());
 
         List<String> roles = userRolesRepository.findRoleCodesByUserId(userId);
@@ -106,7 +105,6 @@ public class AuthService {
         LocalDateTime expiresAt = tokenService.computeRefreshExpiresAt(now);
 
 
-
         AuthSession session = new AuthSession();
         session.setUserId(userId);
         session.setRefreshHash(refreshHash);
@@ -114,7 +112,6 @@ public class AuthService {
         session.setCreatedAt(now);
 
         authSessionRepository.save(session);
-
         return new AuthResult(access, refreshOpaque);
     }
 
@@ -129,7 +126,7 @@ public class AuthService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        User user = userRepository.findById(session.getUserId()).orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        User user = userRepository.findById(session.getUserId()).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
 
         // 만료
@@ -165,7 +162,7 @@ public class AuthService {
         System.out.println("DEBUG: roles = " + roles);
 
         System.out.println("DEBUG: nickname = " + user.getNickname());
-        String access = jwtTokenProvider.createAccessToken(session.getUserId(), roles,user.getNickname());
+        String access = jwtTokenProvider.createAccessToken(session.getUserId(), roles, user.getNickname());
         System.out.println("DEBUG: access = " + access);
         return new AuthResult(access, newOpaque);
     }
@@ -187,7 +184,7 @@ public class AuthService {
     @Transactional
     public String signUp(SignUpReq req) {
 
-        if (authUserRepository.existsByLoginId(req.loginId())) {
+        if (userRepository.existsByEmail(req.email())) {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 존재하는 이메일입니다.");
         }
 
@@ -204,10 +201,10 @@ public class AuthService {
         Map<Long, Boolean> uniqueConsentMap =
                 consentDtos.stream().collect(
                         Collectors.toMap(
-                        SignUpReq.PolicyConsentDto::policyId,
-                        SignUpReq.PolicyConsentDto::agreed,
-                        (a, b) -> b // 중복이면 마지막 값 사용
-                ));
+                                SignUpReq.PolicyConsentDto::policyId,
+                                SignUpReq.PolicyConsentDto::agreed,
+                                (a, b) -> b // 중복이면 마지막 값 사용
+                        ));
 
         var policyIds = uniqueConsentMap.keySet().stream().toList();
         // 2. DB에서 약관 조회
@@ -247,52 +244,42 @@ public class AuthService {
         }
 
         //유저 정보
-        User user = User.builder()
-                .nickname(req.nickname())
-                .birth(req.birth())
-                .address(req.address())
-                .addressDetail(req.addressDetail())
-                .build();
+        User user = UserInsertReq.
+                fromUser(req.email(), req.address(), req.addressDetail(), req.nickname(), passwordEncoder.encode(req.password()), req.birth());
+
+        user.setStatus("ACTIVE");
+
         User savedUser = userRepository.save(user);
 
 
         var consentEntities = activePolicies.stream()
                 .map(p -> {
-                    boolean agreed = Boolean.TRUE.equals(uniqueConsentMap.get(p.getId()));
+                            boolean agreed = Boolean.TRUE.equals(uniqueConsentMap.get(p.getId()));
 
-                    return  UserConsent.builder()
-                            .user(savedUser)
-                            .policy(p)
-                            .consentType(p.getType())
-                            .status(agreed)
-                            .given_at(agreed ? now : null)
-                            .revoked_at(null)
-                            .build();
+                            return UserConsent.builder()
+                                    .user(savedUser)
+                                    .policy(p)
+                                    .consentType(p.getType())
+                                    .status(agreed)
+                                    .given_at(agreed ? now : null)
+                                    .revoked_at(null)
+                                    .build();
                         }
                 ).toList();
 
         userconsentRepository.saveAll(consentEntities);
 
-
-        //유저 로그인 정보
-        AuthUser authUser = AuthUser.builder()
-                .user(savedUser)
-                .loginId(req.loginId())
-                .passwordHash(passwordEncoder.encode(req.password()))
-                .passwordChangedAt(now)
-                .build();
-        authUserRepository.save(authUser);
         return req.nickname();
     }
 
     public void PasswordChange(AuthController.ChangeReq req, Long id) {
-        AuthUser user = authUserRepository.findByUserId(id).orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        User user = userRepository.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        if(!req.changePw().equals( req.repeat())){
+        if (!req.changePw().equals(req.repeat())) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);
         }
 
-        user.setPasswordHash(passwordEncoder.encode(req.changePw()));
+        user.setPassword(passwordEncoder.encode(req.changePw()));
 
     }
 
@@ -301,86 +288,91 @@ public class AuthService {
     }
 
     public boolean checkDup(String type, String value) {
-        boolean exist=true;
+        boolean exist = true;
         if ("loginId".equals(type)) {
-           exist= authUserRepository.existsByLoginId(value);
+            exist = userRepository.existsByEmail(value);
             return exist;
         } else if ("nickname".equals(type)) {
-           exist = userRepository.existsByNickname(value);
+            exist = userRepository.existsByNickname(value);
             return exist;
         }
         return exist;
     }
 
-    // 사용자 임시 비밀번호 생성 전 본인인증(6자리)
-//    @Transactional
-//    public void sendVerificationCode(String email) {
-//        // 1. 유저 존재 확인
-//        authUserRepository.findByLoginId(email)
-//                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND,"해당 이메일의 사용자를 찾을 수 없습니다."));
+//    // 사용자 임시 비밀번호 생성 전 본인인증(6자리)
+//     @Transactional
+//     public void sendVerificationCode(String email) {
+//         // 1. 유저 존재 확인
+//         userRepository.findByEmail(email)
+//                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND,"해당 이메일의 사용자를 찾을 수 없습니다."));
 //
-//        // 2. 6자리 난수 생성(인증 코드)
-//        String code = String.valueOf((int)(Math.random() * 899999) + 100000);
+//         // 2. 6자리 난수 생성(인증 코드)
+//         String code = String.valueOf((int)(Math.random() * 899999) + 100000);
 //
-//        // 3. DB 업데이트(이메일, 인증코드 저장)
-//        verificationRepository.save(new EmailVerification(email,code));
+//         // 3. DB 업데이트(이메일, 인증코드 저장)
+//         verificationRepository.save(new EmailVerification(email,code));
 //
-//        // 4. 메일 전송(평문 PW 전송)
-//        SimpleMailMessage message = new SimpleMailMessage();
-//        message.setTo(email);
-//        message.setSubject("[WordMark] 본인확인 인증번호");
-//        message.setText("안녕하세요. 요청하신 인증번호는 [" + code + "] 입니다.\n5분 이내에 입력해 주세요.");
-//        mailSender.send(message);
+//         // 4. 메일 전송(평문 PW 전송)
+//         SimpleMailMessage message = new SimpleMailMessage();
+//         message.setTo(email);
+//         message.setSubject("[WordMark] 본인확인 인증번호");
+//         message.setText("안녕하세요. 요청하신 인증번호는 [" + code + "] 입니다.\n5분 이내에 입력해 주세요.");
+//         mailSender.send(message);
 //
-//    }
+//     }
 //
-//    @Transactional
-//    public void verifyAndSendTempPw(String email, String code){
-//        // 1. 최근 발급된 코드 조회
-//        EmailVerification verification = verificationRepository.findTopByEmailAndCodeOrderByExpiredAtDesc(email, code)
-//                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,"인증번호가 일치하지 않습니다."));
+//     @Transactional
+//     public void verifyAndSendTempPw(String email, String code){
+//         // 1. 최근 발급된 코드 조회
+//         EmailVerification verification = verificationRepository.findTopByEmailAndCodeOrderByExpiredAtDesc(email, code)
+//                 .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,"인증번호가 일치하지 않습니다."));
 //
-//        // 2. 만료 여부 확인
-//        if (verification.isExpired()) throw new RuntimeException("만료된 인증입니다.");
+//         // 2. 만료 여부 확인
+//         if (verification.isExpired()) throw new RuntimeException("만료된 인증입니다.");
 //
-//        // 3. 인증성공 처리
-//        verification.verify();
+//         // 3. 인증성공 처리
+//         verification.verify();
 //
-//        // 4. 실제 임시 비밀번호 발송로직 호출
-//        sendTemporaryPassword(email);
-//    }
+//         // 4. 실제 임시 비밀번호 발송로직 호출
+//         sendTemporaryPassword(email);
+//     }
 //
-//    @Transactional
-//    public void sendTemporaryPassword(String email) {
-//        // 1. 유저 존재 확인
-//        AuthUser user = authUserRepository.findByLoginId(email)
-//                .orElseThrow(() -> new RuntimeException("해당 이메일의 사용자를 찾을 수 없습니다."));
+//     @Transactional
+//     public void sendTemporaryPassword(String email) {
+//         // 1. 유저 존재 확인
+//         User user = userRepository.findByLoginId(email)
+//                 .orElseThrow(() -> new RuntimeException("해당 이메일의 사용자를 찾을 수 없습니다."));
 //
-//        // 2. 임시 비밀번호 생성 (8자리 무작위 문자열)
-//        String tempPassword = UUID.randomUUID().toString().substring(0, 8);
+//         // 2. 임시 비밀번호 생성 (8자리 무작위 문자열)
+//         String tempPassword = UUID.randomUUID().toString().substring(0, 8);
 //
-//        // 3. DB 업데이트 (암호화하여 저장)
-//        user.updatePassword(passwordEncoder.encode(tempPassword));
+//         // 3. DB 업데이트 (암호화하여 저장)
+//         user.updatePassword(passwordEncoder.encode(tempPassword));
 //
-//        // 4. 메일 전송 (평문 비밀번호 발송)
-//        sendEmail(email, tempPassword);
-//    }
+//         // 4. 메일 전송 (평문 비밀번호 발송)
+//         sendEmail(email, tempPassword);
+//     }
 //
-//    private void sendEmail(String to, String tempPassword) {
-//        SimpleMailMessage message = new SimpleMailMessage();
-//        message.setTo(to);
-//        message.setSubject("[WordMark] 임시 비밀번호 발급 안내");
-//        message.setText("안녕하세요. 요청하신 임시 비밀번호는 [" + tempPassword + "] 입니다.\n로그인 후 반드시 비밀번호를 변경해 주세요.");
-//        mailSender.send(message);
-//    }
-
-
-
-    public record AuthResult(String accessToken, String refreshOpaque) {}
+//     private void sendEmail(String to, String tempPassword) {
+//         SimpleMailMessage message = new SimpleMailMessage();
+//         message.setTo(to);
+//         message.setSubject("[WordMark] 임시 비밀번호 발급 안내");
+//         message.setText("안녕하세요. 요청하신 임시 비밀번호는 [" + tempPassword + "] 입니다.\n로그인 후 반드시 비밀번호를 변경해 주세요.");
+//         mailSender.send(message);
+//     }
 
     private ResponseStatusException unauthorized() {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 
+    // TODO :  accessToken 생성 + refreshOpaque 발급 + refresh쿠키 생성
+    public IssueResult issueTokens(Long userId) {
+        return null;
+    }
 
+    public record AuthResult(String accessToken, String refreshOpaque) {
+    }
+
+    public record IssueResult(String accessToken, ResponseCookie refreshCookie) {
+    }
 }

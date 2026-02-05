@@ -1,6 +1,8 @@
 package com.example.demo.base.config;
 
+
 import com.example.demo.domain.auth.JWT.JWTAuthenticationFilter;
+import com.example.demo.domain.auth.Handler.OAuth2LoginSuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -24,9 +26,10 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JWTAuthenticationFilter jwtfilter;
-
-    public SecurityConfig(JWTAuthenticationFilter jwtfilter) {
+    private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
+    public SecurityConfig(JWTAuthenticationFilter jwtfilter, OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler){
         this.jwtfilter = jwtfilter;
+        this.oAuth2LoginSuccessHandler=oAuth2LoginSuccessHandler;
     }
 
     @Bean
@@ -39,10 +42,11 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .authorizeHttpRequests(auth -> auth
                         // ✅ 공개 엔드포인트
+                                .requestMatchers("/oauth2/**", "/login/**").permitAll()
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/refresh",
-                                "/chatTalk/**",
+                                "/chatTalk/**", // [추가] 챗봇 API는 인증 없이 접근 가능하게 설정
                                 "/api/attachment/**",
                                 "/api/**"
                         ).permitAll()
@@ -58,6 +62,10 @@ public class SecurityConfig {
                         // ✅ 그 외는 로그인 필요
                         .anyRequest().authenticated()
                 )
+                .oauth2Login(oauth -> oauth
+                        .successHandler(oAuth2LoginSuccessHandler)
+                )
+                // 2. JWT 필터 순서 유지
                 .addFilterBefore(jwtfilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -80,4 +88,5 @@ public class SecurityConfig {
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
 }

@@ -30,7 +30,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest req) {
-        var result = authService.login(req.loginId(), req.password());
+        var result = authService.login(req.email(), req.password());
 
         ResponseCookie refreshCookie = buildRefreshCookie(result.refreshOpaque());
 
@@ -65,21 +65,21 @@ public class AuthController {
     }
 
     @PostMapping("signup")
-    public ResponseEntity<?> SignUp(@Valid @RequestBody SignUpReq req)
-    {
+    public ResponseEntity<?> SignUp(@Valid @RequestBody SignUpReq req) {
         String nick = authService.signUp(req);
 
         return ResponseEntity.status(201).body(nick + " 님 회원가입이 완료되었습니다.");
     }
 
     @PostMapping("/confirm")
-    public ResponseEntity<?> LoginIdConfirm(@RequestBody ConfirmId id){
+    public ResponseEntity<?> LoginIdConfirm(@RequestBody ConfirmId id) {
         authService.ConfirmId(id);
         return ResponseEntity.ok().build();
     }
+
     @PostMapping("/pwcng/{id}")
-    public ResponseEntity<?> passwordChange(@RequestBody ChangeReq req,@RequestParam Long id){
-        authService.PasswordChange(req,id);
+    public ResponseEntity<?> passwordChange(@RequestBody ChangeReq req, @RequestParam Long id) {
+        authService.PasswordChange(req, id);
 
         return ResponseEntity.ok().build();
     }
@@ -144,7 +144,9 @@ public class AuthController {
 //        return ResponseEntity.ok("인증에 성공하셨습니다! 임시 비밀번호가 발송되었습니다.");
 //    }
 
-    public record ChangeReq(String changePw,String repeat){}
+    public record ChangeReq(String changePw, String repeat) {
+    }
 
-    public record ConfirmId(String loginId){}
+    public record ConfirmId(String loginId) {
+    }
 }

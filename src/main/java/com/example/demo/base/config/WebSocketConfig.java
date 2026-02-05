@@ -24,7 +24,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final FilterChannelInterceptor filterChannelInterceptor;
 
     @Override
-    public void registerStompEndpoints(StompEndpointRegistry registry){
+    public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws-chat")  // 웹소켓 연결 포인트(Handshake) 주소
                 .setAllowedOriginPatterns("http://localhost:3000") // CORS 설정, 특정도메인 허용
                 .setAllowedOrigins("http://localhost:3000") // Sock JS 사용 시 필요할 수 있음
@@ -32,7 +32,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     }
 
     @Override
-    public void configureMessageBroker(MessageBrokerRegistry registry){
+    public void configureMessageBroker(MessageBrokerRegistry registry) {
         // 클라이언트가 메시지를 보낼 때 붙이는 접두사 (Controller의 @MessageMapping으로 라우팅)
         // 메시지 보낼 때: /app/메시지경로
         registry.setApplicationDestinationPrefixes("/app");
