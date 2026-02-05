@@ -2,7 +2,7 @@ package com.example.demo.base.config;
 
 
 import com.example.demo.domain.auth.JWT.JWTAuthenticationFilter;
-import lombok.AllArgsConstructor;
+import com.example.demo.domain.auth.Handler.OAuth2LoginSuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -16,8 +16,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.List;
 
@@ -27,9 +25,10 @@ import java.util.List;
 public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩니다.
 
     private final JWTAuthenticationFilter jwtfilter;
-
-    public SecurityConfig(JWTAuthenticationFilter jwtfilter){
+    private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
+    public SecurityConfig(JWTAuthenticationFilter jwtfilter, OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler){
         this.jwtfilter = jwtfilter;
+        this.oAuth2LoginSuccessHandler=oAuth2LoginSuccessHandler;
     }
 
     @Bean
@@ -42,6 +41,7 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .authorizeHttpRequests(auth -> auth
+                                .requestMatchers("/oauth2/**", "/login/**").permitAll()
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/refresh",
@@ -61,6 +61,9 @@ public class SecurityConfig { // WebMvcConfigurer는 여기서 제거해도 됩�
                         //.requestMatchers("/api").hasRole("ROLE_ADMIN")
                         // .requestMatchers("/api/counselor/**").hasRole("ADMIN_COUNSEL")
                         .anyRequest().authenticated()
+                )
+                .oauth2Login(oauth -> oauth
+                        .successHandler(oAuth2LoginSuccessHandler)
                 )
                 // 2. JWT 필터 순서 유지
                 .addFilterBefore(jwtfilter, UsernamePasswordAuthenticationFilter.class);

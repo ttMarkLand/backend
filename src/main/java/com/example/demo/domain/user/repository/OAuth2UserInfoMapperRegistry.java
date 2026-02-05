@@ -7,11 +7,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class OAuthUserInfoMapperRegistry {
+public class OAuth2UserInfoMapperRegistry {
 
     private final Map< OAuthProvider, OAuth2UserInfoMapper> map = new HashMap<>();
 
-    public OAuthUserInfoMapperRegistry(List<OAuth2UserInfoMapper> mappers) {
+    public OAuth2UserInfoMapperRegistry(List<OAuth2UserInfoMapper> mappers) {
         for (var m : mappers) map.put(m.provider(), m);
     }
 
