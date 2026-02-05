@@ -8,5 +8,4 @@ public enum ROLE {
     ROLE_ADMIN_CONTENT,
     ROLE_ADMIN_HR,
     ROLE_MASTER_ADMIN,
-
 }

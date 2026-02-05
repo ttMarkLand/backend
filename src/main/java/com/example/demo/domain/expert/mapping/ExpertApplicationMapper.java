@@ -3,6 +3,7 @@ package com.example.demo.domain.expert.mapping;
 import com.example.demo.domain.expert.dto.ExpertApplicationRes;
 import com.example.demo.domain.expert.entity.ExpertApplication;
 import com.example.demo.domain.expert.entity.ExpertApplicationDetail;
+import com.example.demo.domain.expert.service.ExpertApplicationTeachingMappingService;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
@@ -13,9 +14,28 @@ import java.util.stream.Collectors;
 @Component
 public class ExpertApplicationMapper {
 
+    // ✅ 추가: teachingLanguages/Areas 매핑 테이블 조회용
+    private final ExpertApplicationTeachingMappingService teachingMappingService;
+
+    // ✅ 추가: 생성자 주입
+    public ExpertApplicationMapper(ExpertApplicationTeachingMappingService teachingMappingService) {
+        this.teachingMappingService = teachingMappingService;
+    }
+
     public ExpertApplicationRes toResponse(ExpertApplication app, ExpertApplicationDetail detail) {
-        List<String> teachingLanguages = splitCsv(detail.getTeachingLanguages());
-        List<String> teachingAreas = splitCsv(detail.getTeachingAreas());
+        Long appId = app.getId();
+
+        // ✅ 1순위: 매핑 테이블 조회
+        // ✅ 2순위: (기존 데이터 호환) CSV 컬럼 fallback
+        List<String> teachingLanguages = teachingMappingService.getTeachingLanguageCodes(appId);
+        if (teachingLanguages.isEmpty()) {
+            teachingLanguages = splitCsv(detail.getTeachingLanguages());
+        }
+
+        List<String> teachingAreas = teachingMappingService.getTeachingAreaCodes(appId);
+        if (teachingAreas.isEmpty()) {
+            teachingAreas = splitCsv(detail.getTeachingAreas());
+        }
 
         return new ExpertApplicationRes(
                 app.getId(),

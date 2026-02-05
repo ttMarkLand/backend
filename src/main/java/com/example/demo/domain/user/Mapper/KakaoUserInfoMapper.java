@@ -3,7 +3,7 @@ package com.example.demo.domain.user.Mapper;
 import com.example.demo.base.enums.OAuthProvider;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
-import com.example.demo.domain.user.DTO.OauthUserInfoReq;
+import com.example.demo.domain.user.DTO.Oauth2UserInfoReq;
 import com.example.demo.domain.user.utils.Attrs;
 
 import java.util.Map;
@@ -16,7 +16,7 @@ public class KakaoUserInfoMapper implements OAuth2UserInfoMapper{
     }
 
     @Override
-    public OauthUserInfoReq map(Map<String, Object> attributes, Map<String, Object> idTokenClaims) {
+    public Oauth2UserInfoReq map(Map<String, Object> attributes, Map<String, Object> idTokenClaims) {
         String id =  Attrs.asString(attributes.get("id"));
         if (id == null) throw new BusinessException(ErrorCode.BAD_REQUEST,"kakao id가 없습니다.");
 
@@ -31,12 +31,7 @@ public class KakaoUserInfoMapper implements OAuth2UserInfoMapper{
                 props == null ? null :  Attrs.asString(props.get("nickname"))
         );
 
-        String imageUrl = firstNonNull(
-                profile == null ? null :  Attrs.asString(profile.get("profile_image_url")),
-                profile == null ? null :  Attrs.asString(profile.get("thumbnail_image_url")),
-                props == null ? null :  Attrs.asString(props.get("profile_image"))
-        );
-        return new OauthUserInfoReq("kakao", id, email, false, name, imageUrl);
+        return new Oauth2UserInfoReq("kakao", id, email, false, name);
     }
 
     private String firstNonNull(String... xs) {

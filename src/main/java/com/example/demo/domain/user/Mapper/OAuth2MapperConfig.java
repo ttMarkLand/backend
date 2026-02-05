@@ -1,6 +1,6 @@
 package com.example.demo.domain.user.Mapper;
 
-import com.example.demo.domain.user.repository.OAuthUserInfoMapperRegistry;
+import com.example.demo.domain.user.repository.OAuth2UserInfoMapperRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -24,7 +24,7 @@ public class OAuth2MapperConfig {
     }
 
     @Bean
-    public OAuthUserInfoMapperRegistry oAuth2UserInfoMapperRegistry(List<OAuth2UserInfoMapper> mappers) {
-        return new OAuthUserInfoMapperRegistry(mappers);
+    public OAuth2UserInfoMapperRegistry oAuth2UserInfoMapperRegistry(List<OAuth2UserInfoMapper> mappers) {
+        return new OAuth2UserInfoMapperRegistry(mappers);
     }
 }
