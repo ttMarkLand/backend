@@ -11,7 +11,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByNickname(String nickname);
 
-    boolean existsByEmail(@NotBlank(message = "이메일은 필수입니다.") String email);
-
     Optional<User> findByEmail(String email);
+
+    boolean existsByEmail(@NotBlank(message = "아이디는 필수입니다.") String email);
+
+    Optional<User> findByProviderAndProviderUserId(String s, String providerUserId);
 }

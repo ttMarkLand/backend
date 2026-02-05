@@ -305,60 +305,60 @@ public class AuthService {
 //        userRepository.findByEmail(email)
 //                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "해당 이메일의 사용자를 찾을 수 없습니다."));
 //
-//        // 2. 6자리 난수 생성(인증 코드)
-//        String code = String.valueOf((int) (Math.random() * 899999) + 100000);
+//         // 2. 6자리 난수 생성(인증 코드)
+//         String code = String.valueOf((int)(Math.random() * 899999) + 100000);
 //
-//        // 3. DB 업데이트(이메일, 인증코드 저장)
-//        verificationRepository.save(new EmailVerification(email, code));
+//         // 3. DB 업데이트(이메일, 인증코드 저장)
+//         verificationRepository.save(new EmailVerification(email,code));
 //
-//        // 4. 메일 전송(평문 PW 전송)
-//        SimpleMailMessage message = new SimpleMailMessage();
-//        message.setTo(email);
-//        message.setSubject("[WordMark] 본인확인 인증번호");
-//        message.setText("안녕하세요. 요청하신 인증번호는 [" + code + "] 입니다.\n5분 이내에 입력해 주세요.");
-//        mailSender.send(message);
+//         // 4. 메일 전송(평문 PW 전송)
+//         SimpleMailMessage message = new SimpleMailMessage();
+//         message.setTo(email);
+//         message.setSubject("[WordMark] 본인확인 인증번호");
+//         message.setText("안녕하세요. 요청하신 인증번호는 [" + code + "] 입니다.\n5분 이내에 입력해 주세요.");
+//         mailSender.send(message);
 //
-//    }
+//     }
 //
-//    @Transactional
-//    public void verifyAndSendTempPw(String email, String code) {
-//        // 1. 최근 발급된 코드 조회
-//        EmailVerification verification = verificationRepository.findTopByEmailAndCodeOrderByExpiredAtDesc(email, code)
-//                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "인증번호가 일치하지 않습니다."));
+//     @Transactional
+//     public void verifyAndSendTempPw(String email, String code){
+//         // 1. 최근 발급된 코드 조회
+//         EmailVerification verification = verificationRepository.findTopByEmailAndCodeOrderByExpiredAtDesc(email, code)
+//                 .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,"인증번호가 일치하지 않습니다."));
 //
-//        // 2. 만료 여부 확인
-//        if (verification.isExpired()) throw new RuntimeException("만료된 인증입니다.");
+//         // 2. 만료 여부 확인
+//         if (verification.isExpired()) throw new RuntimeException("만료된 인증입니다.");
 //
-//        // 3. 인증성공 처리
-//        verification.verify();
+//         // 3. 인증성공 처리
+//         verification.verify();
 //
-//        // 4. 실제 임시 비밀번호 발송로직 호출
-//        sendTemporaryPassword(email);
-//    }
-
-//    @Transactional
-//    public void sendTemporaryPassword(String email) {
-//        // 1. 유저 존재 확인
-//        User user = userRepository.findByEmail(email)
-//                .orElseThrow(() -> new RuntimeException("해당 이메일의 사용자를 찾을 수 없습니다."));
+//         // 4. 실제 임시 비밀번호 발송로직 호출
+//         sendTemporaryPassword(email);
+//     }
 //
-//        // 2. 임시 비밀번호 생성 (8자리 무작위 문자열)
-//        String tempPassword = UUID.randomUUID().toString().substring(0, 8);
+//     @Transactional
+//     public void sendTemporaryPassword(String email) {
+//         // 1. 유저 존재 확인
+//         User user = userRepository.findByLoginId(email)
+//                 .orElseThrow(() -> new RuntimeException("해당 이메일의 사용자를 찾을 수 없습니다."));
 //
-//        // 3. DB 업데이트 (암호화하여 저장)
-//        user.updatePassword(passwordEncoder.encode(tempPassword));
+//         // 2. 임시 비밀번호 생성 (8자리 무작위 문자열)
+//         String tempPassword = UUID.randomUUID().toString().substring(0, 8);
 //
-//        // 4. 메일 전송 (평문 비밀번호 발송)
-//        sendEmail(email, tempPassword);
-//    }
+//         // 3. DB 업데이트 (암호화하여 저장)
+//         user.updatePassword(passwordEncoder.encode(tempPassword));
 //
-//    private void sendEmail(String to, String tempPassword) {
-//        SimpleMailMessage message = new SimpleMailMessage();
-//        message.setTo(to);
-//        message.setSubject("[WordMark] 임시 비밀번호 발급 안내");
-//        message.setText("안녕하세요. 요청하신 임시 비밀번호는 [" + tempPassword + "] 입니다.\n로그인 후 반드시 비밀번호를 변경해 주세요.");
-//        mailSender.send(message);
-//    }
+//         // 4. 메일 전송 (평문 비밀번호 발송)
+//         sendEmail(email, tempPassword);
+//     }
+//
+//     private void sendEmail(String to, String tempPassword) {
+//         SimpleMailMessage message = new SimpleMailMessage();
+//         message.setTo(to);
+//         message.setSubject("[WordMark] 임시 비밀번호 발급 안내");
+//         message.setText("안녕하세요. 요청하신 임시 비밀번호는 [" + tempPassword + "] 입니다.\n로그인 후 반드시 비밀번호를 변경해 주세요.");
+//         mailSender.send(message);
+//     }
 
     private ResponseStatusException unauthorized() {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
