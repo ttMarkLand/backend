@@ -23,6 +23,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.http.ResponseEntity;
@@ -106,7 +107,6 @@ public class AuthService {
         LocalDateTime expiresAt = tokenService.computeRefreshExpiresAt(now);
 
 
-
         AuthSession session = new AuthSession();
         session.setUserId(userId);
         session.setRefreshHash(refreshHash);
@@ -129,7 +129,7 @@ public class AuthService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        User user = userRepository.findById(session.getUserId()).orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        User user = userRepository.findById(session.getUserId()).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
 
         // 만료
@@ -165,7 +165,7 @@ public class AuthService {
         System.out.println("DEBUG: roles = " + roles);
 
         System.out.println("DEBUG: nickname = " + user.getNickname());
-        String access = jwtTokenProvider.createAccessToken(session.getUserId(), roles,user.getNickname());
+        String access = jwtTokenProvider.createAccessToken(session.getUserId(), roles, user.getNickname());
         System.out.println("DEBUG: access = " + access);
         return new AuthResult(access, newOpaque);
     }
@@ -204,10 +204,10 @@ public class AuthService {
         Map<Long, Boolean> uniqueConsentMap =
                 consentDtos.stream().collect(
                         Collectors.toMap(
-                        SignUpReq.PolicyConsentDto::policyId,
-                        SignUpReq.PolicyConsentDto::agreed,
-                        (a, b) -> b // 중복이면 마지막 값 사용
-                ));
+                                SignUpReq.PolicyConsentDto::policyId,
+                                SignUpReq.PolicyConsentDto::agreed,
+                                (a, b) -> b // 중복이면 마지막 값 사용
+                        ));
 
         var policyIds = uniqueConsentMap.keySet().stream().toList();
         // 2. DB에서 약관 조회
@@ -258,16 +258,16 @@ public class AuthService {
 
         var consentEntities = activePolicies.stream()
                 .map(p -> {
-                    boolean agreed = Boolean.TRUE.equals(uniqueConsentMap.get(p.getId()));
+                            boolean agreed = Boolean.TRUE.equals(uniqueConsentMap.get(p.getId()));
 
-                    return  UserConsent.builder()
-                            .user(savedUser)
-                            .policy(p)
-                            .consentType(p.getType())
-                            .status(agreed)
-                            .given_at(agreed ? now : null)
-                            .revoked_at(null)
-                            .build();
+                            return UserConsent.builder()
+                                    .user(savedUser)
+                                    .policy(p)
+                                    .consentType(p.getType())
+                                    .status(agreed)
+                                    .given_at(agreed ? now : null)
+                                    .revoked_at(null)
+                                    .build();
                         }
                 ).toList();
 
@@ -286,9 +286,9 @@ public class AuthService {
     }
 
     public void PasswordChange(AuthController.ChangeReq req, Long id) {
-        AuthUser user = authUserRepository.findByUserId(id).orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        AuthUser user = authUserRepository.findByUserId(id).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        if(!req.changePw().equals( req.repeat())){
+        if (!req.changePw().equals(req.repeat())) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);
         }
 
@@ -301,12 +301,12 @@ public class AuthService {
     }
 
     public boolean checkDup(String type, String value) {
-        boolean exist=true;
+        boolean exist = true;
         if ("loginId".equals(type)) {
-           exist= authUserRepository.existsByLoginId(value);
+            exist = authUserRepository.existsByLoginId(value);
             return exist;
         } else if ("nickname".equals(type)) {
-           exist = userRepository.existsByNickname(value);
+            exist = userRepository.existsByNickname(value);
             return exist;
         }
         return exist;
@@ -375,12 +375,18 @@ public class AuthService {
 //    }
 
 
-
-    public record AuthResult(String accessToken, String refreshOpaque) {}
+    public record AuthResult(String accessToken, String refreshOpaque) {
+    }
 
     private ResponseStatusException unauthorized() {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 
 
+    public record IssueResult(String accessToken, ResponseCookie refreshCookie) {
+    }
+    // TODO :  accessToken 생성 + refreshOpaque 발급 + refresh쿠키 생성
+    public IssueResult issueTokens(Long userId) {
+        return null;
+    }
 }

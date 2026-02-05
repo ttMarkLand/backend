@@ -23,9 +23,8 @@ public class GoogleUserInfoMapper implements OAuth2UserInfoMapper{
         Boolean verified = bool(src.get("email_verified"));
 
         String name = Attrs.asString(src.get("name"));
-        String picture = Attrs.asString(src.get("picture"));
 
-        return new Oauth2UserInfoReq("google", sub, email, verified, name, picture);
+        return new Oauth2UserInfoReq("google", sub, email, verified, name);
     }
     private Boolean bool(Object v) {
         if (v == null) return null;

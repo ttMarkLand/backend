@@ -2,6 +2,7 @@ package com.example.demo.domain.user.entity;
 
 
 import com.example.demo.base.entity.BaseTimeEntity;
+import com.example.demo.base.enums.OAuthProvider;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -17,23 +18,52 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 
 /* 사용자 */
-public  class User extends BaseTimeEntity {
-//    변수명	내용	규격	제약조건
-//    id		                                                BIGINT	            PK
-//    nickname	        유저 닉네임	                            VARCHAR(50)	        UNIQUE
-//    birth	            생년월일	                                DATE	            NULL
-//    status	        상태                                     VARCHAR(20)	        NOT NULL DEFAULT ‘ACTIVE’
-//                      활성화 / 정지 / 탈퇴/ 휴면
-//                      ACTIVE/ SUSPEND /WITHDRAWN / DORMANT
-//    address	        큰 주소(도로명 주소까지)	                VARCHAR(255)	        NULL
-//    address_detail	상세주소(도로명 주소 이후)	                VARCHAR(255)	        NULL
-//    created_at	    행이 생성된 날짜	                        DATETIME	        NOT NULL DEFAULT CURRENT_TIMESTAMP
-//    updated_at	    행 수정된 날짜(닉네임 변경, 생년월일 변경 등)	DATETIME	        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-//    deleted_at	    탈퇴일                                   DATETIME	        NULL
-//                      탈퇴시 계정삭제 말고 상태를 탈퇴로 바꾼후
-//                      개인정보 보관 기간 지나면 실제 삭제
-//    last_login_at	    마지막 로그인	                            DATETIME	        NULL
+public class User extends BaseTimeEntity {
+    /*
+    //    변수명                내용                                        규격                 제약조건
+    //    id                   PK                                          BIGINT              PK, Auto Increment
+    //    email                로그인 ID (이메일, 로컬/소셜 공통 식별자)          VARCHAR(100)        NOT NULL, UNIQUE
+    //    password             비밀번호 (로컬 로그인용, 소셜은 NULL)              VARCHAR(255)        NULL
+    //    nickname             유저 닉네임                                  VARCHAR(50)         NOT NULL, UNIQUE
+    //    birth                생년월일                                     DATE                NULL
+    //    status               계정 상태 (ACTIVE/SUSPEND/WITHDRAWN/DORMANT) VARCHAR(20)         NOT NULL DEFAULT 'ACTIVE'
+    //    address              큰 주소 (도로명 주소)                          VARCHAR(255)        NULL
+    //    address_detail       상세 주소                                    VARCHAR(255)        NULL
+    //    provider             소셜 로그인 제공자 (GOOGLE, KAKAO 등, 로컬은 NULL) VARCHAR(20)         NULL
+    //    provider_user_id     소셜 식별 ID (sub 등)                         VARCHAR(255)        NULL
+    //    email_verified_at    이메일 인증 일시                              DATETIME            NULL
+    //    password_updated_at  비밀번호 변경 일시                             DATETIME            NULL
+    //    linked_at            소셜 계정 연동 일시                            DATETIME            NULL
+    //    last_login_at        마지막 로그인 일시                             DATETIME            NULL
+    //    created_at           생성일                                      DATETIME            NOT NULL DEFAULT CURRENT_TIMESTAMP
+    //    updated_at           수정일                                      DATETIME            NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE
+    //    deleted_at           탈퇴일 (개인정보 보관 기간 경과 후 삭제용)          DATETIME            NULL
+    */
+    // 일반 로그인
+    @Column(name = "email", nullable = false, length = 100, unique = true)
+    private String email;
 
+    @Column(name = "password", length = 255)
+    private String password;
+
+    @Column(name = "password_updated_at", nullable = false)
+    private LocalDateTime passwordUpdatedAt;
+
+    @Column(name = "email_verified_at")
+    private LocalDateTime emailVerifiedAt;
+
+    // 소셜 로그인
+    @Enumerated(EnumType.STRING)
+    @Column(name = "provider", length = 20)
+    private OAuthProvider provider;
+    @Column(name = "provider_user_id", length = 255)
+    private String providerUserId;
+
+    @Column(name = "linked_at", nullable = false)
+    private LocalDateTime linkedAt = LocalDateTime.now();
+
+
+    // 유저 정보
     @Column(name = "nickname", nullable = false, unique = true, length = 50)
     private String nickname;
 
@@ -56,12 +86,12 @@ public  class User extends BaseTimeEntity {
     private LocalDateTime lastLoginAt;
 
 
-    @Builder
-    public User(String nickname, LocalDate birth, String address, String addressDetail){
-        this.nickname = nickname;
-        this.birth = birth;
-        this.address = address;
-        this.addressDetail = addressDetail;
+    @PrePersist
+    void prePersist() {
+        // DB default에 의존하지 않도록 JPA에서도 보장
+        if (passwordUpdatedAt == null) {
+            passwordUpdatedAt = LocalDateTime.now();
+        }
     }
 
 /*  [comments]

@@ -4,7 +4,6 @@ import com.example.demo.base.enums.OAuthProvider;
 import com.example.demo.domain.auth.entity.PendingSocialAuth;
 import com.example.demo.domain.auth.repository.PendingSocialAuthRepository;
 import com.example.demo.domain.user.DTO.Oauth2UserInfoReq;
-import com.example.demo.domain.user.DTO.SignUpReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -27,7 +26,7 @@ public class PendingSocialAuthService {
     private static final SecureRandom RNG = new SecureRandom();
 
     @Transactional
-    public String createPending(Oauth2UserInfoReq info){
+    public String createPending(Oauth2UserInfoReq info) {
         String raw = newRawToken();
         String hash = sha256Hex(raw);
 
@@ -41,7 +40,6 @@ public class PendingSocialAuthService {
 
         socialAuthRepository.save(p);
         return raw;
-
 
 
     }
@@ -82,4 +80,5 @@ public class PendingSocialAuthService {
             throw new IllegalStateException("SHA-256 not available", e);
         }
 
+    }
 }

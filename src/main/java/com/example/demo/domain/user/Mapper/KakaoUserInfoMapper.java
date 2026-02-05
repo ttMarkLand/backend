@@ -31,12 +31,7 @@ public class KakaoUserInfoMapper implements OAuth2UserInfoMapper{
                 props == null ? null :  Attrs.asString(props.get("nickname"))
         );
 
-        String imageUrl = firstNonNull(
-                profile == null ? null :  Attrs.asString(profile.get("profile_image_url")),
-                profile == null ? null :  Attrs.asString(profile.get("thumbnail_image_url")),
-                props == null ? null :  Attrs.asString(props.get("profile_image"))
-        );
-        return new Oauth2UserInfoReq("kakao", id, email, false, name, imageUrl);
+        return new Oauth2UserInfoReq("kakao", id, email, false, name);
     }
 
     private String firstNonNull(String... xs) {
