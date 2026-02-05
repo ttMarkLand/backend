@@ -185,7 +185,7 @@ public class AuthService {
     @Transactional
     public String signUp(SignUpReq req) {
 
-        if (userRepository.existsByEmail(req.loginId())) {
+        if (userRepository.existsByEmail(req.email())) {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 존재하는 이메일입니다.");
         }
 
@@ -246,7 +246,7 @@ public class AuthService {
 
         //유저 정보
         User user = UserInsertReq.
-                fromUser(req.loginId(), req.address(), req.addressDetail(), req.nickname(), passwordEncoder.encode(req.password()), req.birth());
+                fromUser(req.email(), req.address(), req.addressDetail(), req.nickname(), passwordEncoder.encode(req.password()), req.birth());
 
         User savedUser = userRepository.save(user);
 
