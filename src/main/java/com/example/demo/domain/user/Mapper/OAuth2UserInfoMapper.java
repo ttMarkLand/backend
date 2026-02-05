@@ -5,9 +5,10 @@ import com.example.demo.domain.user.DTO.Oauth2UserInfoReq;
 
 import java.util.Map;
 
-public interface OAuth2UserInfoMapper {
+public interface
+OAuth2UserInfoMapper {
     OAuthProvider provider();
 
-    Oauth2UserInfoReq map (Map<String, Object> attributes, Map<String, Object> idTokenClaims);
+    Oauth2UserInfoReq map(Map<String, Object> attributes, Map<String, Object> idTokenClaims);
 
 }
