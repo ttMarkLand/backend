@@ -10,13 +10,13 @@ import java.util.List;
 public record PolicyDetailRes(
         Long policyId,
         String type,
-        String version ,
+        String version,
         String content,
         LocalDateTime effective_at,
         String status,
-        String locale
-){
-
+        String locale,
+        boolean required
+) {
 
 
 }
