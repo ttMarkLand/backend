@@ -14,6 +14,8 @@ import com.example.demo.domain.expert.repository.AdminExpertApplicationRepositor
 import com.example.demo.domain.expert.repository.ExpertApplicationDetailRepository;
 import com.example.demo.domain.expert.repository.ExpertApplicationRepository;
 import com.example.demo.domain.expert.repository.ExpertAttRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,6 +40,10 @@ public class AdminExpertApplicationService {
 
     // ✅ 추가: teachingLanguages/Areas 매핑 테이블 조회용
     private final ExpertApplicationTeachingMappingService teachingMappingService;
+
+    // ✅ 추가: 승인 시 user_roles에 ROLE_INSTRUCTOR 부여용
+    @PersistenceContext
+    private EntityManager em;
 
     /**
      * 관리자 목록 조회 (상태 + 검색 + 페이징)
@@ -137,6 +143,21 @@ public class AdminExpertApplicationService {
         app.setReviewedAt(LocalDateTime.now());
         app.setReviewerAdminId(reviewerAdminId);
         app.setRejectReason(null);
+
+        // ✅ 승인 시 ROLE_INSTRUCTOR(role_id=2) 부여 (중복 방지)
+        Long userId = app.getUserId();
+        if (userId != null) {
+            em.createNativeQuery("""
+                INSERT INTO user_roles (user_id, role_id, granted_at)
+                SELECT :userId, :roleId, NOW()
+                WHERE NOT EXISTS (
+                  SELECT 1 FROM user_roles WHERE user_id = :userId AND role_id = :roleId
+                )
+            """)
+                    .setParameter("userId", userId)
+                    .setParameter("roleId", 2L) // ROLE_INSTRUCTOR
+                    .executeUpdate();
+        }
 
         // 3단계(특기 언어/영역 매핑테이블)에서 여기 hook 추가
         // syncExpertMappingsOnApproved(applicationId);
