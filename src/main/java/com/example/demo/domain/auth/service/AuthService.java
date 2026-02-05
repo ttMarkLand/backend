@@ -1,83 +1,85 @@
-//package com.example.demo.domain.auth.service;
-//
-//import com.example.demo.base.exception.BusinessException;
-//import com.example.demo.base.exception.ErrorCode;
-//import com.example.demo.domain.auth.DTO.SignUpReq;
-//import com.example.demo.domain.auth.JWT.JWTTokenProvider;
+package com.example.demo.domain.auth.service;
+
+import com.example.demo.base.exception.BusinessException;
+import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.auth.DTO.SignUpReq;
+import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 //import com.example.demo.domain.auth.controller.AuthController;
-//import com.example.demo.domain.auth.entity.AuthSession;
-//import com.example.demo.domain.auth.repository.AuthSessionRepository;
+import com.example.demo.domain.auth.entity.AuthSession;
+import com.example.demo.domain.auth.entity.EmailVerification;
+import com.example.demo.domain.auth.repository.AuthSessionRepository;
 //import com.example.demo.domain.auth.repository.AuthUserRepository;
-//import com.example.demo.domain.auth.repository.EmailVerificationRepository;
-//import com.example.demo.domain.auth.repository.UserRolesRepository;
-//import com.example.demo.domain.policy.entity.Policy;
-//import com.example.demo.domain.policy.repository.PolicyRepository;
-//import com.example.demo.domain.user.DTO.UserInsertReq;
-//import com.example.demo.domain.user.entity.UserConsent;
-//import com.example.demo.domain.user.repository.UserConsentRepository;
-//import com.example.demo.domain.user.repository.UserRepository;
-//import io.jsonwebtoken.Claims;
-//import io.jsonwebtoken.Jwts;
-//import io.jsonwebtoken.security.Keys;
-//import jakarta.annotation.PostConstruct;
-//import lombok.RequiredArgsConstructor;
-//import org.springframework.beans.factory.annotation.Value;
-//import org.springframework.http.HttpStatus;
-//import org.springframework.http.ResponseCookie;
-//import org.springframework.mail.javamail.JavaMailSender;
-//import org.springframework.security.crypto.password.PasswordEncoder;
-//import org.springframework.stereotype.Service;
-//import org.springframework.transaction.annotation.Transactional;
-//import org.springframework.web.server.ResponseStatusException;
-//import com.example.demo.domain.user.entity.User;
-//
-//import javax.crypto.SecretKey;
-//import java.nio.charset.StandardCharsets;
-//import java.time.LocalDateTime;
-//import java.util.*;
-//import java.util.stream.Collectors;
-//
-//@Service
-//@RequiredArgsConstructor
-//public class AuthService {
-//
+import com.example.demo.domain.auth.repository.EmailVerificationRepository;
+import com.example.demo.domain.auth.repository.UserRolesRepository;
+import com.example.demo.domain.policy.entity.Policy;
+import com.example.demo.domain.policy.repository.PolicyRepository;
+import com.example.demo.domain.user.DTO.UserInsertReq;
+import com.example.demo.domain.user.entity.UserConsent;
+import com.example.demo.domain.user.repository.UserConsentRepository;
+import com.example.demo.domain.user.repository.UserRepository;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import com.example.demo.domain.user.entity.User;
+
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
 //    private final AuthUserRepository authUserRepository;
-//    private final AuthSessionRepository authSessionRepository;
-//    private final PasswordEncoder passwordEncoder;
-//    private final TokenService tokenService;
-//    private final JWTTokenProvider jwtTokenProvider;
-//    private final UserRolesRepository userRolesRepository;
-//    private final UserRepository userRepository;
-//    private final UserConsentRepository userconsentRepository;
-//    private final PolicyRepository policyRepository;
-//    private final JavaMailSender mailSender;
-//    private final EmailVerificationRepository verificationRepository;
-//
-//    @Value("${jwt.secret}") // application.yml의 설정값
-//    private String secret;
-//    private SecretKey secretKey;
-//
-//    @PostConstruct
-//    protected void init() {
-//        // 비밀키를 HMAC SHA 알고리즘에 맞는 Key 객체로 변환
-//        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-//    }
-//
-//    // 토큰 검증 & 토큰의 정보 가져오는 메소드
-//    public Claims parseAndValidateToken(String token) {
-//        try {
-//            String cleanToken = token.startsWith("Bearer ") ? token.substring(7) : token;
-//
-//            return Jwts.parser()
-//                    .verifyWith(secretKey)
-//                    .build()
-//                    .parseSignedClaims(cleanToken)
-//                    .getPayload();
-//        } catch (Exception e) {
-//            // SignatureException, ExpiredJwtException 등 발생 시
-//            throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
-//        }
-//    }
+    private final AuthSessionRepository authSessionRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
+    private final JWTTokenProvider jwtTokenProvider;
+    private final UserRolesRepository userRolesRepository;
+    private final UserRepository userRepository;
+    private final UserConsentRepository userconsentRepository;
+    private final PolicyRepository policyRepository;
+    private final JavaMailSender mailSender;
+    private final EmailVerificationRepository verificationRepository;
+
+    @Value("${jwt.secret}") // application.yml의 설정값
+    private String secret;
+    private SecretKey secretKey;
+
+    @PostConstruct
+    protected void init() {
+        // 비밀키를 HMAC SHA 알고리즘에 맞는 Key 객체로 변환
+        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    // 토큰 검증 & 토큰의 정보 가져오는 메소드
+    public Claims parseAndValidateToken(String token) {
+        try {
+            String cleanToken = token.startsWith("Bearer ") ? token.substring(7) : token;
+
+            return Jwts.parser()
+                    .verifyWith(secretKey)
+                    .build()
+                    .parseSignedClaims(cleanToken)
+                    .getPayload();
+        } catch (Exception e) {
+            // SignatureException, ExpiredJwtException 등 발생 시
+            throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
+        }
+    }
 //
 //    @Transactional
 //    public AuthResult login(String loginId, String password) {
@@ -344,8 +346,8 @@
 /// /        // 4. 실제 임시 비밀번호 발송로직 호출
 /// /        sendTemporaryPassword(email);
 /// /    }
-/// /
-/// /    @Transactional
+//
+//    @Transactional
 /// /    public void sendTemporaryPassword(String email) {
 /// /        // 1. 유저 존재 확인
 /// /        AuthUser user = authUserRepository.findByLoginId(email)
@@ -383,4 +385,4 @@
 //
 //    public record IssueResult(String accessToken, ResponseCookie refreshCookie) {
 //    }
-//}
+}
