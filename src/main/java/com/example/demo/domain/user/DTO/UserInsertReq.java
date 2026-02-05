@@ -20,6 +20,7 @@ public record UserInsertReq(
 
         String password,
 
+        Boolean emailVerified,
         LocalDate birth,
         @NotNull(message = "역할은 필수입니다.")
         ROLE role
@@ -32,6 +33,7 @@ public record UserInsertReq(
             String nickname,
             String password,
             LocalDate birth
+
     ) {
         User user = User.builder()
                 .email(email)
@@ -39,6 +41,7 @@ public record UserInsertReq(
                 .addressDetail(addressDetail)
                 .nickname(nickname)
                 .password(password)
+                .birth(birth)
                 .build();
         return user;
 
