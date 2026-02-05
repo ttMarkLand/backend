@@ -6,6 +6,8 @@ import com.example.demo.domain.course.dto.PresignDownloadReq;
 import com.example.demo.domain.course.dto.PresignDownloadRes;
 import com.example.demo.domain.course.entity.CourseAtt;
 import com.example.demo.domain.course.repository.CourseAttRepository;
+import com.example.demo.domain.expert.entity.ExpertAtt;
+import com.example.demo.domain.expert.repository.ExpertAttRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -17,10 +19,7 @@ import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignReques
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -29,6 +28,7 @@ public class AttachmentDownloadService {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final CourseAttRepository courseAttRepository;
+    private final ExpertAttRepository expertAttRepository; // ✅ 추가
     private final S3Presigner s3Presigner;
 
     @Value("${aws.s3.bucket}")
@@ -46,10 +46,15 @@ public class AttachmentDownloadService {
                 .distinct()
                 .toList();
 
-        List<CourseAtt> atts = courseAttRepository.findAllById(ids);
+        // ✅ 강의 첨부 + 전문가 첨부 둘 다에서 조회
+        List<CourseAtt> courseAtts = courseAttRepository.findAllById(ids);
+        List<ExpertAtt> expertAtts = expertAttRepository.findAllById(ids);
 
-        // 요청된 attId가 모두 존재해야 한다면 검증
-        Set<Long> found = atts.stream().map(CourseAtt::getId).collect(Collectors.toSet());
+        // ✅ 둘 중 하나에라도 존재하면 OK, 둘 다 없으면 NOT_FOUND
+        Set<Long> found = new HashSet<>();
+        found.addAll(courseAtts.stream().map(CourseAtt::getId).collect(Collectors.toSet()));
+        found.addAll(expertAtts.stream().map(ExpertAtt::getId).collect(Collectors.toSet()));
+
         for (Long id : ids) {
             if (!found.contains(id)) {
                 throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "attachment not found: " + id);
@@ -57,35 +62,49 @@ public class AttachmentDownloadService {
         }
 
         Duration ttl = Duration.ofMinutes(10);
-        LocalDateTime expiresAtBase = LocalDateTime.now(KST).plus(ttl); // ✅ KST 기준으로 명시
+        LocalDateTime expiresAtBase = LocalDateTime.now(KST).plus(ttl);
 
-        List<PresignDownloadRes.Item> items = new ArrayList<>(atts.size());
-        for (CourseAtt att : atts) {
-            String key = att.getS3Key();
-            if (key == null || key.isBlank()) {
-                throw new BusinessException(ErrorCode.CONFLICT, "s3Key is empty: attId=" + att.getId());
-            }
+        // ✅ 결과 아이템 구성
+        List<PresignDownloadRes.Item> items = new ArrayList<>(courseAtts.size() + expertAtts.size());
 
-            GetObjectRequest getReq = GetObjectRequest.builder()
-                    .bucket(bucket)
-                    .key(key)
-                    .build();
-
-            GetObjectPresignRequest presignReq = GetObjectPresignRequest.builder()
-                    .signatureDuration(ttl)
-                    .getObjectRequest(getReq)
-                    .build();
-
-            var presigned = s3Presigner.presignGetObject(presignReq);
-
-            items.add(new PresignDownloadRes.Item(
-                    att.getId(),
-                    presigned.url().toString(),
-                    expiresAtBase,          // ✅ LocalDateTime 유지
-                    att.getContentType()
-            ));
+        for (CourseAtt att : courseAtts) {
+            items.add(presignOne(att.getId(), att.getS3Key(), att.getContentType(), ttl, expiresAtBase));
+        }
+        for (ExpertAtt att : expertAtts) {
+            items.add(presignOne(att.getId(), att.getS3Key(), att.getContentType(), ttl, expiresAtBase));
         }
 
         return new PresignDownloadRes(items);
+    }
+
+    private PresignDownloadRes.Item presignOne(
+            Long id,
+            String key,
+            String contentType,
+            Duration ttl,
+            LocalDateTime expiresAtBase
+    ) {
+        if (key == null || key.isBlank()) {
+            throw new BusinessException(ErrorCode.CONFLICT, "s3Key is empty: attId=" + id);
+        }
+
+        GetObjectRequest getReq = GetObjectRequest.builder()
+                .bucket(bucket)
+                .key(key)
+                .build();
+
+        GetObjectPresignRequest presignReq = GetObjectPresignRequest.builder()
+                .signatureDuration(ttl)
+                .getObjectRequest(getReq)
+                .build();
+
+        var presigned = s3Presigner.presignGetObject(presignReq);
+
+        return new PresignDownloadRes.Item(
+                id,
+                presigned.url().toString(),
+                expiresAtBase,
+                contentType
+        );
     }
 }

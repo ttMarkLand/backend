@@ -19,6 +19,10 @@ public class ExpertApplicationController {
 
     private final ExpertApplicationService expertApplicationService;
 
+    /**
+     * 전문가 신청
+     * - 권한은 SecurityConfig에서 ROLE_USER로 제어
+     */
     @PostMapping("/application")
     public ResponseEntity<ExpertApplicationRes> apply(
             @Valid @RequestBody ExpertApplyReq req,
@@ -28,9 +32,7 @@ public class ExpertApplicationController {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
         }
 
-        // user.getId() 사용
         Long userId = user.getId();
-
         ExpertApplicationRes response = expertApplicationService.apply(userId, req);
         return ResponseEntity.status(201).body(response);
     }

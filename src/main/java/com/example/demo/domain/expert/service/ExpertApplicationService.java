@@ -38,6 +38,7 @@ public class ExpertApplicationService {
     private final ExpertApplicationMapper applicationMapper;
     private final ExpertApplicationDetailMapper detailMapper;
 
+    private final ExpertApplicationTeachingMappingService teachingMappingService;
     private final AttService attService;
 
     @Transactional
@@ -141,6 +142,7 @@ public class ExpertApplicationService {
                     .checksum(checksum)
                     .build();
 
+
             attEntities.add(att);
         }
 
@@ -150,6 +152,12 @@ public class ExpertApplicationService {
         // staging row 정리(삭제)
         // - 제출 성공 시점에 staging row를 DB에서 정리
         uploadStagingFileRepository.deleteAll(rows);
+
+        teachingMappingService.insertMappings(
+                savedApp.getId(),          // 실제 변수명에 맞춰 바꿔
+                req.teachingLanguages(),      // 실제 DTO 메서드명에 맞춰 바꿔
+                req.teachingAreas()
+        );
 
         // 6) 응답 (마스킹 포함)
         return applicationMapper.toResponse(savedApp, savedDetail);
