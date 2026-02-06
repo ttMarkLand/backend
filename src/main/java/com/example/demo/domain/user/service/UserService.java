@@ -37,14 +37,14 @@ public class UserService {
         }
 
 
-        User user = UserInsertReq.fromUser(
-                req.email(),
-                req.address(),
-                req.addressDetail(),
-                req.nickname(),
-                req.password(),
-                req.birth()
-        );
+        User user = User.builder()
+                .nickname(req.nickname())
+                .birth(req.birth())
+                .address(req.address())
+                .addressDetail(req.addressDetail())
+                .email(req.email())
+                .password(passwordEncoder.encode(req.password()))
+                .build();
 
         userRepository.save(user);
 

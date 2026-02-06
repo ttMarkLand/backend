@@ -59,6 +59,18 @@ public class AuthSession extends BasePkEntity {
     )
     private User user;
 
+    @Builder
+    public AuthSession(Long userId, String refreshHash, LocalDateTime expiresAt, LocalDateTime revokedAt, String replacedByHash, LocalDateTime createdAt, LocalDateTime lastUsedAt, User user) {
+        this.userId = userId;
+        this.refreshHash = refreshHash;
+        this.expiresAt = expiresAt;
+        this.revokedAt = revokedAt;
+        this.replacedByHash = replacedByHash;
+        this.createdAt = createdAt;
+        this.lastUsedAt = lastUsedAt;
+        this.user = user;
+    }
+
     @PrePersist
     void prePersist() {
         if (createdAt == null) createdAt = LocalDateTime.now();

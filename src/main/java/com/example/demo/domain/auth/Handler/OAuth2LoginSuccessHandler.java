@@ -42,14 +42,14 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         OAuthProvider provider = OAuthProvider.fromRegistrationId(registrationId);
 
         OAuth2User principal = auth.getPrincipal();
-        Map<String,Object> attributes = principal.getAttributes();
+        Map<String, Object> attributes = principal.getAttributes();
 
         Map<String, Object> idTokenClaims = null;
         if (principal instanceof OidcUser oidcUser) {
             idTokenClaims = oidcUser.getIdToken().getClaims();
         }
 
-        Oauth2UserInfoReq info = oAuth2UserInfoMapperRegistry.get(provider.name()).map(attributes, idTokenClaims);
+        Oauth2UserInfoReq info = oAuth2UserInfoMapperRegistry.get(provider).map(attributes, idTokenClaims);
 
         String rawToken = pendingSocialAuthService.createPending(info);
 
