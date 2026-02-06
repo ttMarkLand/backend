@@ -196,7 +196,7 @@ public class AuthService {
         //유저 정보
         User user = UserInsertReq.
                 fromUser(req.email(), req.address(), req.addressDetail(), req.nickname(), passwordEncoder.encode(req.password()), req.birth());
-
+        user.setStatus("ACTIVE");
         User savedUser = userRepository.save(user);
 
 
