@@ -6,7 +6,7 @@ import com.example.demo.domain.user.utils.Attrs;
 
 import java.util.Map;
 
-public class LineUserInfoMapper implements OAuth2UserInfoMapper{
+public class LineUserInfoMapper implements OAuth2UserInfoMapper {
 
     @Override
     public OAuthProvider provider() {
@@ -28,6 +28,6 @@ public class LineUserInfoMapper implements OAuth2UserInfoMapper{
 
         String name = Attrs.asString(src.get("name"));
 
-        return new Oauth2UserInfoReq("line", sub, email, false, name);
+        return new Oauth2UserInfoReq(OAuthProvider.LINE, sub, email, false, name);
     }
 }

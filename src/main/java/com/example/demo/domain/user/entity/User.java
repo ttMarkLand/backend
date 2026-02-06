@@ -112,6 +112,12 @@ public class User extends BaseTimeEntity {
         }
     }
 
+    public void updateSocialInfo(OAuthProvider provider, String providerUserId) {
+        this.provider = provider;
+        this.providerUserId = providerUserId;
+        linkedAt = LocalDateTime.now();
+    }
+
 /*  [comments]
 1. 소셜로그인으로 회원가입 시 기본정보만 이곳에 저장되고 소셜로그인 관련 정보는 user_oauth_accounts 테이블에 저장됨.
 2. 로컬로그인(ID, PW)과 소셜로그인(API) 둘다 사용가능하려면 password는 null 허용이어야 함. ← 소셜로그인은 PW 안쓰기 때문.

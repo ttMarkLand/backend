@@ -18,12 +18,10 @@ import java.util.Base64;
 @Service
 @RequiredArgsConstructor
 public class PendingSocialAuthService {
+    private static final SecureRandom RNG = new SecureRandom();
     private final PendingSocialAuthRepository socialAuthRepository;
-
     @Value("${app.social.pending-ttl-seconds:600}")
     private long ttlSeconds;
-
-    private static final SecureRandom RNG = new SecureRandom();
 
     @Transactional
     public String createPending(Oauth2UserInfoReq info) {
@@ -32,7 +30,7 @@ public class PendingSocialAuthService {
 
         PendingSocialAuth p = new PendingSocialAuth();
         p.setTokenHash(hash);
-        p.setProvider(OAuthProvider.valueOf(info.provider()));                 // enum 쓰는 버전 기준
+        p.setProvider(info.provider());
         p.setProviderUserId(info.providerUserId());
         p.setProviderEmail(info.email());               // null 가능
         p.setName(info.name());
