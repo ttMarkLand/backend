@@ -2,7 +2,7 @@ package com.example.demo.domain.auth.Handler;
 
 import com.example.demo.base.enums.OAuthProvider;
 import com.example.demo.domain.auth.service.PendingSocialAuthService;
-import com.example.demo.domain.user.DTO.Oauth2UserInfoReq;
+import com.example.demo.domain.user.dto.Oauth2UserInfoReq;
 import com.example.demo.domain.user.repository.OAuth2UserInfoMapperRegistry;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

@@ -1,7 +1,6 @@
-package com.example.demo.domain.user.DTO;
+package com.example.demo.domain.user.dto;
 
 import com.example.demo.base.enums.ROLE;
-import com.example.demo.domain.auth.entity.UserRoles;
 import com.example.demo.domain.user.entity.User;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

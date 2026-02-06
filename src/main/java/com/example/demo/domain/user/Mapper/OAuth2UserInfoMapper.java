@@ -1,7 +1,7 @@
 package com.example.demo.domain.user.Mapper;
 
 import com.example.demo.base.enums.OAuthProvider;
-import com.example.demo.domain.user.DTO.Oauth2UserInfoReq;
+import com.example.demo.domain.user.dto.Oauth2UserInfoReq;
 
 import java.util.Map;
 

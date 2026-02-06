@@ -1,4 +1,4 @@
-package com.example.demo.domain.user.DTO;
+package com.example.demo.domain.user.dto;
 
 public record Oauth2UserInfoReq(
         String provider,
