@@ -1,19 +1,19 @@
 package com.example.demo.domain.course.service;
 
-
 import com.example.demo.base.attachment.service.AttachmentDownloadService;
 import com.example.demo.base.enums.AttPurpose;
 import com.example.demo.domain.course.dto.*;
 import com.example.demo.domain.course.entity.*;
 import com.example.demo.domain.course.repository.*;
+import com.example.demo.domain.course.spec.CourseListSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
-
 
 @Service
 @RequiredArgsConstructor
@@ -26,20 +26,48 @@ public class CourseListService {
     private final CoursesCurriculumRepository coursesCurriculumRepository;
     private final LearningSkillRepository learningSkillRepository;
 
-    // 방금 만든 다운로드 presign 서비스
     private final AttachmentDownloadService attachmentDownloadService;
 
-    public CourseApprovalListRes list() {
 
-        // 1) 코스 + 작성자(가능하면 fetch join)
+    public CourseListRes list() {
         List<Course> courses = courseRepository.findAllWithUserOrderByCreatedAtDesc();
         if (courses.isEmpty()) {
-            return new CourseApprovalListRes(List.of());
+            return new CourseListRes(List.of());
         }
+        List<CourseListDto> items = assembleDtos(courses);
+        return new CourseListRes(items);
+    }
+
+    /* 서버 페이징 */
+    public CourseListPageRes pageList(CourseListPageReq req) {
+        Sort sort = Sort.by(
+                Sort.Order.desc("createdAt"),
+                Sort.Order.desc("id")
+        );
+        Pageable pageable = PageRequest.of(req.pageNumber(), req.pageSize(), sort);
+
+        Specification<Course> spec = CourseListSpecification.build(req);
+
+        Page<Course> coursePage = courseRepository.findAll(spec, pageable);
+        List<Course> courses = coursePage.getContent();
+
+        if (courses.isEmpty()) {
+            return new CourseListPageRes(List.of(), PageMeta.from(coursePage));
+        }
+
+        List<CourseListDto> items = assembleDtos(courses);
+
+        return new CourseListPageRes(items, PageMeta.from(coursePage));
+    }
+
+    /** =========================
+     *  DTO 조립(공통)
+     *  ========================= */
+    private List<CourseListDto> assembleDtos(List<Course> courses) {
 
         List<Long> courseIds = courses.stream().map(Course::getId).toList();
 
-        // 2) 섹션(챕터)
+        // 2) 섹션
         List<CourseSections> sections = courseSectionRepository.findByCourseIdInOrderBySortOrderAsc(courseIds);
         Map<Long, List<CourseSections>> sectionsByCourseId = sections.stream()
                 .collect(Collectors.groupingBy(
@@ -50,7 +78,7 @@ public class CourseListService {
 
         List<Long> sectionIds = sections.stream().map(CourseSections::getId).toList();
 
-        // 3) 회차(커리큘럼)
+        // 3) 회차
         List<CoursesCurriculum> curriculums = sectionIds.isEmpty()
                 ? List.of()
                 : coursesCurriculumRepository.findByCourseSectionIdInOrderBySortOrderAsc(sectionIds);
@@ -62,7 +90,7 @@ public class CourseListService {
                         Collectors.toList()
                 ));
 
-        // 4) 첨부(코스 레벨 + 회차 레벨 전부)
+        // 4) 첨부
         List<CourseAtt> atts = courseAttRepository.findByCourseIdIn(courseIds);
 
         Map<Long, List<CourseAtt>> attsByCourseId = atts.stream()
@@ -72,7 +100,7 @@ public class CourseListService {
                 .filter(a -> a.getCoursesCurriculumId() != null)
                 .collect(Collectors.groupingBy(CourseAtt::getCoursesCurriculumId));
 
-        // 5) 스킬 태그
+        // 5) 스킬
         List<LearningSkill> skills = learningSkillRepository.findByCourseIdIn(courseIds);
         Map<Long, List<String>> skillsByCourseId = skills.stream()
                 .collect(Collectors.groupingBy(
@@ -80,8 +108,7 @@ public class CourseListService {
                         Collectors.mapping(LearningSkill::getSkill, Collectors.toList())
                 ));
 
-        // ✅ 6) 썸네일 presign을 "배치로 1번" 호출해서 attId -> presign 결과 Map 만들기
-        // 코스 레벨 + 목적이 COURSE_THUMBNAIL 인 것만 뽑기
+        // 6) 썸네일 presign 배치
         List<Long> thumbnailAttIds = atts.stream()
                 .filter(a -> a.getCoursesCurriculumId() == null)
                 .filter(a -> a.getAttPurpose() == AttPurpose.COURSE_THUMBNAIL)
@@ -94,21 +121,19 @@ public class CourseListService {
             PresignDownloadRes presignRes =
                     attachmentDownloadService.presignDownload(new PresignDownloadReq(thumbnailAttIds));
 
-            // PresignDownloadRes / Item 이 record 라는 전제 (items(), attId())
             for (PresignDownloadRes.Item item : presignRes.items()) {
                 presignedThumbByAttId.put(item.attId(), item);
             }
         }
 
-        // 7) DTO 조립
-        List<CourseApprovalItemDto> items = new ArrayList<>(courses.size());
-        Duration ttl = Duration.ofMinutes(10); // 참고용 (실제 만료는 presignRes.expiresAt 사용)
+        // 7) 최종 DTO
+        List<CourseListDto> items = new ArrayList<>(courses.size());
 
         for (Course c : courses) {
             Long courseId = c.getId();
             List<CourseAtt> courseAtts = attsByCourseId.getOrDefault(courseId, List.of());
 
-            // 7-1) 썸네일(코스 레벨, 즉시 표시) => presign URL 포함
+            // 7-1) 썸네일(코스 레벨) presign URL 포함
             CourseAtt thumbAtt = firstCourseLevelByPurpose(courseAtts, AttPurpose.COURSE_THUMBNAIL);
             PresignedAttachmentDto thumbnail = null;
             if (thumbAtt != null) {
@@ -117,14 +142,13 @@ public class CourseListService {
                     thumbnail = new PresignedAttachmentDto(
                             thumbAtt.getId(),
                             p.url(),
-                            p.expiresAt(),      // ✅ LocalDateTime
+                            p.expiresAt(),
                             thumbAtt.getContentType()
                     );
                 }
             }
 
-            // 7-2) 대표영상(코스 레벨, 클릭 시 presign) => 메타만
-            // AttService 기준 목적명이 COURSE_INTRO_VIDEO 였으니 그걸로 맞춤
+            // 7-2) 대표영상(코스 레벨) 메타만
             CourseAtt introAtt = firstCourseLevelByPurpose(courseAtts, AttPurpose.COURSE_INTRO_VIDEO);
             AttachmentMetaDto introVideo = (introAtt == null) ? null : toMeta(introAtt);
 
@@ -157,21 +181,20 @@ public class CourseListService {
                 ));
             }
 
-            // 7-4) creatorName (너 User 엔티티 필드에 맞춰 교체)
             String creatorName = (c.getUser() != null)
-                    ? String.valueOf(c.getUser().getNickname()) //
+                    ? String.valueOf(c.getUser().getNickname())
                     : String.valueOf(c.getUserId());
 
             List<String> learningSkills = skillsByCourseId.getOrDefault(courseId, List.of());
 
-            items.add(new CourseApprovalItemDto(
+            items.add(new CourseListDto(
                     courseId,
                     c.getCourseName(),
                     c.getStatus(),
                     c.getPrice(),
                     c.getLanguageCode(),
                     c.getDescription(),
-                    c.getCreatedAt(),   // LocalDateTime
+                    c.getCreatedAt(),
                     c.getUserId(),
                     creatorName,
                     thumbnail,
@@ -181,13 +204,10 @@ public class CourseListService {
             ));
         }
 
-        return new CourseApprovalListRes(items);
+        return items;
     }
 
-    /**
-     * ✅ 코스 레벨 첨부만 대상으로 목적별 첫 번째 찾기
-     * (coursesCurriculumId != null 인 "회차 자료"가 섞이는 걸 방지)
-     */
+    /* 코스 레벨 첨부만 대상으로 목적별 첫 번째 */
     private CourseAtt firstCourseLevelByPurpose(List<CourseAtt> atts, AttPurpose purpose) {
         for (CourseAtt a : atts) {
             if (a.getCoursesCurriculumId() != null) continue;
@@ -199,7 +219,7 @@ public class CourseListService {
     private AttachmentMetaDto toMeta(CourseAtt a) {
         return new AttachmentMetaDto(
                 a.getId(),
-                a.getAttPurpose(),     //
+                a.getAttPurpose(),
                 a.getOriginalFileName(),
                 a.getContentType(),
                 a.getFileSizeBytes(),

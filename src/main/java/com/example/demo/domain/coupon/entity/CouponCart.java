@@ -1,6 +1,7 @@
 package com.example.demo.domain.coupon.entity;
 
 import com.example.demo.base.entity.BasePkEntity;
+import com.example.demo.base.enums.CouponStatus;
 import com.example.demo.domain.user.entity.User;
 import com.example.demo.base.enums.Status;
 import jakarta.persistence.*;
@@ -64,5 +65,12 @@ public class CouponCart extends BasePkEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private Status status = Status.UNUSED;
+    private CouponStatus status = CouponStatus.UNUSED;
+
+    @Column(name = "used_at", nullable = true)
+    private LocalDateTime usedAt;
+
+    @Column(name = "expired_at", nullable = true)
+    private LocalDateTime expiredAt;
+
 }

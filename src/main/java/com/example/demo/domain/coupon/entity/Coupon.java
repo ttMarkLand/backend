@@ -1,6 +1,7 @@
 package com.example.demo.domain.coupon.entity;
 
 import com.example.demo.base.entity.BaseTimeEntity;
+import com.example.demo.domain.course.entity.Course;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -34,6 +35,18 @@ public class Coupon extends BaseTimeEntity {
     @Column(name = "expiration_date", nullable = false)
     private LocalDateTime expirationDate;
 
+    @Column(name = "course_id", nullable = true)
+    private Long courseId;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(
+            name = "course_id",
+            nullable = true,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = "fk_coupons_course")
+    )
+    private Course course;
 
 
 }
