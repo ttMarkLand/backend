@@ -3,15 +3,13 @@ package com.example.demo.domain.course.entity;
 import com.example.demo.base.entity.BaseRequestTimeEntity;
 import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 
 @Getter
 @Setter
 @ToString(exclude="course")
 @Entity
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "course_requests")
 /* 강의 등록 신청내역 */
 public class CourseRequest extends BaseRequestTimeEntity {
