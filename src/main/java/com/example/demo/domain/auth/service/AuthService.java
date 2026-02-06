@@ -3,6 +3,7 @@ package com.example.demo.domain.auth.service;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.DTO.SignUpReq;
+import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 import com.example.demo.domain.auth.controller.AuthController;
 import com.example.demo.domain.auth.entity.AuthSession;
@@ -26,6 +27,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,31 +56,33 @@ public class AuthService {
     private final JavaMailSender mailSender;
     private final EmailVerificationRepository verificationRepository;
 
-    @Value("${jwt.secret}") // application.yml의 설정값
-    private String secret;
-    private SecretKey secretKey;
-
-    @PostConstruct
-    protected void init() {
-        // 비밀키를 HMAC SHA 알고리즘에 맞는 Key 객체로 변환
-        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-    }
 
     // 토큰 검증 & 토큰의 정보 가져오는 메소드
     public Claims parseAndValidateToken(String token) {
         try {
-            String cleanToken = token.startsWith("Bearer ") ? token.substring(7) : token;
-
-            return Jwts.parser()
-                    .verifyWith(secretKey)
-                    .build()
-                    .parseSignedClaims(cleanToken)
-                    .getPayload();
-        } catch (Exception e) {
-            // SignatureException, ExpiredJwtException 등 발생 시
-            throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
+            return jwtTokenProvider.parseAndValidate(token);
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            throw new IllegalArgumentException("토큰 만료");
+        } catch (io.jsonwebtoken.security.SignatureException e) {
+            throw new IllegalArgumentException("서명 불일치(secret mismatch)");
+        } catch (io.jsonwebtoken.JwtException e) {
+            throw new IllegalArgumentException("JWT 형식 오류");
         }
     }
+
+    // userId로 CustomUserDetails를 만드는 전용 메소드
+    public CustomUserDetails loadCustomUserDetails(Long userId, String role) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+        // 권한이 필요하면 여기서 부여 (최소 1개라도 넣는게 보통 좋음)
+        List<GrantedAuthority> authorities = List.of(
+                new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())
+        );
+
+        return new CustomUserDetails(user, authorities);
+    }
+
 
     @Transactional
     public AuthResult login(String email, String password) {

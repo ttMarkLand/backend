@@ -1,6 +1,6 @@
 package com.example.demo.domain.chat.controller;
 
-import com.example.demo.base.config.StompPrincipal;
+import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.chat.document.ChatMessage;
 import com.example.demo.domain.chat.dto.ChatFlowsResponseDto;
 import com.example.demo.domain.chat.dto.ChatMessageDto;
@@ -11,14 +11,17 @@ import com.example.demo.domain.counselor.service.CounselorAbsenceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.MessageDeliveryException;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Objects;
 
@@ -51,10 +54,9 @@ public class ChatController {
     /* ------------ 실시간 채팅 상담 ------------  */
     // 학생의 문의 처리(관리자 알림 포함)
     @MessageMapping("/inquiry/send")
-    public void sendInquiry(@Payload ChatMessageRequest request, StompHeaderAccessor accessor) {
-        StompPrincipal principal = (StompPrincipal) accessor.getUser();
-        Objects.requireNonNull(principal,"User must be authenticated");
-        Long senderId = Long.valueOf(principal.getName());
+    public void sendInquiry(@Payload ChatMessageRequest request, Principal principal) {
+        CustomUserDetails cud = requireCustomUserDetails(principal);
+        Long senderId = cud.getId();
 
         // 서비스 호출 (sessionId는 dto에서 가져옴)
         ChatMessage savedDoc = chatService.saveMessage(
@@ -80,10 +82,9 @@ public class ChatController {
     @MessageMapping("/inquiry/reply/{studentId}")
     public void replyInquiry(@DestinationVariable Long studentId,
                              @Payload ChatMessageRequest request,
-                             StompHeaderAccessor accessor){
-        StompPrincipal principal = (StompPrincipal) accessor.getUser();
-        Objects.requireNonNull(principal,"User must be authenticated");
-        Long counselorId = Long.valueOf(principal.getName());
+                             Principal principal){
+        CustomUserDetails cud = requireCustomUserDetails(principal);
+        Long counselorId = cud.getId();
 
         ChatMessage savedDoc = chatService.saveMessage(
                 request.getSessionId(), // DTO에서 가져온 세션 ID
@@ -98,6 +99,22 @@ public class ChatController {
 
         // 상담사 답변만의 특수 로직: 학생 방에만 뿌린다 (관리자 알림 X)
         messagingTemplate.convertAndSend("/topic/chat/" + studentId, response);
+    }
+
+    // ====== 공통 유틸 ======
+
+    private CustomUserDetails requireCustomUserDetails(Principal principal) {
+        if (principal == null) {
+            throw new MessageDeliveryException("User must be authenticated");
+        }
+        if (!(principal instanceof Authentication auth)) {
+            throw new MessageDeliveryException("Principal is not Authentication");
+        }
+        Object p = auth.getPrincipal();
+        if (!(p instanceof CustomUserDetails cud)) {
+            throw new MessageDeliveryException("Principal is not CustomUserDetails");
+        }
+        return cud;
     }
 
 }

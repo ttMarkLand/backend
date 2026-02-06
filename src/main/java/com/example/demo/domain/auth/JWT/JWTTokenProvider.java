@@ -36,13 +36,19 @@ public class JWTTokenProvider {
         Instant now = Instant.now();
         Instant exp = now.plusSeconds(props.getAccessTokenTtlSeconds());
 
+        List<String> safeRoles =
+                (roles == null || roles.isEmpty()) ? java.util.List.of("ROLE_STUDENT") : roles;
+
+        String primaryRole = safeRoles.get(0);
+
         return Jwts.builder()
                 .issuer(props.getIssuer())
                 .subject(String.valueOf(userId))
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(exp))
                 .claim("roles", roles)
-                .claim("nickname",nickname)
+                .claim("roles", safeRoles)   // 항상 존재
+                .claim("role", primaryRole)
                 .signWith(currentKey) // 발급은 current만 :contentReference[oaicite:0]{index=0}
                 .compact();
     }
@@ -75,5 +81,9 @@ public class JWTTokenProvider {
             if (previousKey == null) throw e;
             return Jwts.parser().verifyWith(previousKey).build().parseSignedClaims(token);
         }
+    }
+
+    public Claims parseAndValidate(String token) {
+        return parseWithAnyKey(token).getPayload();
     }
 }
