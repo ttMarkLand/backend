@@ -1,12 +1,12 @@
 package com.example.demo.domain.user.Mapper;
 
 import com.example.demo.base.enums.OAuthProvider;
-import com.example.demo.domain.user.DTO.Oauth2UserInfoReq;
+import com.example.demo.domain.user.dto.Oauth2UserInfoReq;
 import com.example.demo.domain.user.utils.Attrs;
 
 import java.util.Map;
 
-public class GoogleUserInfoMapper implements OAuth2UserInfoMapper{
+public class GoogleUserInfoMapper implements OAuth2UserInfoMapper {
     @Override
     public OAuthProvider provider() {
         return OAuthProvider.GOOGLE;
@@ -24,8 +24,9 @@ public class GoogleUserInfoMapper implements OAuth2UserInfoMapper{
 
         String name = Attrs.asString(src.get("name"));
 
-        return new Oauth2UserInfoReq("google", sub, email, verified, name);
+        return new Oauth2UserInfoReq(OAuthProvider.GOOGLE, sub, email, verified, name);
     }
+
     private Boolean bool(Object v) {
         if (v == null) return null;
         if (v instanceof Boolean b) return b;

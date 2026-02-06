@@ -33,15 +33,15 @@ public class UserSanctions extends BasePkEntity {
 
     // user_id BIGINT NOT NULL
     @Column(name = "user_id", nullable = false)
-    private Long user_id;
+    private Long userId;
 
     // admin_id BIGINT NOT NULL
     @Column(name = "admin_id", nullable = false)
-    private Long admin_id;
+    private Long adminId;
 
     // sanction_type VARCHAR(20) NOT NULL
     @Column(name = "sanction_type", nullable = false, length = 20)
-    private String sanction_type;
+    private String sanctionType;
 
     // reason TEXT NULL
     @Lob
@@ -50,15 +50,15 @@ public class UserSanctions extends BasePkEntity {
 
     // started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     @Column(name = "started_at", nullable = false)
-    private LocalDateTime started_at;
+    private LocalDateTime startedAt;
 
     // expired_at DATETIME NOT NULL
     @Column(name = "expired_at", nullable = false)
-    private LocalDateTime expired_at;
+    private LocalDateTime expiredAt;
 
     // released_at DATETIME NULL
     @Column(name = "released_at")
-    private LocalDateTime released_at;
+    private LocalDateTime releasedAt;
 
     // --- 연관관계(단방향, 읽기 전용) ---
 
@@ -85,8 +85,8 @@ public class UserSanctions extends BasePkEntity {
     @PrePersist
     void prePersist() {
         // ddl-auto=create에서 NULL로 들어가 NOT NULL 깨지는 케이스 방지
-        if (started_at == null) {
-            started_at = LocalDateTime.now();
+        if (startedAt == null) {
+            startedAt = LocalDateTime.now();
         }
     }
 

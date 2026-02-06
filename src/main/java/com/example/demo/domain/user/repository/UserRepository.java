@@ -1,5 +1,6 @@
 package com.example.demo.domain.user.repository;
 
+import com.example.demo.base.enums.OAuthProvider;
 import com.example.demo.domain.user.entity.User;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,5 +16,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(@NotBlank(message = "아이디는 필수입니다.") String email);
 
-    Optional<User> findByProviderAndProviderUserId(String s, String providerUserId);
+    Optional<User> findByProviderAndProviderUserId(OAuthProvider s, String providerUserId);
 }
