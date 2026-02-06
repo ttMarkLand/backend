@@ -14,6 +14,8 @@ public enum ErrorCode {
 
     // 404
     USER_NOT_FOUND(404, "사용자를 찾을 수 없습니다."),
+    COURSE_NOT_FOUND(404, "강의를 찾을 수 없습니다."),
+    COURSE_REQUEST_NOT_FOUND(404, "강의 신청을 찾을 수 없습니다."),
     RESOURCE_NOT_FOUND(404, "리소스를 찾을 수 없습니다."),
     FILE_NOT_FOUND(404, "파일을 찾을 수 없습니다."),
 

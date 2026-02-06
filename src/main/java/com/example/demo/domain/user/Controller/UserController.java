@@ -1,6 +1,6 @@
-package com.example.demo.domain.user.Controller;
+package com.example.demo.domain.user.controller;
 
-import com.example.demo.domain.user.DTO.UserInsertReq;
+import com.example.demo.domain.user.dto.UserInsertReq;
 import com.example.demo.domain.user.service.UserService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;

@@ -6,7 +6,7 @@ import com.example.demo.domain.auth.entity.Roles;
 import com.example.demo.domain.auth.entity.UserRoles;
 import com.example.demo.domain.auth.repository.RolesRepository;
 import com.example.demo.domain.auth.repository.UserRolesRepository;
-import com.example.demo.domain.user.DTO.UserInsertReq;
+import com.example.demo.domain.user.dto.UserInsertReq;
 import com.example.demo.domain.user.entity.User;
 import com.example.demo.domain.user.repository.UserRepository;
 import lombok.AllArgsConstructor;
