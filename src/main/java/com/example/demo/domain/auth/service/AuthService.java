@@ -15,7 +15,7 @@ import com.example.demo.domain.auth.repository.RolesRepository;
 import com.example.demo.domain.auth.repository.UserRolesRepository;
 import com.example.demo.domain.policy.entity.Policy;
 import com.example.demo.domain.policy.repository.PolicyRepository;
-import com.example.demo.domain.user.DTO.UserInsertReq;
+import com.example.demo.domain.user.dto.UserInsertReq;
 import com.example.demo.domain.user.entity.UserConsent;
 import com.example.demo.domain.user.repository.UserConsentRepository;
 import com.example.demo.domain.user.repository.UserRepository;
@@ -202,7 +202,7 @@ public class AuthService {
         //유저 정보
         User user = UserInsertReq.
                 fromUser(req.email(), req.address(), req.addressDetail(), req.nickname(), passwordEncoder.encode(req.password()), req.birth());
-
+        user.setStatus("ACTIVE");
         User savedUser = userRepository.save(user);
 
 

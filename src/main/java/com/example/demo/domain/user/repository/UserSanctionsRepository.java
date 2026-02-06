@@ -16,7 +16,7 @@ public interface UserSanctionsRepository extends JpaRepository<UserSanctions, Lo
     @Query("""
                 select
                     u.id as userId,
-                    u.nickname as nickname,
+                    u.nickname as nickName,
                     s.sanctionType as sanctionType,
                     s.expiredAt as expiredAt,
                     s.releasedAt as releasedAt,

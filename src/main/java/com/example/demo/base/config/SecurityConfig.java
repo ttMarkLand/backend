@@ -57,7 +57,10 @@ public class SecurityConfig {
 
                         // ✅ 관리자(심사): ROLE_ADMIN_HR 또는 ROLE_MASTER_ADMIN
                         .requestMatchers("/api/admin/expert/apps/**")
-                        .hasAnyAuthority("ROLE_ADMIN_HR", "ROLE_MASTER_ADMIN")
+                        .hasAnyAuthority("ROLE_ADMIN_HR", "ROLE_ADMIN_MASTER")
+
+                        .requestMatchers("/api/admin/users/**")
+                        .hasAnyAuthority("ROLE_ADMIN_HR", "ROLE_ADMIN_MASTER")
 
                         // ✅ 그 외는 로그인 필요
                         .anyRequest().authenticated()
