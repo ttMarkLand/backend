@@ -1,6 +1,5 @@
-package com.example.demo.domain.auth.DTO;
+package com.example.demo.domain.auth.dto;
 
-import java.time.LocalDate;
 import java.util.List;
 
 public record SocialCompleteReq(

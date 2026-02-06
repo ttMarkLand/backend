@@ -1,4 +1,4 @@
-package com.example.demo.domain.auth.DTO;
+package com.example.demo.domain.auth.dto;
 
 import jakarta.validation.constraints.*;
 
@@ -6,4 +6,5 @@ import jakarta.validation.constraints.*;
 public record VerifyAndResetReq(
         @NotBlank @Email String email,
         @NotBlank String code
-) { }
+) {
+}

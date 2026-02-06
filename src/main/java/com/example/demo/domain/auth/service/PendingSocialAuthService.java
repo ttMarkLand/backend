@@ -1,9 +1,8 @@
 package com.example.demo.domain.auth.service;
 
-import com.example.demo.base.enums.OAuthProvider;
 import com.example.demo.domain.auth.entity.PendingSocialAuth;
 import com.example.demo.domain.auth.repository.PendingSocialAuthRepository;
-import com.example.demo.domain.user.DTO.Oauth2UserInfoReq;
+import com.example.demo.domain.user.dto.Oauth2UserInfoReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;

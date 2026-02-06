@@ -1,14 +1,19 @@
 package com.example.demo.domain.auth.Handler;
 
 import com.example.demo.base.enums.OAuthProvider;
+import com.example.demo.domain.auth.service.AuthService;
 import com.example.demo.domain.auth.service.PendingSocialAuthService;
-import com.example.demo.domain.user.DTO.Oauth2UserInfoReq;
+import com.example.demo.domain.user.dto.Oauth2UserInfoReq;
+import com.example.demo.domain.user.entity.User;
 import com.example.demo.domain.user.repository.OAuth2UserInfoMapperRegistry;
+import com.example.demo.domain.user.repository.UserRepository;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -19,16 +24,22 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Optional;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
 
     private final OAuth2UserInfoMapperRegistry oAuth2UserInfoMapperRegistry;
     private final PendingSocialAuthService pendingSocialAuthService;
-
+    private final UserRepository userRepository;
+    private final AuthService authService;
     @Value("${app.front.social-complete-url}")
     private String frontCompleteUrl;
+
+    @Value("${app.front.social-login-url}")
+    private String frontUrl;
 
     @Override
     public void onAuthenticationSuccess(
@@ -50,17 +61,42 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         }
 
         Oauth2UserInfoReq info = oAuth2UserInfoMapperRegistry.get(provider).map(attributes, idTokenClaims);
+        Optional<User> existingUser = userRepository.findByProviderAndProviderUserId(provider, info.providerUserId());
+        if (existingUser.isPresent()) {
+            // ==========================================
+            // 🚪 CASE 1: 이미 가입된 유저 -> 로그인 처리
+            // ==========================================
+            User user = existingUser.get();
 
-        String rawToken = pendingSocialAuthService.createPending(info);
+            // A. 액세스/리프레시 토큰 발급
+            AuthService.IssueResult tokens = authService.issueToken(user.getId());
 
-        String redirect = UriComponentsBuilder
-                .fromHttpUrl(frontCompleteUrl)
-                .queryParam("token", rawToken)
-                .build()
-                .toUriString();
+            // B. 리프레시 토큰은 HttpOnly 쿠키로 설정 (보안)
+            response.addHeader(HttpHeaders.SET_COOKIE, tokens.refreshCookie().toString());
 
-        response.sendRedirect(redirect);
+            // C. 메인 페이지로 리다이렉트 (액세스 토큰 전달)
+            String redirectUrl = UriComponentsBuilder.fromUriString(frontUrl) // 메인 홈으로
+                    .queryParam("accessToken", tokens.accessToken())
+                    .build()
+                    .toUriString();
 
+            response.sendRedirect(redirectUrl);
+        } else {
+            // ==========================================
+            // 📝 CASE 2: 신규 유저 -> 회원가입(추가정보) 페이지로 이동
+            // ==========================================
+
+            // 기존 로직 유지
+            String rawToken = pendingSocialAuthService.createPending(info);
+
+            String redirectUrl = UriComponentsBuilder
+                    .fromHttpUrl(frontCompleteUrl)
+                    .queryParam("token", rawToken)
+                    .build()
+                    .toUriString();
+
+            response.sendRedirect(redirectUrl);
+        }
 
     }
 

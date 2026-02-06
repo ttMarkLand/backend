@@ -1,21 +1,18 @@
 package com.example.demo.domain.auth.service;
 
-import com.example.demo.base.enums.OAuthProvider;
-import com.example.demo.base.enums.ROLE;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
-import com.example.demo.domain.auth.DTO.SignUpReq;
-import com.example.demo.domain.auth.DTO.SocialCompleteReq;
+import com.example.demo.domain.auth.dto.SignUpReq;
+import com.example.demo.domain.auth.dto.SocialCompleteReq;
 import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 import com.example.demo.domain.auth.controller.AuthController;
 import com.example.demo.domain.auth.entity.*;
 import com.example.demo.domain.auth.repository.AuthSessionRepository;
-import com.example.demo.domain.auth.repository.EmailVerificationRepository;
 import com.example.demo.domain.auth.repository.RolesRepository;
 import com.example.demo.domain.auth.repository.UserRolesRepository;
 import com.example.demo.domain.policy.entity.Policy;
 import com.example.demo.domain.policy.repository.PolicyRepository;
-import com.example.demo.domain.user.DTO.UserInsertReq;
+import com.example.demo.domain.user.dto.UserInsertReq;
 import com.example.demo.domain.user.entity.UserConsent;
 import com.example.demo.domain.user.repository.UserConsentRepository;
 import com.example.demo.domain.user.repository.UserRepository;
@@ -24,12 +21,9 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -215,7 +209,7 @@ public class AuthService {
             PendingSocialAuth pending,
             SocialCompleteReq req
     ) {
-        User user = userRepository.findByProviderAndProviderUserId(String.valueOf(pending.getProvider()), pending.getProviderUserId())
+        User user = userRepository.findByProviderAndProviderUserId(pending.getProvider(), pending.getProviderUserId())
                 .orElseGet(() -> {
                     // 2. 연동된 계정이 없다면 -> 이메일로 기존 가입자 찾기 (계정 통합)
                     return userRepository.findByEmail(pending.getProviderEmail())
@@ -235,6 +229,7 @@ public class AuthService {
                                         .addressDetail(req.additionalInfo().addressDetail())
                                         .provider(pending.getProvider())
                                         .providerUserId(pending.getProviderUserId())
+                                        .status("ACTIVE")
                                         .build();
 
                                 User savedUser = userRepository.save(newUser);

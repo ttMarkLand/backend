@@ -1,6 +1,5 @@
-package com.example.demo.domain.auth.DTO;
+package com.example.demo.domain.auth.dto;
 
-import com.example.demo.base.enums.OAuthProvider;
 import com.example.demo.base.enums.ROLE;
 
 import java.time.LocalDate;

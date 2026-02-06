@@ -1,24 +1,17 @@
 package com.example.demo.domain.auth.controller;
 
 import com.example.demo.base.config.CookieProperties;
-import com.example.demo.base.exception.BusinessException;
-import com.example.demo.domain.auth.DTO.LoginRequest;
-import com.example.demo.domain.auth.DTO.LoginResponse;
-import com.example.demo.domain.auth.DTO.SignUpReq;
-import com.example.demo.domain.auth.DTO.*;
+import com.example.demo.domain.auth.dto.LoginRequest;
+import com.example.demo.domain.auth.dto.LoginResponse;
+import com.example.demo.domain.auth.dto.SignUpReq;
 import com.example.demo.domain.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.Duration;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")

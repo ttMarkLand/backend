@@ -1,4 +1,4 @@
-package com.example.demo.domain.user.DTO;
+package com.example.demo.domain.user.dto;
 
 import com.example.demo.base.enums.ROLE;
 import com.example.demo.domain.user.entity.User;

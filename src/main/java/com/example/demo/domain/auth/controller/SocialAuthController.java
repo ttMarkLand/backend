@@ -1,18 +1,15 @@
 package com.example.demo.domain.auth.controller;
 
 
-import com.example.demo.domain.auth.DTO.SocialCompleteReq;
-import com.example.demo.domain.auth.DTO.SocialLoginResponse;
-import com.example.demo.domain.auth.DTO.SocialPendingRes;
+import com.example.demo.domain.auth.dto.SocialCompleteReq;
+import com.example.demo.domain.auth.dto.SocialLoginResponse;
+import com.example.demo.domain.auth.dto.SocialPendingRes;
 import com.example.demo.domain.auth.entity.PendingSocialAuth;
 import com.example.demo.domain.auth.service.AuthService;
 import com.example.demo.domain.auth.service.PendingSocialAuthService;
-import com.example.demo.domain.user.entity.User;
 import com.example.demo.domain.user.repository.UserRepository;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

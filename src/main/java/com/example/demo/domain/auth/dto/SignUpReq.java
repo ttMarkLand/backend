@@ -1,4 +1,4 @@
-package com.example.demo.domain.auth.DTO;
+package com.example.demo.domain.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
