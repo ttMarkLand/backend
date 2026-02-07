@@ -4,7 +4,7 @@ import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.coupon.dto.CouponListRes;
 import com.example.demo.domain.coupon.dto.UserIdCourseIdDto;
-import com.example.demo.domain.coupon.queryDSL.CouponCartQueryRepository;
+import com.example.demo.domain.coupon.repository.CouponCartQueryRepository;
 import com.example.demo.domain.coupon.repository.CouponRepository;
 import com.example.demo.domain.course.entity.Course;
 import com.example.demo.domain.course.repository.CourseRepository;
@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
