@@ -34,7 +34,7 @@ public class Order extends BasePkEntity {
     // paid_amount      결제 성공 금액   BIGINT
     // refunded_amount  환불 금액        BIGINT
 
-    @Column(name = "order_code", nullable = false, unique = true, length = 50)
+    @Column(name = "order_code", nullable = false, unique = true, length = 64)
     private String orderCode;
 
     // FK 컬럼(쓰기용)
