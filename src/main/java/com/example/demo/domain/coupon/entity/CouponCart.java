@@ -73,4 +73,10 @@ public class CouponCart extends BasePkEntity {
     @Column(name = "expired_at", nullable = true)
     private LocalDateTime expiredAt;
 
+    @Builder
+    public CouponCart(Long userId, Long couponId, LocalDateTime expiredAt) {
+        this.userId = userId;
+        this.couponId = couponId;
+        this.expiredAt = expiredAt;
+    }
 }
