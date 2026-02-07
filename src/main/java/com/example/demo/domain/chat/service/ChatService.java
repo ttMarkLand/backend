@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -28,7 +29,7 @@ public class ChatService {
                 .content(content)
                 .messageType(messageType) // TEXT, IMAGE 등
                 .openKey(openKey)
-                .createdAt(LocalDateTime.now())
+                .createdAt(Instant.now())
                 .readUserIds(List.of(senderId)) // 발송 시점에 보낸 사람만 읽음 처리
                 .build();
 
