@@ -2,17 +2,20 @@ package com.example.demo.domain.auth.service;
 
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
-import com.example.demo.domain.auth.DTO.SignUpReq;
+import com.example.demo.domain.auth.dto.SignUpReq;
+import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 import com.example.demo.domain.auth.controller.AuthController;
-import com.example.demo.domain.auth.entity.AuthSession;
-import com.example.demo.domain.auth.entity.EmailVerification;
+import com.example.demo.domain.auth.dto.SignUpReq;
+import com.example.demo.domain.auth.dto.SocialCompleteReq;
+import com.example.demo.domain.auth.entity.*;
 import com.example.demo.domain.auth.repository.AuthSessionRepository;
 import com.example.demo.domain.auth.repository.EmailVerificationRepository;
+import com.example.demo.domain.auth.repository.RolesRepository;
 import com.example.demo.domain.auth.repository.UserRolesRepository;
 import com.example.demo.domain.policy.entity.Policy;
 import com.example.demo.domain.policy.repository.PolicyRepository;
-import com.example.demo.domain.user.DTO.UserInsertReq;
+import com.example.demo.domain.user.dto.UserInsertReq;
 import com.example.demo.domain.user.entity.UserConsent;
 import com.example.demo.domain.user.repository.UserConsentRepository;
 import com.example.demo.domain.user.repository.UserRepository;
@@ -26,6 +29,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +54,7 @@ public class AuthService {
     private final UserRolesRepository userRolesRepository;
     private final UserRepository userRepository;
     private final UserConsentRepository userconsentRepository;
+    private final RolesRepository rolesRepository;
     private final PolicyRepository policyRepository;
     private final JavaMailSender mailSender;
     private final EmailVerificationRepository verificationRepository;
@@ -238,7 +244,7 @@ public class AuthService {
                                         .build();
 
                                 User savedUser = userRepository.save(newUser);
-                                Roles role = roleRepository.findByCode(req.additionalInfo().role())
+                                Roles role = rolesRepository.findByCode(req.additionalInfo().role())
                                         .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR));
                                 userRolesRepository.save(UserRoles.builder().user(savedUser).role(role).build());
                                 // 신규 가입 시 약관 동의 저장 (별도 메서드로 분리 추천)

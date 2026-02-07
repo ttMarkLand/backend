@@ -1,8 +1,7 @@
 package com.example.demo.domain.chat.service;
 
 import com.example.demo.domain.chat.document.ChatMessage;
-import com.example.demo.domain.chat.dto.ChatMessageDto;
-import com.example.demo.domain.chat.repository.ChatMessageRepository;
+import com.example.demo.domain.chat.repository.mongo.ChatMessageMongoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -17,7 +16,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ChatService {
 
-    private final ChatMessageRepository chatMessageRepository;
+    private final ChatMessageMongoRepository chatMessageMongoRepository;
     private final MongoTemplate mongoTemplate;
 
     // 이 메서드 하나로 모든 메시지 저장 로직 커버 가능(재사용성 증가)
@@ -33,7 +32,7 @@ public class ChatService {
                 .readUserIds(List.of(senderId)) // 발송 시점에 보낸 사람만 읽음 처리
                 .build();
 
-        return chatMessageRepository.save(message);
+        return chatMessageMongoRepository.save(message);
     }
 
     // 메시지 읽음 처리(여러개 쌓여있으면 일괄 업데이트)
