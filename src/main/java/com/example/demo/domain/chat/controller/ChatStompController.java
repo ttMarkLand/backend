@@ -3,7 +3,7 @@ package com.example.demo.domain.chat.controller;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.chat.document.ChatMessage;
 import com.example.demo.domain.chat.dto.ChatMessagePayload;
-import com.example.demo.domain.chat.repository.ChatSessionAccessView;
+import com.example.demo.domain.chat.dto.ChatSessionAccessView;
 import com.example.demo.domain.chat.service.ChatReadStateService;
 import com.example.demo.domain.chat.service.ChatSessionAccessService;
 import com.example.demo.domain.chat.repository.mongo.ChatMessageMongoRepository;
@@ -15,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 import java.time.Instant;
+import java.util.List;
 
 @Controller
 @RequiredArgsConstructor
@@ -81,18 +82,24 @@ public class ChatStompController {
         Long senderUserId = myUserId;
         String senderType = isCounselor ? "COUNSELOR" : "USER";
 
-        // ✅ Mongo 저장 (roomId = MySQL chat_session.id)
+        String openKey = (payload.openKey() == null || payload.openKey().isBlank())
+                ? java.util.UUID.randomUUID().toString()
+                : payload.openKey();
+
+        List<ChatMessage.AttachmentInfo> atts =
+                (payload.attachments() == null) ? List.of() : payload.attachments();
+
         ChatMessage saved = chatMessageMongoRepository.save(
                 ChatMessage.builder()
-                        .id(roomId)                // ✅ 핵심: roomId
-                        .sessionId(roomId)             // 호환: 필요없으면 제거 가능
-                        .openKey(payload.openKey())
+                        .roomId(roomId)
+                        .sessionId(roomId) // 호환용. 필요 없으면 제거 가능
+                        .openKey(openKey)
                         .senderType(senderType)
                         .senderUserId(senderUserId)
                         .messageType(payload.messageType())
                         .content(payload.content())
                         .createdAt(createdAt)
-                        .attachments(payload.attachments())
+                        .attachments(atts)
                         .build()
         );
 

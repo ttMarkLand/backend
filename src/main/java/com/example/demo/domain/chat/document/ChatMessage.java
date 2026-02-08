@@ -17,8 +17,10 @@ import java.util.List;
 public class ChatMessage {
 
     @Id
-    private Long id;
+    private String id;
 
+    @Indexed
+    private Long roomId;
     // sessionId = MySQL chat_session.id = roomId 로 사용
     @Indexed
     private Long sessionId;
@@ -56,7 +58,7 @@ public class ChatMessage {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class AttachmentInfo {
-        private String s3Url;        // S3 경로 (프론트는 이걸로 img/a 렌더링)
+        private String s3Key;
         private String fileName;     // 파일 이름
         private Long fileSize;       // 파일 크기
 

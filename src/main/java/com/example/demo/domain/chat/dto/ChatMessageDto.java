@@ -5,6 +5,7 @@ import com.example.demo.domain.chat.Enum.SenderType;
 import com.example.demo.domain.chat.document.ChatMessage;
 import lombok.*;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -35,7 +36,7 @@ public class ChatMessageDto {
     private List<AttachmentDto> attachments;  // 첨부파일 목록 (이미지/파일 렌더링용)
 
     // 5. 시간 기록
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     /**
      * [내부 클래스] 첨부파일 DTO
@@ -46,13 +47,13 @@ public class ChatMessageDto {
     @AllArgsConstructor
     @NoArgsConstructor
     public static class AttachmentDto {
-        private String s3Url;
+        private String s3Key;
         private String fileName;
         private Long fileSize;
 
         public static AttachmentDto from(ChatMessage.AttachmentInfo info) {
             return AttachmentDto.builder()
-                    .s3Url(info.getS3Url())
+                    .s3Key(info.getS3Key())
                     .fileName(info.getFileName())
                     .fileSize(info.getFileSize())
                     .build();

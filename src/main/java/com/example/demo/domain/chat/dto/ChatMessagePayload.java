@@ -1,7 +1,6 @@
 package com.example.demo.domain.chat.dto;
 
 import com.example.demo.domain.chat.document.ChatMessage;
-import com.example.demo.domain.chat.document.ChatMessageAttachment;
 
 import java.time.Instant;
 import java.util.List;

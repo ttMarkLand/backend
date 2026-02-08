@@ -1,6 +1,7 @@
 package com.example.demo.domain.chat.controller;
 
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
+import com.example.demo.domain.chat.document.ChatReadState;
 import com.example.demo.domain.chat.dto.ChatSessionListItemRes;
 import com.example.demo.domain.chat.dto.ChatSessionStartRes;
 import com.example.demo.domain.chat.service.ChatReadStateService;
@@ -9,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -58,6 +60,6 @@ public class ChatSessionController {
             @PathVariable Long roomId,
             @AuthenticationPrincipal CustomUserDetails user
     ) {
-        chatReadStateService.markRead(roomId, user.getId());
+        chatReadStateService.touchReadAt(roomId, user.getId());
     }
 }

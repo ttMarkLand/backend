@@ -1,6 +1,7 @@
 package com.example.demo.domain.chat.repository;
 
 import com.example.demo.domain.chat.entity.ChatSession;
+import com.example.demo.domain.chat.dto.ChatSessionAccessView;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,12 +12,14 @@ import java.util.Optional;;
 public interface ChatSessionRepository extends JpaRepository<ChatSession, Long> {
 
     @Query("""
-        select
-            s.id as id,
-            s.userId as userId,
-            s.counselorId as counselorId,
-            s.startedAt as startedAt,
-            s.endedAt as endedAt
+        select new com.example.demo.domain.chat.dto.ChatSessionAccessView(
+            s.id,
+            s.userId,
+            s.counselorId,
+            s.status,
+            s.startedAt,
+            s.endedAt
+        )
         from ChatSession s
         where s.id = :id
     """)

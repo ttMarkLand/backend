@@ -1,7 +1,9 @@
 package com.example.demo.domain.chat.service;
 
 import com.example.demo.domain.chat.document.ChatReadState;
+import com.example.demo.domain.chat.repository.mongo.ChatMessageMongoRepository;
 import com.example.demo.domain.chat.repository.mongo.ChatReadStateRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -12,41 +14,46 @@ import java.time.Instant;
 public class ChatReadStateService {
 
     private final ChatReadStateRepository readStateRepository;
+    private final ChatMessageMongoRepository chatMessageMongoRepository;
 
-    public void markRead(Long roomId, Long userId) {
-        String id = ChatReadState.makeId(roomId, userId);
-        Instant now = Instant.now();
-
-        ChatReadState rs = readStateRepository.findById(id).orElseGet(() ->
-                ChatReadState.builder()
-                        .id(id)
+    @Transactional
+    public void touchReadAt(Long roomId, Long userId, Instant readAt) {
+        ChatReadState state = readStateRepository.findByRoomIdAndUserId(roomId, userId)
+                .orElseGet(() -> ChatReadState.builder()
                         .roomId(roomId)
                         .userId(userId)
-                        .lastReadAt(now)
-                        .updatedAt(now)
-                        .build()
-        );
+                        .lastReadAt(Instant.EPOCH)
+                        .updatedAt(Instant.EPOCH)
+                        .build());
 
-        rs.setLastReadAt(now);
-        rs.setUpdatedAt(now);
-        readStateRepository.save(rs);
+        ChatReadState saved = ChatReadState.builder()
+                .id(state.getId())
+                .roomId(state.getRoomId())
+                .userId(state.getUserId())
+                .lastReadAt(readAt)
+                .build();
+
+        readStateRepository.save(saved);
     }
 
-    public void touchSenderReadAt(Long roomId, Long userId, Instant createdAt) {
-        String id = ChatReadState.makeId(roomId, userId);
-
-        ChatReadState rs = readStateRepository.findById(id).orElseGet(() ->
-                ChatReadState.builder()
-                        .id(id)
-                        .roomId(roomId)
-                        .userId(userId)
-                        .lastReadAt(createdAt)
-                        .updatedAt(createdAt)
-                        .build()
-        );
-
-        rs.setLastReadAt(createdAt);
-        rs.setUpdatedAt(Instant.now());
-        readStateRepository.save(rs);
+    @Transactional
+    public void touchReadAt(Long roomId, Long userId) {
+        touchReadAt(roomId, userId, Instant.now());
     }
+
+    @Transactional
+    public void touchSenderReadAt(Long roomId, Long senderUserId, Instant createdAt) {
+        // 보낸 사람은 메시지 보낸 시각까지 읽은 것으로 처리
+        touchReadAt(roomId, senderUserId, createdAt);
+    }
+
+    public long getUnreadCount(Long roomId, Long userId) {
+        Instant lastReadAt = readStateRepository.findByRoomIdAndUserId(roomId, userId)
+                .map(ChatReadState::getLastReadAt)
+                .orElse(Instant.EPOCH);
+
+        // ✅ 내 lastReadAt 이후, 그리고 내가 보낸 게 아닌 메시지만 count
+        return chatMessageMongoRepository.countByRoomIdAndCreatedAtAfterAndSenderUserIdNot(roomId, lastReadAt, userId);
+    }
+
 }

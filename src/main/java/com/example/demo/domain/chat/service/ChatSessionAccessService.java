@@ -1,7 +1,7 @@
 package com.example.demo.domain.chat.service;
 
+import com.example.demo.domain.chat.dto.ChatSessionAccessView;
 import com.example.demo.domain.chat.entity.ChatSession;
-import com.example.demo.domain.chat.repository.ChatSessionAccessView;
 import com.example.demo.domain.chat.repository.ChatSessionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,20 +17,21 @@ public class ChatSessionAccessService {
     }
 
     public boolean canStudentSubscribe(ChatSessionAccessView session, Long myUserId) {
-        return session.getUserId() != null && session.getUserId().equals(myUserId);
+        return session.userId() != null && session.userId().equals(myUserId);
     }
 
     public boolean canCounselorSubscribe(ChatSessionAccessView session, Long myUserId) {
-        return session.getCounselorId() != null && session.getCounselorId().equals(myUserId);
+        return session.counselorId() != null && session.counselorId().equals(myUserId);
     }
 
     public boolean isActive(ChatSessionAccessView session) {
         // ✅ status 문자열 대신 startedAt으로 ACTIVE 판정
-        return session.getStartedAt() != null;
+        return session.startedAt() != null;
     }
 
     public boolean canSendMessage(ChatSessionAccessView session, boolean isCounselor, Long myUserId) {
-        if (!isActive(session)) return false;
+        if (session.startedAt() == null) return false;
+        if (session.endedAt() != null) return false;
 
         if (isCounselor) {
             return canCounselorSubscribe(session, myUserId);

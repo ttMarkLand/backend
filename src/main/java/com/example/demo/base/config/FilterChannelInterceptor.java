@@ -2,8 +2,9 @@ package com.example.demo.base.config;
 
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.auth.service.AuthService;
-import com.example.demo.domain.chat.repository.ChatSessionAccessView;
+import com.example.demo.domain.chat.dto.ChatSessionAccessView;
 import com.example.demo.domain.chat.repository.ChatSessionRepository;
+import com.example.demo.domain.chat.service.ChatSessionAccessService;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ public class FilterChannelInterceptor implements ChannelInterceptor {
 
     private final AuthService authService;
     private final ChatSessionRepository chatSessionRepository;
+    private final ChatSessionAccessService chatSessionAccessService;
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
@@ -168,29 +170,25 @@ public class FilterChannelInterceptor implements ChannelInterceptor {
 
                 // ✅ room topic: /topic/chat/{roomId}
                 if (dest.startsWith("/topic/chat/")) {
-                    Long roomId = parseRoomId(dest, "/topic/chat/");
+                    String roomIdStr = dest.substring("/topic/chat/".length()).trim();
+                    Long roomId;
+                    try {
+                        roomId = Long.valueOf(roomIdStr);
+                    } catch (NumberFormatException e) {
+                        throw new MessageDeliveryException("roomId 형식이 올바르지 않습니다. dest=" + dest);
+                    }
 
-                    ChatSessionAccessView session = requireSession(roomId);
+                    ChatSessionAccessView view = chatSessionAccessService.mustGetAccessView(roomId);
 
-                    // ✅ 학생: 내 방 + startedAt != null(수락 후) 이어야 구독 허용
-                    if (!isCounselor) {
-                        if (!Objects.equals(session.getUserId(), myUserId)) {
-                            throw new MessageDeliveryException("다른 사용자의 채팅방을 구독할 수 없습니다.");
+                    if (isCounselor) {
+                        if (!chatSessionAccessService.canCounselorSubscribe(view, myUserId)) {
+                            throw new MessageDeliveryException("상담사에게 배정되지 않은 방입니다. roomId=" + roomId);
                         }
-                        if (session.getStartedAt() == null || session.getEndedAt() != null) {
-                            throw new MessageDeliveryException("아직 상담이 시작되지 않았거나 종료된 방입니다.");
+                    } else {
+                        if (!chatSessionAccessService.canStudentSubscribe(view, myUserId)) {
+                            throw new MessageDeliveryException("본인 채팅방만 구독할 수 있습니다. roomId=" + roomId);
                         }
-                        return message;
                     }
-
-                    // ✅ 상담사: counselorId 일치 + startedAt != null(수락 후) 이어야 구독 허용
-                    if (!Objects.equals(session.getCounselorId(), myUserId)) {
-                        throw new MessageDeliveryException("배정되지 않은 방을 구독할 수 없습니다.");
-                    }
-                    if (session.getStartedAt() == null || session.getEndedAt() != null) {
-                        throw new MessageDeliveryException("아직 상담이 시작되지 않았거나 종료된 방입니다.");
-                    }
-
                     return message;
                 }
 
@@ -204,26 +202,27 @@ public class FilterChannelInterceptor implements ChannelInterceptor {
 
                 // ✅ 공통 SEND: /app/chat/send/{roomId}
                 if (dest.startsWith("/app/chat/send/")) {
-                    Long roomId = parseRoomId(dest, "/app/chat/send/");
-
-                    ChatSessionAccessView session = requireSession(roomId);
-
-                    // startedAt != null(수락 후) + endedAt == null만 전송 가능
-                    if (session.getStartedAt() == null || session.getEndedAt() != null) {
-                        throw new MessageDeliveryException("상담이 시작되지 않았거나 종료된 방입니다.");
+                    String roomIdStr = dest.substring("/app/chat/send/".length()).trim();
+                    Long roomId;
+                    try {
+                        roomId = Long.valueOf(roomIdStr);
+                    } catch (NumberFormatException e) {
+                        throw new MessageDeliveryException("roomId 형식이 올바르지 않습니다. dest=" + dest);
                     }
 
+                    ChatSessionAccessView view = chatSessionAccessService.mustGetAccessView(roomId);
+
+                    // 여기서는 "권한"만 확인. startedAt 체크는 Controller에서 errors로 안내하는 게 UX가 좋음.
                     if (isCounselor) {
-                        if (!Objects.equals(session.getCounselorId(), myUserId)) {
-                            throw new MessageDeliveryException("배정되지 않은 방에는 메시지를 보낼 수 없습니다.");
+                        if (!chatSessionAccessService.canCounselorSubscribe(view, myUserId)) {
+                            throw new MessageDeliveryException("상담사에게 배정되지 않은 방입니다. roomId=" + roomId);
                         }
-                        return message;
                     } else {
-                        if (!Objects.equals(session.getUserId(), myUserId)) {
-                            throw new MessageDeliveryException("내 방이 아닌 곳에는 메시지를 보낼 수 없습니다.");
+                        if (!chatSessionAccessService.canStudentSubscribe(view, myUserId)) {
+                            throw new MessageDeliveryException("본인 채팅방만 전송할 수 있습니다. roomId=" + roomId);
                         }
-                        return message;
                     }
+                    return message;
                 }
 
                 // (호환) 예전 목적지가 남아있다면 필요시 허용/차단 유지 가능
@@ -244,10 +243,7 @@ public class FilterChannelInterceptor implements ChannelInterceptor {
     }
 
     private ChatSessionAccessView requireSession(Long roomId) {
-        Optional<ChatSessionAccessView> opt = chatSessionRepository.findAccessViewById(roomId);
-        if (opt.isEmpty()) {
-            throw new MessageDeliveryException("채팅방이 존재하지 않습니다. roomId=" + roomId);
-        }
-        return opt.get();
+        return chatSessionRepository.findAccessViewById(roomId)
+                .orElseThrow(() -> new MessageDeliveryException("채팅방이 존재하지 않습니다. roomId=" + roomId));
     }
 }

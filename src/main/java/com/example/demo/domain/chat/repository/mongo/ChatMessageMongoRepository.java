@@ -6,5 +6,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import java.util.List;
 
 public interface ChatMessageMongoRepository extends MongoRepository<ChatMessage, String> {
-    List<ChatMessage> findBySessionIdOrderByCreatedAtAsc(Long sessionId);
+    List<ChatMessage> findByRoomIdOrderByCreatedAtAsc(Long sessionId);
+
+    long countByRoomIdAndCreatedAtAfterAndSenderUserIdNot(Long roomId, java.time.Instant after, Long senderUserIdNot);
 }
