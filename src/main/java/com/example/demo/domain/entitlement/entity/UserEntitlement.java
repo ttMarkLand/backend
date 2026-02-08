@@ -6,14 +6,13 @@ import com.example.demo.domain.order.entity.CourseOrderItem;
 import com.example.demo.domain.user.entity.User;
 import com.example.demo.base.enums.Status;
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
+
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @ToString(exclude = {"course","user"})
 @Entity
 @Table(

@@ -13,18 +13,17 @@ import com.example.demo.domain.entitlement.entity.UserEntitlement;
 import com.example.demo.domain.entitlement.entity.UserEntitlementAccess;
 import com.example.demo.domain.entitlement.repository.UserEntitlementAccessRepository;
 import com.example.demo.domain.entitlement.repository.UserEntitlementRepository;
-import com.example.demo.domain.order.dto.OrderConfirmReq;
-import com.example.demo.domain.order.dto.OrderConfirmRes;
-import com.example.demo.domain.order.dto.OrderPrepareReq;
-import com.example.demo.domain.order.dto.OrderPrepareRes;
+import com.example.demo.domain.order.dto.*;
 import com.example.demo.domain.order.entity.CourseOrderItem;
 import com.example.demo.domain.order.entity.Order;
 import com.example.demo.domain.order.repository.CourseOrderItemRepository;
 import com.example.demo.domain.order.repository.OrderRepository;
 import com.example.demo.domain.order.toss.TossPaymentsClient;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -37,10 +36,10 @@ public class OrderService {
     private final CourseOrderItemRepository courseOrderItemRepository;
     private final UserEntitlementRepository userEntitlementRepository;
     private final UserEntitlementAccessRepository userEntitlementAccessRepository;
-
     private final CourseRepository courseRepository;
 
-    //  QueryDSL 쿠폰 검증/사용 처리
+
+    // QueryDSL 쿠폰 검증/사용 처리
     private final CouponCartQueryRepository couponCartQueryRepository;
 
     private final TossPaymentsClient tossPaymentsClient;
@@ -48,10 +47,10 @@ public class OrderService {
     private static final SecureRandom RND = new SecureRandom();
 
     /**
-     * 주문 준비:
+     * 주문 준비(prepare):
      * - 서버가 쿠폰/금액 확정
-     * - orders + course_order_items 생성
-     * - orderCode 발급(=Toss orderId)
+     * -  기존: 매번 orders + course_order_items 생성(=중복 생성 원인)
+     * -  변경: 같은 유저+강의의 PENDING 주문이 있으면 재사용(UPDATE), 없으면 생성(INSERT)
      */
     @Transactional
     public OrderPrepareRes prepare(Long userId, OrderPrepareReq req) {
@@ -62,7 +61,11 @@ public class OrderService {
         Course course = courseRepository.findById(req.courseId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.COURSE_NOT_FOUND));
 
-        Long totalAmount = course.getPrice(); // 단일 강의 주문 가정
+        if (userEntitlementAccessRepository.findByCourseIdAndUserId(course.getId(), userId).isPresent()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "already purchased");
+        }
+
+        Long totalAmount = course.getPrice();
         if (totalAmount == null || totalAmount < 0) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "invalid course price");
         }
@@ -71,7 +74,6 @@ public class OrderService {
         Long discountPercent = 0L;
         Long discountAmount = 0L;
 
-        // ✅ TODO(1) 구현: "이 유저가 이 쿠폰을 보유했고, 미사용이고, 기간/강의 적용 가능한지" 검증
         if (couponId != null) {
             LocalDateTime now = LocalDateTime.now();
 
@@ -79,9 +81,9 @@ public class OrderService {
                     .findUsableCouponCart(userId, couponId, course.getId(), now)
                     .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "coupon not usable"));
 
-            Coupon coupon = cart.getCoupon(); // fetchJoin으로 coupon 로딩됨
+            Coupon coupon = cart.getCoupon();
 
-            Integer pct = coupon.getDiscount(); // 정률 할인(1~100)
+            Integer pct = coupon.getDiscount();
             if (pct == null || pct < 1 || pct > 100) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "invalid coupon discount");
             }
@@ -92,26 +94,52 @@ public class OrderService {
 
         long paidAmount = Math.max(0L, totalAmount - discountAmount);
 
-        Order order = new Order();
-        order.setOrderCode(generateOrderCode());
-        order.setUserId(userId);
-        order.setStatus(OrderStatus.PENDING);
-        order.setTotalAmount(totalAmount);
+        // (핵심) 유저+강의 기준 PENDING 주문 1개로 수렴시키기
+        Order order = orderRepository
+                .findPendingByUserAndCourseForUpdate(
+                        userId,
+                        course.getId(),
+                        OrderStatus.PENDING,
+                        PageRequest.of(0, 1)
+                )
+                .stream()
+                .findFirst()
+                .orElse(null);
 
+        if (order == null) {
+            order = new Order();
+            order.setOrderCode(generateOrderCode());
+            order.setUserId(userId);
+            order.setStatus(OrderStatus.PENDING);
+            order.setRefundedAmount(0L);
+        }
+
+        // 쿠폰/금액은 prepare 호출마다 서버가 확정한 값으로 UPDATE
+        order.setTotalAmount(totalAmount);
         order.setCouponId(couponId);
         order.setDiscountPercent(discountPercent == 0 ? null : discountPercent);
         order.setDiscountAmount(discountAmount == 0 ? null : discountAmount);
-
         order.setPaidAmount(paidAmount);
-        order.setRefundedAmount(0L);
 
         Order saved = orderRepository.save(order);
 
-        CourseOrderItem item = new CourseOrderItem();
-        item.setOrderId(saved.getId());
-        item.setCourseId(course.getId());
-        item.setOrderPrice(totalAmount); // 결제 당시 가격(정가 기준)
-        courseOrderItemRepository.save(item);
+        // orderItem은 없으면 생성, 있으면 재사용
+        CourseOrderItem item = courseOrderItemRepository.findFirstByOrderId(saved.getId()).orElse(null);
+        if (item == null) {
+            item = new CourseOrderItem();
+            item.setOrderId(saved.getId());
+            item.setCourseId(course.getId());
+            item.setOrderPrice(totalAmount);
+            courseOrderItemRepository.save(item);
+        } else {
+            // 단일 강의 주문 가정: courseId 불일치면 데이터 이상
+            if (!item.getCourseId().equals(course.getId())) {
+                throw new BusinessException(ErrorCode.INTERNAL_ERROR, "order item course mismatch");
+            }
+            // 정책에 따라 갱신/유지 결정 가능(여긴 최신 금액으로 맞춤)
+            item.setOrderPrice(totalAmount);
+            courseOrderItemRepository.save(item);
+        }
 
         String orderName = course.getCourseName() != null ? course.getCourseName() : "강의 결제";
 
@@ -126,11 +154,8 @@ public class OrderService {
 
     /**
      * 결제 승인(confirm):
-     * - orderId(=orderCode)로 주문 조회
-     * - amount 위변조 검증(주문.paidAmount와 동일해야 함)
-     * - (쿠폰 있으면) 결제 직전 재검증 + UNUSED -> USED 원자적 처리
-     * - Toss confirm 호출
-     * - 성공 시 주문 상태 갱신
+     * -  변경: orderCode 조회를 "for update"로 바꿔서 동시 confirm 직렬화
+     * -  entitlement 히스토리는 courseOrderItemId 기준 1회만 insert(코드 + UNIQUE DDL)
      */
     @Transactional
     public OrderConfirmRes confirm(Long userId, OrderConfirmReq req) {
@@ -138,7 +163,8 @@ public class OrderService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "paymentKey/orderId/amount required");
         }
 
-        Order order = orderRepository.findByOrderCode(req.orderId())
+        // (핵심) 주문 row 락
+        Order order = orderRepository.findByOrderCodeForUpdate(req.orderId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "order not found"));
 
         if (!order.getUserId().equals(userId)) {
@@ -167,76 +193,103 @@ public class OrderService {
 
         Long courseId = item.getCourseId();
 
+        // ✅ 이미 구매 방어 (토스 confirm 호출 전에 막아야 "과금" 자체를 막음)
+        if (userEntitlementAccessRepository.findByCourseIdAndUserId(courseId, userId).isPresent()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "already purchased");
+        }
 
+        // ✅ 쿠폰은 여기서는 "재검증만" (USED로 바꾸지 않음)
         if (order.getCouponId() != null) {
             LocalDateTime now = LocalDateTime.now();
 
-            // 1) 결제 직전에도 유효한지(기간/강의제한/미사용/소유) 재검증
             couponCartQueryRepository.findUsableCouponCart(userId, order.getCouponId(), courseId, now)
                     .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "coupon not usable"));
+        }
 
-            // 2) UNUSED -> USED 원자적 업데이트(중복 사용 방지)
-            long updated = couponCartQueryRepository.markUsedIfUnused(userId, order.getCouponId(), now);
-            if (updated == 0) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "coupon already used");
+        TossPaymentsClient.TossConfirmRes tossRes = null;
+
+        try {
+            // ✅ Toss confirm 호출(외부)
+            tossRes = tossPaymentsClient.confirm(req);
+
+            if (tossRes == null || tossRes.totalAmount() == null || !tossRes.totalAmount().equals(req.amount())) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "toss confirm invalid response");
             }
-        }
 
-        // Toss confirm 호출
-        TossPaymentsClient.TossConfirmRes tossRes = tossPaymentsClient.confirm(req);
+            // ✅ 주문 확정
+            order.setStatus(OrderStatus.PAID);
+            order.setPaidAmount(tossRes.totalAmount());
+            orderRepository.save(order);
 
-        if (tossRes == null || tossRes.totalAmount() == null || !tossRes.totalAmount().equals(req.amount())) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "toss confirm invalid response");
-        }
+            // ✅ 쿠폰 USED 처리(결제 승인 성공 후에만)
+            if (order.getCouponId() != null) {
+                LocalDateTime now = LocalDateTime.now();
 
-        // 주문 확정
-        order.setStatus(OrderStatus.PAID);
-        order.setPaidAmount(tossRes.totalAmount());
-        orderRepository.save(order);
-
-        // 강의 권한 부여
-        {
-            LocalDateTime now = LocalDateTime.now();
-
-            // 1) 히스토리 저장 (매 결제마다 누적)
-            userEntitlementRepository.save(
-                    UserEntitlement.builder()
-                            .courseId(courseId)
-                            .courseOrderItemId(item.getId())
-                            .userId(userId)
-                            .status(Status.APPROVED)
-                            .build()
-            );
-
-            // 2) 현재 활성 권한 upsert
-            //    - 같은 orderItem로 이미 만들어졌으면(재호출/중복) 그냥 패스
-            boolean alreadyGrantedForThisOrderItem =
-                    userEntitlementAccessRepository.findByCourseOrderItemId(item.getId()).isPresent();
-
-            if (!alreadyGrantedForThisOrderItem) {
-                userEntitlementAccessRepository.findByCourseIdAndUserId(courseId, userId)
-                        .ifPresentOrElse(
-                                // 이미 같은 강의 접근권한이 있으면: 최신 결제 기준으로 갱신(재구매/업그레이드 대비)
-                                existing -> {
-                                    existing.setCourseOrderItemId(item.getId());
-                                    existing.setGrantedAt(now);
-                                    userEntitlementAccessRepository.save(existing);
-                                },
-                                // 없으면: 신규 생성
-                                () -> userEntitlementAccessRepository.save(
-                                        UserEntitlementAccess.builder()
-                                                .courseId(courseId)
-                                                .courseOrderItemId(item.getId())
-                                                .userId(userId)
-                                                .grantedAt(now)
-                                                .build()
-                                )
-                        );
+                long updated = couponCartQueryRepository.markUsedIfUnused(userId, order.getCouponId(), now);
+                if (updated == 0) {
+                    // 여기서 실패하면 결제는 승인됐는데 쿠폰이 못 쓰는 상태일 수 있으니 -> 보상취소 대상
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "coupon already used");
+                }
             }
+
+            // ✅ 강의 권한 부여
+            {
+                LocalDateTime now = LocalDateTime.now();
+
+                // 히스토리 중복 저장 방지: courseOrderItemId 기준 1회만
+                boolean alreadyHistory = userEntitlementRepository.existsByCourseOrderItemId(item.getId());
+                if (!alreadyHistory) {
+                    userEntitlementRepository.save(
+                            UserEntitlement.builder()
+                                    .courseId(courseId)
+                                    .courseOrderItemId(item.getId())
+                                    .userId(userId)
+                                    .status(Status.APPROVED)
+                                    .build()
+                    );
+                }
+
+                // 현재 활성 권한 upsert
+                boolean alreadyGrantedForThisOrderItem =
+                        userEntitlementAccessRepository.findByCourseOrderItemId(item.getId()).isPresent();
+
+                if (!alreadyGrantedForThisOrderItem) {
+                    userEntitlementAccessRepository.findByCourseIdAndUserId(courseId, userId)
+                            .ifPresentOrElse(
+                                    existing -> {
+                                        existing.setCourseOrderItemId(item.getId());
+                                        existing.setGrantedAt(now);
+                                        userEntitlementAccessRepository.save(existing);
+                                    },
+                                    () -> userEntitlementAccessRepository.save(
+                                            UserEntitlementAccess.builder()
+                                                    .courseId(courseId)
+                                                    .courseOrderItemId(item.getId())
+                                                    .userId(userId)
+                                                    .grantedAt(now)
+                                                    .build()
+                                    )
+                            );
+                }
+            }
+
+            return new OrderConfirmRes(order.getOrderCode(), tossRes.paymentKey(), tossRes.status(), tossRes.totalAmount());
+
+        } catch (RuntimeException e) {
+            // ✅ 보상 취소(결제 승인까지 성공했는데, DB 처리 중 실패하면 "결제는 됐는데 권한/쿠폰/주문이 꼬이는" 최악 방지)
+            // TossPaymentsClient에 cancel(paymentKey, reason) 같은 메서드가 있어야 함.
+            if (tossRes != null && !isBlank(tossRes.paymentKey())) {
+                try {
+                    // 예: tossPaymentsClient.cancel(tossRes.paymentKey(), "confirm tx failed");
+                    tossPaymentsClient.cancel(tossRes.paymentKey(), "confirm tx failed");
+                } catch (Exception cancelEx) {
+                    // 여기서 취소까지 실패하면 운영상 가장 위험한 케이스라 로그는 반드시 남겨야 함
+                    // (로깅 프레임워크 쓰면 log.error(...) 권장)
+                    System.err.println("[order.confirm] toss cancel failed: " + cancelEx.getMessage());
+                }
+            }
+            throw e;
         }
-
-
-        return new OrderConfirmRes(order.getOrderCode(), tossRes.paymentKey(), tossRes.status(), tossRes.totalAmount());
     }
 
     private static boolean isBlank(String s) {
@@ -253,5 +306,29 @@ public class OrderService {
         String code = "ord_" + t + "_" + r;
         if (code.length() > 64) code = code.substring(0, 64);
         return code;
+    }
+
+    @Transactional
+    public void fail(Long userId, OrderFailReq req) {
+        if (req == null || isBlank(req.orderId())) return;
+
+        Order order = orderRepository.findByOrderCodeForUpdate(req.orderId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "order not found"));
+
+        if (!order.getUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "not your order");
+        }
+
+        if (order.getStatus() == OrderStatus.PAID) return;      //
+        if (order.getStatus() == OrderStatus.FAILED) return;    //
+        if (order.getStatus() != OrderStatus.PENDING) return;
+
+        order.setStatus(OrderStatus.FAILED);
+        // (선택) 실패 코드/메시지/시각 컬럼이 있으면 저장
+        // order.setFailCode(req.code());
+        // order.setFailMessage(req.message());
+        // order.setFailedAt(LocalDateTime.now());
+
+        orderRepository.save(order);
     }
 }

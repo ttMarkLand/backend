@@ -3,5 +3,5 @@ package com.example.demo.base.enums;
 public enum OrderStatus {
     PAID,
     PENDING,
-    REJECTED
+    FAILED, REJECTED
 }
