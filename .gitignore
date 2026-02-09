@@ -19,7 +19,7 @@ bin/
 
 
 
-/src/main/resources/application.properties
+.local-application.properties
 ### IntelliJ IDEA ###
 .idea
 *.iws

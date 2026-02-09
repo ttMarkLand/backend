@@ -8,9 +8,14 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.AllArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -32,14 +37,9 @@ public class JWTTokenProvider {
     }
 
 
-    public String createAccessToken(Long userId, List<String> roles,String nickname) {
+    public String createAccessToken(Long userId, List<String> roles, String nickname) {
         Instant now = Instant.now();
         Instant exp = now.plusSeconds(props.getAccessTokenTtlSeconds());
-
-        List<String> safeRoles =
-                (roles == null || roles.isEmpty()) ? java.util.List.of("ROLE_STUDENT") : roles;
-
-        String primaryRole = safeRoles.get(0);
 
         return Jwts.builder()
                 .issuer(props.getIssuer())
@@ -47,8 +47,7 @@ public class JWTTokenProvider {
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(exp))
                 .claim("roles", roles)
-                .claim("roles", safeRoles)   // 항상 존재
-                .claim("role", primaryRole)
+                .claim("nickname", nickname)
                 .signWith(currentKey) // 발급은 current만 :contentReference[oaicite:0]{index=0}
                 .compact();
     }
@@ -81,6 +80,12 @@ public class JWTTokenProvider {
             if (previousKey == null) throw e;
             return Jwts.parser().verifyWith(previousKey).build().parseSignedClaims(token);
         }
+    }
+
+    @Bean
+    public JwtDecoder jwtDecoder(@Value("${app.jwt.secret-current-base64}") String secret) {
+        var key = new SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
+        return NimbusJwtDecoder.withSecretKey(key).build();
     }
 
     public Claims parseAndValidate(String token) {

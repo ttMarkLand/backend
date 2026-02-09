@@ -43,7 +43,7 @@ public class QOrder extends EntityPathBase<Order> {
 
     public final NumberPath<Long> refundedAmount = createNumber("refundedAmount", Long.class);
 
-    public final EnumPath<com.example.demo.base.enums.Status> status = createEnum("status", com.example.demo.base.enums.Status.class);
+    public final EnumPath<com.example.demo.base.enums.OrderStatus> status = createEnum("status", com.example.demo.base.enums.OrderStatus.class);
 
     public final NumberPath<Long> totalAmount = createNumber("totalAmount", Long.class);
 
@@ -69,7 +69,7 @@ public class QOrder extends EntityPathBase<Order> {
 
     public QOrder(Class<? extends Order> type, PathMetadata metadata, PathInits inits) {
         super(type, metadata, inits);
-        this.coupon = inits.isInitialized("coupon") ? new com.example.demo.domain.coupon.entity.QCoupon(forProperty("coupon")) : null;
+        this.coupon = inits.isInitialized("coupon") ? new com.example.demo.domain.coupon.entity.QCoupon(forProperty("coupon"), inits.get("coupon")) : null;
         this.user = inits.isInitialized("user") ? new com.example.demo.domain.user.entity.QUser(forProperty("user")) : null;
     }
 

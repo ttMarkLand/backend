@@ -96,8 +96,10 @@ dependencies {
 	// JSON 데이터 처리를 위한 Jackson (보통 기본 포함)
 	implementation 'com.fasterxml.jackson.core:jackson-databind'
 
-	// MongoDB 연동을 위한 스타터
-	implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+//	 MongoDB 연동을 위한 스타터
+    implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
 }
 
 tasks.named('test') {
