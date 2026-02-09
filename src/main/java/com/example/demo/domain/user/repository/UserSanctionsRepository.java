@@ -63,6 +63,7 @@ public interface UserSanctionsRepository extends JpaRepository<UserSanctions, Lo
             u.id as userId,
             u.nickname as nickName,
             s.sanctionType as sanctionType,
+            s.startedAt as startedAt,
             s.expiredAt as expiredAt,
             s.releasedAt as releasedAt,
             s.reason as reason
