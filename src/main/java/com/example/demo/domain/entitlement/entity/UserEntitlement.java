@@ -6,13 +6,13 @@ import com.example.demo.domain.order.entity.CourseOrderItem;
 import com.example.demo.domain.user.entity.User;
 import com.example.demo.base.enums.Status;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
+
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @ToString(exclude = {"course","user"})
 @Entity
 @Table(
@@ -86,9 +86,11 @@ public class UserEntitlement extends BaseTimeEntity {
     @Column(name = "revoke_reason", nullable = true, length = 200)
     private String revokeReason;
 
-
-/*  [comments]
-결제 완료가 되면 해당 강의에 대한 접근 권한을 유저에게 부여하고,
-환불이나 취소등 절차가 진행되면 해당 권한을 취소하는 방식으로 로직이 짜여진다면 필요한 권한 테이블 입니다.
- */
+    @Builder
+    public UserEntitlement(Long courseId, Long courseOrderItemId, Long userId, Status status) {
+        this.courseId = courseId;
+        this.courseOrderItemId = courseOrderItemId;
+        this.userId = userId;
+        this.status = status;
+    }
 }

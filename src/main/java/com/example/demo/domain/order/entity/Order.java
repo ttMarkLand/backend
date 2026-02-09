@@ -1,6 +1,7 @@
 package com.example.demo.domain.order.entity;
 
 import com.example.demo.base.entity.BasePkEntity;
+import com.example.demo.base.enums.OrderStatus;
 import com.example.demo.domain.coupon.entity.Coupon;
 import com.example.demo.domain.user.entity.User;
 import com.example.demo.base.enums.Status;
@@ -34,7 +35,7 @@ public class Order extends BasePkEntity {
     // paid_amount      결제 성공 금액   BIGINT
     // refunded_amount  환불 금액        BIGINT
 
-    @Column(name = "order_code", nullable = false, unique = true, length = 50)
+    @Column(name = "order_code", nullable = false, unique = true, length = 64)
     private String orderCode;
 
     // FK 컬럼(쓰기용)
@@ -59,7 +60,7 @@ public class Order extends BasePkEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
-    private Status status = Status.PENDING;
+    private OrderStatus status = OrderStatus.PENDING;
 
     @Column(name = "total_amount", nullable = false)
     private Long totalAmount;

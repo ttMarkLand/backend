@@ -1,6 +1,8 @@
 package com.example.demo.domain.coupon.entity;
 
 import com.example.demo.base.entity.BaseTimeEntity;
+import com.example.demo.domain.course.entity.Course;
+import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -34,6 +36,45 @@ public class Coupon extends BaseTimeEntity {
     @Column(name = "expiration_date", nullable = false)
     private LocalDateTime expirationDate;
 
+    @Column(name = "start_date", nullable = false)
+    private LocalDateTime startDate;
+
+    @Column(name = "course_id", nullable = true)
+    private Long courseId;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(
+            name = "course_id",
+            nullable = true,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = "fk_coupons_course")
+    )
+    private Course course;
+
+    // FK 컬럼(쓰기용)
+    @Column(name = "create_by", nullable = false)
+    private Long createBy;
+
+    // 연관관계(읽기전용)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "create_by",
+            nullable = false,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = "fk_coupon_create_by")
+    )
+    private User createdByUser;
 
 
+    @Builder
+    public Coupon(String couponName, Integer discount, LocalDateTime expirationDate, LocalDateTime startDate, Long courseId, Long createBy) {
+        this.couponName = couponName;
+        this.discount = discount;
+        this.expirationDate = expirationDate;
+        this.startDate = startDate;
+        this.courseId = courseId;
+        this.createBy = createBy;
+    }
 }

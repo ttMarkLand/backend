@@ -5,15 +5,14 @@ import com.example.demo.domain.course.entity.Course;
 import com.example.demo.domain.order.entity.CourseOrderItem;
 import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
 @ToString(exclude = {"course", "courseOrderItem", "user"})
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
         name = "user_entitlement_access",
@@ -86,4 +85,12 @@ public class UserEntitlementAccess extends BaseTimeEntity {
 
     @Column(name = "granted_at", nullable = false)
     private LocalDateTime grantedAt = LocalDateTime.now();
+
+    @Builder
+    public UserEntitlementAccess(Long courseId, Long courseOrderItemId, Long userId, LocalDateTime grantedAt) {
+        this.courseId = courseId;
+        this.courseOrderItemId = courseOrderItemId;
+        this.userId = userId;
+        this.grantedAt = grantedAt;
+    }
 }
