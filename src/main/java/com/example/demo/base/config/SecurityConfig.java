@@ -6,6 +6,7 @@ import com.example.demo.domain.auth.Handler.OAuth2LoginSuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -68,6 +69,10 @@ public class SecurityConfig {
                 )
                 .oauth2Login(oauth -> oauth
                         .successHandler(oAuth2LoginSuccessHandler)
+                ).oauth2ResourceServer(oauth2 -> oauth2
+                        // Spring Boot가 application.yml의 jwk-set-uri를 보고
+                        // 자동으로 구성한 JwtDecoder를 주입받아 사용합니다.
+                        .jwt(Customizer.withDefaults())
                 )
                 // 2. JWT 필터 순서 유지
                 .addFilterBefore(jwtfilter, UsernamePasswordAuthenticationFilter.class);

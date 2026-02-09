@@ -48,8 +48,6 @@ public class User extends BaseTimeEntity {
     @Column(name = "password_updated_at", nullable = false)
     private LocalDateTime passwordUpdatedAt;
 
-    // TODO: emailVerified 추가
-
     @Column(name = "email_verified_at")
     private LocalDateTime emailVerifiedAt;
 

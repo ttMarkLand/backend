@@ -28,12 +28,16 @@ public class QCouponCart extends EntityPathBase<CouponCart> {
 
     public final NumberPath<Long> couponId = createNumber("couponId", Long.class);
 
+    public final DateTimePath<java.time.LocalDateTime> expiredAt = createDateTime("expiredAt", java.time.LocalDateTime.class);
+
     //inherited
     public final NumberPath<Long> id = _super.id;
 
     public final DateTimePath<java.time.LocalDateTime> receivedAt = createDateTime("receivedAt", java.time.LocalDateTime.class);
 
-    public final EnumPath<com.example.demo.base.enums.Status> status = createEnum("status", com.example.demo.base.enums.Status.class);
+    public final EnumPath<com.example.demo.base.enums.CouponStatus> status = createEnum("status", com.example.demo.base.enums.CouponStatus.class);
+
+    public final DateTimePath<java.time.LocalDateTime> usedAt = createDateTime("usedAt", java.time.LocalDateTime.class);
 
     public final com.example.demo.domain.user.entity.QUser user;
 
@@ -57,7 +61,7 @@ public class QCouponCart extends EntityPathBase<CouponCart> {
 
     public QCouponCart(Class<? extends CouponCart> type, PathMetadata metadata, PathInits inits) {
         super(type, metadata, inits);
-        this.coupon = inits.isInitialized("coupon") ? new QCoupon(forProperty("coupon")) : null;
+        this.coupon = inits.isInitialized("coupon") ? new QCoupon(forProperty("coupon"), inits.get("coupon")) : null;
         this.user = inits.isInitialized("user") ? new com.example.demo.domain.user.entity.QUser(forProperty("user")) : null;
     }
 
