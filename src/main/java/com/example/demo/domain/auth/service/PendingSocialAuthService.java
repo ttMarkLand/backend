@@ -1,9 +1,8 @@
 package com.example.demo.domain.auth.service;
 
-import com.example.demo.base.enums.OAuthProvider;
 import com.example.demo.domain.auth.entity.PendingSocialAuth;
 import com.example.demo.domain.auth.repository.PendingSocialAuthRepository;
-import com.example.demo.domain.user.DTO.Oauth2UserInfoReq;
+import com.example.demo.domain.user.dto.Oauth2UserInfoReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -18,12 +17,10 @@ import java.util.Base64;
 @Service
 @RequiredArgsConstructor
 public class PendingSocialAuthService {
+    private static final SecureRandom RNG = new SecureRandom();
     private final PendingSocialAuthRepository socialAuthRepository;
-
     @Value("${app.social.pending-ttl-seconds:600}")
     private long ttlSeconds;
-
-    private static final SecureRandom RNG = new SecureRandom();
 
     @Transactional
     public String createPending(Oauth2UserInfoReq info) {
@@ -32,7 +29,7 @@ public class PendingSocialAuthService {
 
         PendingSocialAuth p = new PendingSocialAuth();
         p.setTokenHash(hash);
-        p.setProvider(OAuthProvider.valueOf(info.provider()));                 // enum 쓰는 버전 기준
+        p.setProvider(info.provider());
         p.setProviderUserId(info.providerUserId());
         p.setProviderEmail(info.email());               // null 가능
         p.setName(info.name());

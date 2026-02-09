@@ -14,11 +14,15 @@ public enum ErrorCode {
 
     // 404
     USER_NOT_FOUND(404, "사용자를 찾을 수 없습니다."),
+    COURSE_NOT_FOUND(404, "강의를 찾을 수 없습니다."),
+    COURSE_REQUEST_NOT_FOUND(404, "강의 신청을 찾을 수 없습니다."),
     RESOURCE_NOT_FOUND(404, "리소스를 찾을 수 없습니다."),
     FILE_NOT_FOUND(404, "파일을 찾을 수 없습니다."),
+    COUPON_NOT_FOUND(404, "쿠폰을 찾을 수 없습니다."),
 
     // 409
     CONFLICT(409, "충돌이 발생했습니다."),
+    EXIST_COUPON(409, "이미 발급 받은 쿠폰입니다."),
 
 
     // 500

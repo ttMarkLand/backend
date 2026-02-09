@@ -39,7 +39,7 @@ public class User extends BaseTimeEntity {
     //    deleted_at           탈퇴일 (개인정보 보관 기간 경과 후 삭제용)          DATETIME            NULL
     */
     // 일반 로그인
-    @Column(name = "email", nullable = false, length = 100, unique = true)
+    @Column(name = "email", length = 100, unique = true)
     private String email;
 
     @Column(name = "password", length = 255)
@@ -48,8 +48,6 @@ public class User extends BaseTimeEntity {
     @Column(name = "password_updated_at", nullable = false)
     private LocalDateTime passwordUpdatedAt;
 
-    // TODO: emailVerified 추가
-
     @Column(name = "email_verified_at")
     private LocalDateTime emailVerifiedAt;
 
@@ -57,7 +55,7 @@ public class User extends BaseTimeEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "provider", length = 20)
     private OAuthProvider provider;
-    @Column(name = "provider_user_id", length = 255)
+    @Column(name = "provider_user_id", length = 255, unique = true)
     private String providerUserId;
 
     @Column(name = "linked_at", nullable = false)
@@ -110,6 +108,12 @@ public class User extends BaseTimeEntity {
         if (passwordUpdatedAt == null) {
             passwordUpdatedAt = LocalDateTime.now();
         }
+    }
+
+    public void updateSocialInfo(OAuthProvider provider, String providerUserId) {
+        this.provider = provider;
+        this.providerUserId = providerUserId;
+        linkedAt = LocalDateTime.now();
     }
 
 /*  [comments]

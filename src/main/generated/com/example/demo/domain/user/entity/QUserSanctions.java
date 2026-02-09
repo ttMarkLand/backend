@@ -26,24 +26,24 @@ public class QUserSanctions extends EntityPathBase<UserSanctions> {
 
     public final QUser admin;
 
-    public final NumberPath<Long> admin_id = createNumber("admin_id", Long.class);
+    public final NumberPath<Long> adminId = createNumber("adminId", Long.class);
 
-    public final DateTimePath<java.time.LocalDateTime> expired_at = createDateTime("expired_at", java.time.LocalDateTime.class);
+    public final DateTimePath<java.time.LocalDateTime> expiredAt = createDateTime("expiredAt", java.time.LocalDateTime.class);
 
     //inherited
     public final NumberPath<Long> id = _super.id;
 
     public final StringPath reason = createString("reason");
 
-    public final DateTimePath<java.time.LocalDateTime> released_at = createDateTime("released_at", java.time.LocalDateTime.class);
+    public final DateTimePath<java.time.LocalDateTime> releasedAt = createDateTime("releasedAt", java.time.LocalDateTime.class);
 
-    public final StringPath sanction_type = createString("sanction_type");
+    public final StringPath sanctionType = createString("sanctionType");
 
-    public final DateTimePath<java.time.LocalDateTime> started_at = createDateTime("started_at", java.time.LocalDateTime.class);
+    public final DateTimePath<java.time.LocalDateTime> startedAt = createDateTime("startedAt", java.time.LocalDateTime.class);
 
     public final QUser user;
 
-    public final NumberPath<Long> user_id = createNumber("user_id", Long.class);
+    public final NumberPath<Long> userId = createNumber("userId", Long.class);
 
     public QUserSanctions(String variable) {
         this(UserSanctions.class, forVariable(variable), INITS);

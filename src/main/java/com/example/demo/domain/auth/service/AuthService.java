@@ -1,18 +1,19 @@
 package com.example.demo.domain.auth.service;
 
+import com.example.demo.base.enums.ROLE;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
-import com.example.demo.domain.auth.DTO.SignUpReq;
+import com.example.demo.domain.auth.dto.SignUpReq;
+import com.example.demo.domain.auth.dto.SocialCompleteReq;
 import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 import com.example.demo.domain.auth.controller.AuthController;
-import com.example.demo.domain.auth.entity.AuthSession;
-import com.example.demo.domain.auth.entity.EmailVerification;
+import com.example.demo.domain.auth.entity.*;
 import com.example.demo.domain.auth.repository.AuthSessionRepository;
-import com.example.demo.domain.auth.repository.EmailVerificationRepository;
+import com.example.demo.domain.auth.repository.RolesRepository;
 import com.example.demo.domain.auth.repository.UserRolesRepository;
 import com.example.demo.domain.policy.entity.Policy;
 import com.example.demo.domain.policy.repository.PolicyRepository;
-import com.example.demo.domain.user.DTO.UserInsertReq;
+import com.example.demo.domain.user.dto.UserInsertReq;
 import com.example.demo.domain.user.entity.UserConsent;
 import com.example.demo.domain.user.repository.UserConsentRepository;
 import com.example.demo.domain.user.repository.UserRepository;
@@ -24,8 +25,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,9 +49,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final UserConsentRepository userconsentRepository;
     private final PolicyRepository policyRepository;
-    private final JavaMailSender mailSender;
-    private final EmailVerificationRepository verificationRepository;
-
+    private final RolesRepository roleRepository;
     @Value("${jwt.secret}") // application.yml의 설정값
     private String secret;
     private SecretKey secretKey;
@@ -62,6 +59,35 @@ public class AuthService {
         // 비밀키를 HMAC SHA 알고리즘에 맞는 Key 객체로 변환
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
+
+    // Token의 발급 중앙화
+    @Transactional
+    public IssueResult issueToken(Long userid) {
+        User user = userRepository.findById(userid)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        List<String> roles = userRolesRepository.findRoleCodesByUserId(userid);
+        String accessToken = jwtTokenProvider.createAccessToken(userid, roles, user.getNickname());
+
+        String refreshOpaque = tokenService.createRefreshOpaque();
+        String refreshHash = tokenService.hashRefresh(refreshOpaque);
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiresAt = tokenService.computeRefreshExpiresAt(now);
+
+        AuthSession authSession = AuthSession.builder()
+                .userId(userid)
+                .refreshHash(refreshHash)
+                .expiresAt(expiresAt)
+                .createdAt(now)
+                .build();
+        authSessionRepository.save(authSession);
+
+        ResponseCookie refreshCookie = tokenService.createRefreshCookie(refreshOpaque);
+
+        return new IssueResult(accessToken, refreshCookie);
+    }
+
 
     // 토큰 검증 & 토큰의 정보 가져오는 메소드
     public Claims parseAndValidateToken(String token) {
@@ -80,56 +106,30 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResult login(String email, String password) {
-        System.out.println(email + " " + password);
-        var authUser = userRepository.findByEmail(email).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+    public IssueResult login(String loginId, String password) {
+        var authUser = userRepository.findByEmail(loginId)
+                .orElseThrow(this::unauthorized);
 
         if (authUser.getPassword() == null || !passwordEncoder.matches(password, authUser.getPassword())) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+            throw unauthorized();
         }
 
-        Long userId = authUser.getId();
-
-        User user = userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-
+        User user = userRepository.findById(authUser.getId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         user.setLastLoginAt(LocalDateTime.now());
-
-        List<String> roles = userRolesRepository.findRoleCodesByUserId(userId);
-        String access = jwtTokenProvider.createAccessToken(userId, roles, user.getNickname());
-
-
-        String refreshOpaque = tokenService.createRefreshOpaque();
-        String refreshHash = tokenService.hashRefresh(refreshOpaque);
-
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime expiresAt = tokenService.computeRefreshExpiresAt(now);
-
-
-        AuthSession session = new AuthSession();
-        session.setUserId(userId);
-        session.setRefreshHash(refreshHash);
-        session.setExpiresAt(expiresAt);
-        session.setCreatedAt(now);
-
-        authSessionRepository.save(session);
-        return new AuthResult(access, refreshOpaque);
+        return issueToken(authUser.getId());
     }
 
     @Transactional
-    public AuthResult refresh(String refreshOpaque) {
+    public IssueResult refresh(String refreshOpaque) {
         if (refreshOpaque == null || refreshOpaque.isBlank()) throw unauthorized();
 
         String presentedHash = tokenService.hashRefresh(refreshOpaque);
-
         var session = authSessionRepository.findByRefreshHash(presentedHash)
                 .orElseThrow(this::unauthorized);
-
         LocalDateTime now = LocalDateTime.now();
 
-        User user = userRepository.findById(session.getUserId()).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-
-
-        // 만료
+        // 만료 체크
         if (session.getExpiresAt() != null && session.getExpiresAt().isBefore(now)) {
             throw unauthorized();
         }
@@ -143,42 +143,45 @@ public class AuthService {
         // 정상 → rotation
         String newOpaque = tokenService.createRefreshOpaque();
         String newHash = tokenService.hashRefresh(newOpaque);
-        LocalDateTime newExpiresAt = tokenService.computeRefreshExpiresAt(now);
 
         session.setRevokedAt(now);
-        session.setReplacedByHash(newHash);
         session.setLastUsedAt(now);
+        session.setReplacedByHash(newHash);
         authSessionRepository.save(session);
+        // 7. 새 세션 저장 (issueTokens 메서드 로직 중 일부를 직접 구현해야 연결됨)
+        // A. Access Token 발급
+        User user = userRepository.findById(session.getUserId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        List<String> roles = userRolesRepository.findRoleCodesByUserId(user.getId());
+        String accessToken = jwtTokenProvider.createAccessToken(user.getId(), roles, user.getNickname());
 
+        // B. 새 Refresh Token 세션 저장
         AuthSession newSession = new AuthSession();
         newSession.setUserId(session.getUserId());
         newSession.setRefreshHash(newHash);
-        newSession.setExpiresAt(newExpiresAt);
+        newSession.setExpiresAt(tokenService.computeRefreshExpiresAt(now));
         newSession.setCreatedAt(now);
         authSessionRepository.save(newSession);
 
-        List<String> roles = userRolesRepository.findRoleCodesByUserId(session.getUserId());
+        // C. 쿠키 생성
+        ResponseCookie refreshCookie = tokenService.createRefreshCookie(newOpaque);
 
-        System.out.println("DEBUG: roles = " + roles);
-
-        System.out.println("DEBUG: nickname = " + user.getNickname());
-        String access = jwtTokenProvider.createAccessToken(session.getUserId(), roles, user.getNickname());
-        System.out.println("DEBUG: access = " + access);
-        return new AuthResult(access, newOpaque);
+        return new IssueResult(accessToken, refreshCookie);
     }
 
     @Transactional
-    public void logout(String refreshOpaque) {
-        if (refreshOpaque == null || refreshOpaque.isBlank()) return;
-
-        String hash = tokenService.hashRefresh(refreshOpaque);
-
-        authSessionRepository.findByRefreshHash(hash).ifPresent(s -> {
-            if (s.getRevokedAt() == null) {
-                s.setRevokedAt(LocalDateTime.now());
-                authSessionRepository.save(s);
-            }
-        });
+    public ResponseCookie logout(String refreshOpaque) {
+        if (refreshOpaque != null && !refreshOpaque.isBlank()) {
+            String hash = tokenService.hashRefresh(refreshOpaque);
+            authSessionRepository.findByRefreshHash(hash).ifPresent(s -> {
+                if (s.getRevokedAt() == null) {
+                    s.setRevokedAt(LocalDateTime.now());
+                    authSessionRepository.save(s);
+                }
+            });
+        }
+        // 삭제용 쿠키 반환
+        return tokenService.createLogoutCookie();
     }
 
     @Transactional
@@ -191,85 +194,133 @@ public class AuthService {
         if (userRepository.existsByNickname(req.nickname())) {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 존재하는 닉네임입니다.");
         }
-
-
-        var now = LocalDateTime.now();
-        //약관 동의 처리
-        // 1. 요청된 약관 ID 중복 제거 및 추출
-        var consentDtos = req.consentDtos();
-
-        Map<Long, Boolean> uniqueConsentMap =
-                consentDtos.stream().collect(
-                        Collectors.toMap(
-                                SignUpReq.PolicyConsentDto::policyId,
-                                SignUpReq.PolicyConsentDto::agreed,
-                                (a, b) -> b // 중복이면 마지막 값 사용
-                        ));
-
-        var policyIds = uniqueConsentMap.keySet().stream().toList();
-        // 2. DB에서 약관 조회
-        var policies = policyRepository.findAllById(policyIds);
-
-        //존재 하지 않는 약관
-        if (policies.size() != policyIds.size()) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "존재하지 않는 약관이 포함되어 있습니다.");
-        }
-
-        Map<Long, Policy> policyMap = policies.stream()
-                .collect(Collectors.toMap(Policy::getId, p -> p));
-        // 약관 유효성 및 필수 동의여부
-        List<Policy> activePolicies = policyRepository.findActiveLatestByLocale("ko-KR", now);
-
-        var requiredPolicyIds = activePolicies.stream()
-                .filter(p -> Boolean.TRUE.equals(p.getRequired()))
-                .map(Policy::getId)
-                .toList();
-
-
-        for (var requiredId : requiredPolicyIds) {
-            Policy p = policyMap.get(requiredId);
-
-            // A. 발행 상태 및 기간 확인
-            if (!"PUBLISHED".equals(p.getStatus())) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "발행되지 않은 약관입니다: " + p.getType());
-            }
-            if (p.getEffectiveAt() == null || p.getEffectiveAt().isAfter(now)) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "아직 시행되지 않은 약관입니다: " + p.getType());
-            }
-
-            // B. 유저가 '동의(true)' 했는지 확인하여 필수 약관 체크리스트에 추가
-            if (!Boolean.TRUE.equals(uniqueConsentMap.get(requiredId))) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "필수 약관에 모두 동의해야 합니다.");
-            }
-        }
-
         //유저 정보
         User user = UserInsertReq.
                 fromUser(req.email(), req.address(), req.addressDetail(), req.nickname(), passwordEncoder.encode(req.password()), req.birth());
-
         user.setStatus("ACTIVE");
-
         User savedUser = userRepository.save(user);
 
 
-        var consentEntities = activePolicies.stream()
-                .map(p -> {
-                            boolean agreed = Boolean.TRUE.equals(uniqueConsentMap.get(p.getId()));
-
-                            return UserConsent.builder()
-                                    .user(savedUser)
-                                    .policy(p)
-                                    .consentType(p.getType())
-                                    .status(agreed)
-                                    .given_at(agreed ? now : null)
-                                    .revoked_at(null)
-                                    .build();
-                        }
-                ).toList();
-
-        userconsentRepository.saveAll(consentEntities);
+        saveConsents(savedUser, req.consentDtos());
 
         return req.nickname();
+    }
+
+
+    @Transactional
+    public IssueResult processSocialLogin(PendingSocialAuth pending, SocialCompleteReq req) {
+
+        // 1) 같은 소셜 계정이 이미 있으면 로그인
+        Optional<User> existingSocial = userRepository
+                .findByProviderAndProviderUserId(pending.getProvider(), pending.getProviderUserId());
+
+        if (existingSocial.isPresent()) {
+            return issueToken(existingSocial.get().getId());
+        }
+
+        // 2) 신규 소셜 계정인데, 이메일이 이미 존재하면 "자동 병합 금지"
+        //    (이메일이 null일 수도 있으니 체크)
+        if (pending.getProviderEmail() != null && !pending.getProviderEmail().isBlank()) {
+            boolean emailExists = userRepository.existsByEmail(pending.getProviderEmail());
+            if (emailExists) {
+                // 여기서 provider 이동(덮어쓰기) 대신 "충돌"로 처리
+                throw new BusinessException(ErrorCode.CONFLICT,
+                        "이미 존재하는 이메일입니다. 기존 방식으로 로그인하거나 계정 연결을 진행하세요.");
+            }
+        }
+
+        // 3) 완전 신규 가입
+        User newUser = User.builder()
+                .email(pending.getProviderEmail()) // LINE profile이면 null일 수 있음 -> 정책적으로 허용/불허 결정 필요
+                .nickname(req.additionalInfo().nickname())
+                .birth(req.additionalInfo().birth())
+                .address(req.additionalInfo().address())
+                .addressDetail(req.additionalInfo().addressDetail())
+                .provider(pending.getProvider())
+                .providerUserId(pending.getProviderUserId())
+                .status("ACTIVE")
+                .build();
+
+        User savedUser = userRepository.save(newUser);
+
+        ROLE[] rolesArr = req.additionalInfo().role();
+        if (rolesArr == null || rolesArr.length == 0) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "role이 비어있습니다.");
+        }
+
+        for (ROLE r : rolesArr) {
+            String roleCode = r.name();
+
+            Roles role = roleRepository.findByCode(r)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, "존재하지 않는 role: " + r));
+
+            userRolesRepository.save(UserRoles.builder().user(savedUser).role(role).build());
+        }
+
+        saveConsents(savedUser, req.consentDtos());
+
+        return issueToken(savedUser.getId());
+    }
+
+    private void saveConsents(User user, List<SignUpReq.PolicyConsentDto> consentDtos) {
+        if (consentDtos == null || consentDtos.isEmpty()) {
+            // 약관 동의가 아예 없는 경우 (정책상 허용 안되면 여기서 에러 처리)
+            // 필수 약관이 있다면 아래 검증 로직에서 걸러지므로 일단 진행
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        // 1. 요청 데이터 Map 변환 (중복 제거)
+        Map<Long, Boolean> uniqueConsentMap = consentDtos.stream()
+                .collect(Collectors.toMap(
+                        SignUpReq.PolicyConsentDto::policyId,
+                        SignUpReq.PolicyConsentDto::agreed,
+                        (oldVal, newVal) -> newVal // 중복 시 새 값 사용
+                ));
+
+        // 2. DB에서 요청된 약관 조회 및 존재 여부 확인
+        var policyIds = uniqueConsentMap.keySet().stream().toList();
+        if (!policyIds.isEmpty()) {
+            var policies = policyRepository.findAllById(policyIds);
+            if (policies.size() != policyIds.size()) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "존재하지 않는 약관 ID가 포함되어 있습니다.");
+            }
+        }
+
+        // 3. 현재 유효한(Active) 약관 목록 조회 (필수 약관 체크용)
+        // locale은 상황에 따라 user.getLocale() 등으로 변경 가능
+        List<Policy> activePolicies = policyRepository.findActiveLatestByLocale("ko-KR", now);
+
+        // 4. 필수 약관 동의 여부 검증
+        // (Active한 약관 중 required가 true인 것들은 반드시 uniqueConsentMap에 true로 있어야 함)
+        for (Policy p : activePolicies) {
+            if (Boolean.TRUE.equals(p.getRequired())) {
+                Boolean userAgreed = uniqueConsentMap.get(p.getId());
+                if (!Boolean.TRUE.equals(userAgreed)) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "필수 약관에 동의해야 합니다: " + p.getType());
+                }
+            }
+        }
+
+        // 5. UserConsent 엔티티 생성 및 저장
+        // (요청온 것만 저장할지, Active한 모든 약관에 대해 저장할지 결정 필요.
+        // 보통은 Active한 정책 기준으로 저장합니다.)
+        List<UserConsent> consentEntities = activePolicies.stream()
+                .map(p -> {
+                    boolean agreed = Boolean.TRUE.equals(uniqueConsentMap.get(p.getId()));
+                    return UserConsent.builder()
+                            .user(user) // 넘겨받은 User 객체 사용
+                            .policy(p)
+                            .consentType(p.getType())
+                            .status(agreed)
+                            .given_at(agreed ? now : null)
+                            .build();
+                })
+                .toList();
+
+        if (!consentEntities.isEmpty()) {
+            userconsentRepository.saveAll(consentEntities);
+        }
     }
 
     public void PasswordChange(AuthController.ChangeReq req, Long id) {
@@ -289,7 +340,7 @@ public class AuthService {
 
     public boolean checkDup(String type, String value) {
         boolean exist = true;
-        if ("loginId".equals(type)) {
+        if ("email".equals(type)) {
             exist = userRepository.existsByEmail(value);
             return exist;
         } else if ("nickname".equals(type)) {
@@ -299,12 +350,13 @@ public class AuthService {
         return exist;
     }
 
+
 //    // 사용자 임시 비밀번호 생성 전 본인인증(6자리)
-//     @Transactional
-//     public void sendVerificationCode(String email) {
-//         // 1. 유저 존재 확인
-//         userRepository.findByEmail(email)
-//                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND,"해당 이메일의 사용자를 찾을 수 없습니다."));
+//    @Transactional
+//    public void sendVerificationCode(String email) {
+//        // 1. 유저 존재 확인
+//        userRepository.findByEmail(email)
+//                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "해당 이메일의 사용자를 찾을 수 없습니다."));
 //
 //         // 2. 6자리 난수 생성(인증 코드)
 //         String code = String.valueOf((int)(Math.random() * 899999) + 100000);
@@ -365,13 +417,6 @@ public class AuthService {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 
-    // TODO :  accessToken 생성 + refreshOpaque 발급 + refresh쿠키 생성
-    public IssueResult issueTokens(Long userId) {
-        return null;
-    }
-
-    public record AuthResult(String accessToken, String refreshOpaque) {
-    }
 
     public record IssueResult(String accessToken, ResponseCookie refreshCookie) {
     }

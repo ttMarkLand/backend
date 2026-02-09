@@ -1,0 +1,4 @@
+package com.example.demo.domain.auth.dto;
+
+public record SocialLoginResponse(String accessToken) {
+}
