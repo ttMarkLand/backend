@@ -28,7 +28,7 @@ public class Roles extends BasePkEntity {
 //              ACCOUNT_ADMINCOUNSELOR/
 //              MASTER
 
-//    name	    표시명	                VARCHAR(50)	    NOT NULL
+    //    name	    표시명	                VARCHAR(50)	    NOT NULL
     @Enumerated(EnumType.STRING)
     @Column(name = "code", nullable = false, length = 50, unique = true)
     private ROLE code;

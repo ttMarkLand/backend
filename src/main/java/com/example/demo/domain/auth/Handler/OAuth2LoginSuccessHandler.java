@@ -1,11 +1,12 @@
 package com.example.demo.domain.auth.Handler;
 
 import com.example.demo.base.enums.OAuthProvider;
+import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 import com.example.demo.domain.auth.service.AuthService;
 import com.example.demo.domain.auth.service.PendingSocialAuthService;
+import com.example.demo.domain.user.Mapper.OAuth2UserInfoMapper;
 import com.example.demo.domain.user.dto.Oauth2UserInfoReq;
 import com.example.demo.domain.user.entity.User;
-import com.example.demo.domain.user.repository.OAuth2UserInfoMapperRegistry;
 import com.example.demo.domain.user.repository.UserRepository;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,6 +20,7 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -29,12 +31,13 @@ import java.util.Optional;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
+public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
-    private final OAuth2UserInfoMapperRegistry oAuth2UserInfoMapperRegistry;
     private final PendingSocialAuthService pendingSocialAuthService;
     private final UserRepository userRepository;
     private final AuthService authService;
+    private final OAuth2UserInfoMapper oAuth2UserInfoMapper;
+
     @Value("${app.front.social-complete-url}")
     private String frontCompleteUrl;
 
@@ -60,7 +63,7 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
             idTokenClaims = oidcUser.getIdToken().getClaims();
         }
 
-        Oauth2UserInfoReq info = oAuth2UserInfoMapperRegistry.get(provider).map(attributes, idTokenClaims);
+        Oauth2UserInfoReq info = oAuth2UserInfoMapper.map(provider, attributes, idTokenClaims);
         Optional<User> existingUser = userRepository.findByProviderAndProviderUserId(provider, info.providerUserId());
         if (existingUser.isPresent()) {
             // ==========================================

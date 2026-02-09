@@ -1,5 +1,6 @@
 package com.example.demo.domain.auth.service;
 
+import com.example.demo.base.enums.ROLE;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.dto.SignUpReq;
@@ -205,45 +206,60 @@ public class AuthService {
         return req.nickname();
     }
 
-    public IssueResult processSocialLogin(
-            PendingSocialAuth pending,
-            SocialCompleteReq req
-    ) {
-        User user = userRepository.findByProviderAndProviderUserId(pending.getProvider(), pending.getProviderUserId())
-                .orElseGet(() -> {
-                    // 2. 연동된 계정이 없다면 -> 이메일로 기존 가입자 찾기 (계정 통합)
-                    return userRepository.findByEmail(pending.getProviderEmail())
-                            .map(existingUser -> {
-                                // 2-A. 기존 계정 발견 -> 소셜 정보 업데이트 (통합)
-                                existingUser.updateSocialInfo(pending.getProvider(), pending.getProviderUserId());
-                                // (선택) 약관 동의가 추가로 필요한 경우 여기서 저장 로직 호출
-                                return existingUser;
-                            })
-                            .orElseGet(() -> {
-                                // 2-B. 아예 새로운 유저 -> 신규 가입
-                                User newUser = User.builder()
-                                        .email(pending.getProviderEmail())
-                                        .nickname(req.additionalInfo().nickname())
-                                        .birth(req.additionalInfo().birth())
-                                        .address(req.additionalInfo().address())
-                                        .addressDetail(req.additionalInfo().addressDetail())
-                                        .provider(pending.getProvider())
-                                        .providerUserId(pending.getProviderUserId())
-                                        .status("ACTIVE")
-                                        .build();
 
-                                User savedUser = userRepository.save(newUser);
-                                Roles role = roleRepository.findByCode(req.additionalInfo().role())
-                                        .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR));
-                                userRolesRepository.save(UserRoles.builder().user(savedUser).role(role).build());
-                                // 신규 가입 시 약관 동의 저장 (별도 메서드로 분리 추천)
-                                saveConsents(savedUser, req.consentDtos());
+    @Transactional
+    public IssueResult processSocialLogin(PendingSocialAuth pending, SocialCompleteReq req) {
 
-                                return savedUser;
-                            });
-                });
-        return issueToken(user.getId());
+        // 1) 같은 소셜 계정이 이미 있으면 로그인
+        Optional<User> existingSocial = userRepository
+                .findByProviderAndProviderUserId(pending.getProvider(), pending.getProviderUserId());
 
+        if (existingSocial.isPresent()) {
+            return issueToken(existingSocial.get().getId());
+        }
+
+        // 2) 신규 소셜 계정인데, 이메일이 이미 존재하면 "자동 병합 금지"
+        //    (이메일이 null일 수도 있으니 체크)
+        if (pending.getProviderEmail() != null && !pending.getProviderEmail().isBlank()) {
+            boolean emailExists = userRepository.existsByEmail(pending.getProviderEmail());
+            if (emailExists) {
+                // 여기서 provider 이동(덮어쓰기) 대신 "충돌"로 처리
+                throw new BusinessException(ErrorCode.CONFLICT,
+                        "이미 존재하는 이메일입니다. 기존 방식으로 로그인하거나 계정 연결을 진행하세요.");
+            }
+        }
+
+        // 3) 완전 신규 가입
+        User newUser = User.builder()
+                .email(pending.getProviderEmail()) // LINE profile이면 null일 수 있음 -> 정책적으로 허용/불허 결정 필요
+                .nickname(req.additionalInfo().nickname())
+                .birth(req.additionalInfo().birth())
+                .address(req.additionalInfo().address())
+                .addressDetail(req.additionalInfo().addressDetail())
+                .provider(pending.getProvider())
+                .providerUserId(pending.getProviderUserId())
+                .status("ACTIVE")
+                .build();
+
+        User savedUser = userRepository.save(newUser);
+
+        ROLE[] rolesArr = req.additionalInfo().role();
+        if (rolesArr == null || rolesArr.length == 0) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "role이 비어있습니다.");
+        }
+
+        for (ROLE r : rolesArr) {
+            String roleCode = r.name();
+
+            Roles role = roleRepository.findByCode(r)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, "존재하지 않는 role: " + r));
+
+            userRolesRepository.save(UserRoles.builder().user(savedUser).role(role).build());
+        }
+
+        saveConsents(savedUser, req.consentDtos());
+
+        return issueToken(savedUser.getId());
     }
 
     private void saveConsents(User user, List<SignUpReq.PolicyConsentDto> consentDtos) {

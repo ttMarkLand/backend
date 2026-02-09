@@ -88,7 +88,8 @@ public class TossPaymentsClient {
             String orderId,
             String status,
             Long totalAmount
-    ) {}
+    ) {
+    }
 
     // 취소 응답은 Payment 객체(필드가 많음)로 내려오는데,
     // 지금은 보상취소 여부/상태 확인용으로 최소 필드만 받음.
@@ -97,5 +98,6 @@ public class TossPaymentsClient {
             String orderId,
             String status,
             Long totalAmount
-    ) {}
+    ) {
+    }
 }
