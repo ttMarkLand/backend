@@ -262,7 +262,7 @@ public class AuthService {
         for (ROLE r : rolesArr) {
             String roleCode = r.name();
 
-            Roles role = roleRepository.findByCode(r)
+            Roles role = rolesRepository.findByCode(r)
                     .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, "존재하지 않는 role: " + r));
 
             userRolesRepository.save(UserRoles.builder().user(savedUser).role(role).build());
