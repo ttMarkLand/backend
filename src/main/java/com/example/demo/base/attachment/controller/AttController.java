@@ -12,7 +12,7 @@ import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.course.dto.PresignDownloadReq;
 import com.example.demo.domain.course.dto.PresignDownloadRes;
-import com.example.demo.domain.order.expert.repository.ExpertAttRepository;
+import com.example.demo.domain.expert.repository.ExpertAttRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
