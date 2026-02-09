@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,18 +31,31 @@ public class ChatSessionService {
 
         ChatSession saved = chatSessionRepository.save(session);
 
-        // ✅ 상담사들에게 "새 상담요청" WS 알림
-        // - payload는 ChatMessage 형태를 써도 되고, 별도 DTO를 써도 됨
-        // - 여기선 최소 필드만 가진 맵으로 보냄 (프론트는 inquiries에서 sessionId(roomId)만 있으면 됨)
-        messagingTemplate.convertAndSend("/topic/admin/inquiries", java.util.Map.of(
-                "sessionId", saved.getId(),
-                "roomId", saved.getId(),
-                "senderType", "SYSTEM",
-                "senderUserId", userId,
-                "messageType", "TEXT",
-                "content", "새 상담 요청",
-                "createdAt", java.time.Instant.now().toString()
-        ));
+        // ✅ 커밋 이후에 상담사들에게 "새 상담요청" WS 알림
+        Runnable publish = () -> messagingTemplate.convertAndSend(
+                "/topic/admin/inquiries",
+                java.util.Map.of(
+                        "sessionId", saved.getId(),
+                        "roomId", saved.getId(),
+                        "senderType", "SYSTEM",
+                        "senderUserId", userId,
+                        "messageType", "TEXT",
+                        "content", "새 상담 요청",
+                        "createdAt", java.time.Instant.now().toString()
+                )
+        );
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    publish.run();
+                }
+            });
+        } else {
+            // 혹시 트랜잭션이 없으면 즉시 발송
+            publish.run();
+        }
 
         return new ChatSessionStartRes(
                 saved.getId(),
