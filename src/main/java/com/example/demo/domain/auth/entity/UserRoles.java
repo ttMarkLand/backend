@@ -26,55 +26,40 @@ import java.time.LocalDateTime;
 )
 /* 유저-역할 매핑테이블 */
 public class UserRoles extends BasePkEntity {
-//    변수명	            내용	        규격	            제약조건
-//    user_id	        유저 ID	    BIGINT	        PK, FK,  NOT NULL
-//    role_id	        역할 ID	    BIGINT	        PK, FK, NOT NULL
-//    granted_at	    행 생성일	DATETIME	    NOT NULL DEFAULT CURRENT_TIMESTAMP
 
-    // user_id BIGINT NOT NULL
-    @Column(name = "user_id", nullable = false)
-    private Long user_id;
+    // [수정] 단순 ID 필드는 읽기 전용으로 변경 (insertable = false, updatable = false 추가)
+    @Column(name = "user_id", nullable = false, insertable = false, updatable = false)
+    private Long userId;
 
-    // role_id BIGINT NOT NULL
-    @Column(name = "role_id", nullable = false)
-    private Long role_id;
+    // [수정] 단순 ID 필드는 읽기 전용으로 변경
+    @Column(name = "role_id", nullable = false, insertable = false, updatable = false)
+    private Long roleId;
 
-    // granted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     @Column(name = "granted_at", nullable = false)
-    private LocalDateTime granted_at;
+    private LocalDateTime grantedAt;
 
-    // FK(user_id) -> users(id) ON DELETE CASCADE
-    // user_id 컬럼을 쓰기 주인으로 두고, 연관관계는 읽기 전용으로 둠
+    // [수정] 연관관계 필드를 쓰기 가능하게 변경 (insertable, updatable 속성 제거)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "user_id",
             nullable = false,
-            insertable = false,
-            updatable = false,
             foreignKey = @ForeignKey(name = "fk_mapping_user")
     )
     private User user;
 
-    // FK(role_id) -> roles(id) ON DELETE CASCADE
+    // [수정] 연관관계 필드를 쓰기 가능하게 변경
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "role_id",
             nullable = false,
-            insertable = false,
-            updatable = false,
             foreignKey = @ForeignKey(name = "fk_mapping_role")
     )
     private Roles role;
 
     @PrePersist
     void prePersist() {
-        // ddl-auto=create 시 NULL로 들어가 NOT NULL 깨지는 케이스 방지
-        if (granted_at == null) {
-            granted_at = LocalDateTime.now();
+        if (grantedAt == null) {
+            grantedAt = LocalDateTime.now();
         }
     }
-
-/*  [comments]
-하나의 계정에 두개 이상 역할(권한)이 들어갈 수 있으므로 교차 테이블 생성.
- */
 }

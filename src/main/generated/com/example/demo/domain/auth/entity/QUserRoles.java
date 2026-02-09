@@ -24,18 +24,18 @@ public class QUserRoles extends EntityPathBase<UserRoles> {
 
     public final com.example.demo.base.entity.QBasePkEntity _super = new com.example.demo.base.entity.QBasePkEntity(this);
 
-    public final DateTimePath<java.time.LocalDateTime> granted_at = createDateTime("granted_at", java.time.LocalDateTime.class);
+    public final DateTimePath<java.time.LocalDateTime> grantedAt = createDateTime("grantedAt", java.time.LocalDateTime.class);
 
     //inherited
     public final NumberPath<Long> id = _super.id;
 
     public final QRoles role;
 
-    public final NumberPath<Long> role_id = createNumber("role_id", Long.class);
+    public final NumberPath<Long> roleId = createNumber("roleId", Long.class);
 
     public final com.example.demo.domain.user.entity.QUser user;
 
-    public final NumberPath<Long> user_id = createNumber("user_id", Long.class);
+    public final NumberPath<Long> userId = createNumber("userId", Long.class);
 
     public QUserRoles(String variable) {
         this(UserRoles.class, forVariable(variable), INITS);

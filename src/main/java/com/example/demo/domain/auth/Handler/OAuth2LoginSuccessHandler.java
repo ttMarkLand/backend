@@ -4,7 +4,7 @@ import com.example.demo.base.enums.OAuthProvider;
 import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 import com.example.demo.domain.auth.service.AuthService;
 import com.example.demo.domain.auth.service.PendingSocialAuthService;
-import com.example.demo.domain.user.Mapper.OidcUserInfoMapper;
+import com.example.demo.domain.user.Mapper.OAuth2UserInfoMapper;
 import com.example.demo.domain.user.dto.Oauth2UserInfoReq;
 import com.example.demo.domain.user.entity.User;
 import com.example.demo.domain.user.repository.UserRepository;
@@ -36,7 +36,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
     private final PendingSocialAuthService pendingSocialAuthService;
     private final UserRepository userRepository;
     private final AuthService authService;
-    private final OidcUserInfoMapper oidcUserInfoMapper;
+    private final OAuth2UserInfoMapper oAuth2UserInfoMapper;
 
     @Value("${app.front.social-complete-url}")
     private String frontCompleteUrl;
@@ -63,7 +63,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
             idTokenClaims = oidcUser.getIdToken().getClaims();
         }
 
-        Oauth2UserInfoReq info = oidcUserInfoMapper.map(provider, attributes, idTokenClaims);
+        Oauth2UserInfoReq info = oAuth2UserInfoMapper.map(provider, attributes, idTokenClaims);
         Optional<User> existingUser = userRepository.findByProviderAndProviderUserId(provider, info.providerUserId());
         if (existingUser.isPresent()) {
             // ==========================================

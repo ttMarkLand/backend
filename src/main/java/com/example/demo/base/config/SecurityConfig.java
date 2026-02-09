@@ -69,10 +69,6 @@ public class SecurityConfig {
                 )
                 .oauth2Login(oauth -> oauth
                         .successHandler(oAuth2LoginSuccessHandler)
-                ).oauth2ResourceServer(oauth2 -> oauth2
-                        // Spring Boot가 application.yml의 jwk-set-uri를 보고
-                        // 자동으로 구성한 JwtDecoder를 주입받아 사용합니다.
-                        .jwt(Customizer.withDefaults())
                 )
                 // 2. JWT 필터 순서 유지
                 .addFilterBefore(jwtfilter, UsernamePasswordAuthenticationFilter.class);
