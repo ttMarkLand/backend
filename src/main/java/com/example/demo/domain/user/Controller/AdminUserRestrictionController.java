@@ -8,6 +8,7 @@ import com.example.demo.domain.user.dto.AdminUserSanctionExtendReq;
 import com.example.demo.domain.user.dto.AdminUserSanctionListItemRes;
 import com.example.demo.domain.user.dto.AdminUserSanctionRes;
 import com.example.demo.domain.user.service.AdminUserRestrictionService;
+import com.example.demo.domain.user.service.UserSanctionExpiryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -21,11 +22,13 @@ public class AdminUserRestrictionController {
 
     private final AdminUserRestrictionService adminUserRestrictionService;
 
+    private final UserSanctionExpiryService userSanctionExpiryService;
+
     @GetMapping("/restrictions")
     public Page<AdminUserSanctionListItemRes> getList(
             @RequestParam(defaultValue = "false") boolean activeOnly,
             Pageable pageable,
-            @RequestHeader(value = "X-Debug", required = false) String debug, // optional, safe to remove
+            @RequestHeader(value = "X-Debug", required = false) String debug,
             @org.springframework.security.core.annotation.AuthenticationPrincipal CustomUserDetails me
     ) {
         requireLogin(me);

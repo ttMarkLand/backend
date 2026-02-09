@@ -8,6 +8,7 @@ public record AdminUserSanctionListItemRes(
         Long userId,
         String nickname,
         ReasonCode sanctionType,
+        LocalDateTime startedAt,
         LocalDateTime expiredAt,
         LocalDateTime releasedAt,
         String reason
