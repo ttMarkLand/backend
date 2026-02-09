@@ -45,6 +45,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // ✅ 공개 엔드포인트
                         .requestMatchers("/oauth2/**", "/login/**").permitAll()
+
+                        // SockJS/WebSocket handshake + SockJS transports
+                        .requestMatchers("/ws-chat/**").permitAll()
+
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/refresh",
