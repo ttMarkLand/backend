@@ -1,0 +1,30 @@
+-- V27 RECOVERY NOTE
+-- This migration previously failed (flyway_schema_history success=0) but columns were already applied in DB.
+-- To unblock Flyway validation, V27 is kept as a no-op and the real schema changes are moved to V28+.
+SELECT 1;
+
+-- [ORIGINAL INTENT - moved to V28]
+-- ALTER TABLE user_reports
+--   ADD COLUMN course_id BIGINT NULL AFTER post_id,
+--   ADD COLUMN reason_detail VARCHAR(50) NULL AFTER reason,
+--   ADD COLUMN policy_agreed TINYINT(1) NOT NULL DEFAULT 0 AFTER description,
+--   ADD COLUMN policy_agreed_at DATETIME NULL AFTER policy_agreed,
+--   ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'PENDING' AFTER created_at,
+--   ADD COLUMN handled_by_admin_id BIGINT NULL AFTER status,
+--   ADD COLUMN handled_at DATETIME NULL AFTER handled_by_admin_id,
+--   ADD COLUMN admin_memo TEXT NULL AFTER handled_at,
+--   ADD COLUMN action_type VARCHAR(30) NULL AFTER admin_memo,
+--   ADD COLUMN action_ref_id BIGINT NULL AFTER action_type,
+--   ADD COLUMN dedupe_key VARCHAR(120) NULL AFTER action_ref_id,
+--   ADD COLUMN created_ip VARCHAR(45) NULL AFTER dedupe_key,
+--   ADD COLUMN user_agent VARCHAR(255) NULL AFTER created_ip;
+--
+-- ALTER TABLE user_reports
+--   ADD CONSTRAINT fk_user_reports_course
+--   FOREIGN KEY (course_id) REFERENCES courses(id);
+--
+-- ALTER TABLE user_reports
+--   ADD CONSTRAINT chk_user_reports_exactly_one_target
+--   CHECK (
+--     (post_id IS NOT NULL) + (target_id IS NOT NULL) + (course_id IS NOT NULL) = 1
+--   );

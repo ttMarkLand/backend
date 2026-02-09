@@ -7,6 +7,7 @@ public interface AdminUserSanctionListRow {
     String getNickName();
 
     String getSanctionType();
+    LocalDateTime getStartedAt();
     LocalDateTime getExpiredAt();
     LocalDateTime getReleasedAt();
 

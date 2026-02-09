@@ -127,6 +127,7 @@ public class AdminUserRestrictionService {
                 row.getUserId(),
                 row.getNickName(),
                 toReasonCodeOrNone(row.getSanctionType()),
+                row.getStartedAt(),
                 row.getExpiredAt(),
                 row.getReleasedAt(),
                 row.getReason()
