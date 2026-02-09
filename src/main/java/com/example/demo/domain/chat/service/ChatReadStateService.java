@@ -3,9 +3,9 @@ package com.example.demo.domain.chat.service;
 import com.example.demo.domain.chat.document.ChatReadState;
 import com.example.demo.domain.chat.repository.mongo.ChatMessageMongoRepository;
 import com.example.demo.domain.chat.repository.mongo.ChatReadStateRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
@@ -26,11 +26,16 @@ public class ChatReadStateService {
                         .updatedAt(Instant.EPOCH)
                         .build());
 
+        // lastReadAt이 뒤로 가면 안됨(레이스/지연 패킷 대비)
+        Instant prev = state.getLastReadAt() == null ? Instant.EPOCH : state.getLastReadAt();
+        Instant nextLastReadAt = (readAt != null && readAt.isAfter(prev)) ? readAt : prev;
+
         ChatReadState saved = ChatReadState.builder()
                 .id(state.getId())
                 .roomId(state.getRoomId())
                 .userId(state.getUserId())
-                .lastReadAt(readAt)
+                .lastReadAt(nextLastReadAt)
+                .updatedAt(Instant.now())
                 .build();
 
         readStateRepository.save(saved);
@@ -44,11 +49,14 @@ public class ChatReadStateService {
     @Transactional
     public void touchSenderReadAt(Long roomId, Long senderUserId, Instant createdAt) {
         // 보낸 사람은 메시지 보낸 시각까지 읽은 것으로 처리
-        touchReadAt(roomId, senderUserId, createdAt);
+        touchReadAt(roomId, senderUserId, createdAt != null ? createdAt : Instant.now());
     }
 
+    @Transactional(readOnly = true)
     public long getUnreadCount(Long roomId, Long userId) {
-        Instant lastReadAt = readStateRepository.findByRoomIdAndUserId(roomId, userId)
+        String id = ChatReadState.makeId(roomId, userId);
+
+        Instant lastReadAt = readStateRepository.findById(id)
                 .map(ChatReadState::getLastReadAt)
                 .orElse(Instant.EPOCH);
 

@@ -32,6 +32,9 @@ public class ChatStompController {
 
     @MessageMapping("/chat/send/{roomId}")
     public void sendChat(@DestinationVariable Long roomId, ChatMessagePayload payload, Authentication auth) {
+        System.out.println("[sendChat] roomId=" + roomId
+                + " principalId=" + payload.senderUserId()
+                + " authorities=" + auth.getAuthorities());
 
         if (auth == null || !(auth.getPrincipal() instanceof CustomUserDetails cud)) {
             return;

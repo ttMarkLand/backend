@@ -4,9 +4,11 @@ import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.chat.document.ChatReadState;
 import com.example.demo.domain.chat.dto.ChatSessionListItemRes;
 import com.example.demo.domain.chat.dto.ChatSessionStartRes;
+import com.example.demo.domain.chat.repository.ChatSessionRepository;
 import com.example.demo.domain.chat.service.ChatReadStateService;
 import com.example.demo.domain.chat.service.ChatSessionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -49,9 +51,9 @@ public class ChatSessionController {
     // 상담사: inbox 목록 + unreadCount
     @GetMapping("/counselor/inbox")
     public List<ChatSessionListItemRes> counselorInbox(
-            @AuthenticationPrincipal CustomUserDetails user
+            @AuthenticationPrincipal CustomUserDetails cud
     ) {
-        return chatSessionService.counselorInbox(user.getId());
+        return chatSessionService.counselorInbox(cud.getId());
     }
 
     // 읽음 처리

@@ -75,8 +75,8 @@ public class ChatController {
         // 관리자 채널(상담 요청 목록용)
         messagingTemplate.convertAndSend("/topic/admin/inquiries", response);
 
-        // 학생 개인채널(채팅방 화면 갱신용
-        messagingTemplate.convertAndSend("/topic/chat/" + senderId, response);
+        // 학생 개인채널(채팅방 화면 갱신용, 세션 토픽 하나로만 구독)
+        messagingTemplate.convertAndSend("/topic/chat/session/" + request.getSessionId(), response);
     }
 
     @MessageMapping("/inquiry/reply/{studentId}")
@@ -85,6 +85,11 @@ public class ChatController {
                              Principal principal){
         CustomUserDetails cud = requireCustomUserDetails(principal);
         Long counselorId = cud.getId();
+
+        Long realStudentId = chatService.getStudentIdBySessionId(request.getSessionId());
+        if (!Objects.equals(realStudentId, studentId)) {
+            throw new MessageDeliveryException("studentId mismatch with sessionId");
+        }
 
         ChatMessage savedDoc = chatService.saveMessage(
                 request.getSessionId(), // DTO에서 가져온 세션 ID
@@ -97,8 +102,7 @@ public class ChatController {
 
         ChatMessageDto response = ChatMessageDto.from(savedDoc);
 
-        // 상담사 답변만의 특수 로직: 학생 방에만 뿌린다 (관리자 알림 X)
-        messagingTemplate.convertAndSend("/topic/chat/" + studentId, response);
+        messagingTemplate.convertAndSend("/topic/chat/session/" + request.getSessionId(), response);
     }
 
     // ====== 공통 유틸 ======

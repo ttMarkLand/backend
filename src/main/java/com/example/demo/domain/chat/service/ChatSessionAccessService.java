@@ -4,7 +4,10 @@ import com.example.demo.domain.chat.dto.ChatSessionAccessView;
 import com.example.demo.domain.chat.entity.ChatSession;
 import com.example.demo.domain.chat.repository.ChatSessionRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -37,5 +40,26 @@ public class ChatSessionAccessService {
             return canCounselorSubscribe(session, myUserId);
         }
         return canStudentSubscribe(session, myUserId);
+    }
+
+    public boolean canReadMessage(ChatSessionAccessView session, boolean isCounselor, boolean isAdmin, Long myUserId) {
+        if (myUserId == null) return false;
+
+        // (선택) 관리자면 모든 방 허용
+        if (isAdmin) return true;
+
+        // 학생(비상담사): 본인 방만
+        if (!isCounselor) {
+            return Objects.equals(session.userId(), myUserId);
+        }
+
+        // 상담사: 배정된 방만
+        return session.counselorId() != null && Objects.equals(session.counselorId(), myUserId);
+    }
+
+    public void assertCanRead(ChatSessionAccessView session, boolean isCounselor, boolean isAdmin, Long myUserId) {
+        if (!canReadMessage(session, isCounselor, isAdmin, myUserId)) {
+            throw new AccessDeniedException("forbidden: cannot read messages. roomId=" + session.id() + ", userId=" + myUserId);
+        }
     }
 }

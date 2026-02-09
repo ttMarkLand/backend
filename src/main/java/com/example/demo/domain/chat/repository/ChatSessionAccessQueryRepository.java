@@ -29,7 +29,7 @@ public class ChatSessionAccessQueryRepository {
     // 학생이 소유하고 있는 방인지
     public boolean isStudentRoom(Long roomId, Long studentId) {
         String sql = """
-            SELECT count(1) FROM chat_rooms WHERE id = :roomId AND student_id = :studentId
+            SELECT count(1) FROM chat_session WHERE id = :roomId AND user_id = :studentId
             """;
         return exists(sql, Map.of("roomId", roomId, "studentId", studentId));
     }
@@ -37,7 +37,7 @@ public class ChatSessionAccessQueryRepository {
     // 상담사가 참가(구독)한 방인지
     public boolean isCounselorAssignedRoom(Long roomId, Long counselorId){
         String sql = """
-            SELECT count(1) FROM chat_rooms WHERE id = :roomId AND counselor_id = :counselorId
+            SELECT count(1) FROM chat_session WHERE id = :roomId AND counselor_id = :counselorId
             """;
         return exists(sql, Map.of("roomId", roomId, "counselorId", counselorId));
     }
@@ -46,7 +46,7 @@ public class ChatSessionAccessQueryRepository {
     public boolean isCounselorActiveRoom(Long roomId, Long counselorId) {
         String sql = """
             SELECT count(1)
-            FROM chat_rooms
+            FROM chat_session
             WHERE id = :roomId
               AND counselor_id = :counselorId
               AND status = 'ACTIVE'
@@ -57,7 +57,7 @@ public class ChatSessionAccessQueryRepository {
     // 채팅방 상태가 "ACTIVE"인 채팅방인지
     public boolean isRoomActive(Long roomId) {
         String sql = """
-            SELECT count(1) FROM chat_rooms WHERE id = :roomId AND status = 'ACTIVE'
+            SELECT count(1) FROM chat_session WHERE id = :roomId AND status = 'ACTIVE'
             """;
         return exists(sql, Map.of("roomId", roomId));
     }

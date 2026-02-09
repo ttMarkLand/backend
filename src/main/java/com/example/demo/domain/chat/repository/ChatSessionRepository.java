@@ -35,4 +35,7 @@ public interface ChatSessionRepository extends JpaRepository<ChatSession, Long> 
         order by s.createdAt desc
     """)
     List<ChatSession> findCounselorInbox(@Param("counselorId") Long counselorId);
+
+    @Query("select s.userId from ChatSession s where s.id = :sessionId")
+    Optional<Long> findUserIdBySessionId(@Param("sessionId") Long sessionId);
 }

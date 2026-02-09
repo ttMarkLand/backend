@@ -1,12 +1,15 @@
 package com.example.demo.domain.chat.service;
 
 import com.example.demo.domain.chat.document.ChatMessage;
+import com.example.demo.domain.chat.repository.ChatSessionRepository;
 import com.example.demo.domain.chat.repository.mongo.ChatMessageMongoRepository;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.messaging.MessageDeliveryException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -17,6 +20,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ChatService {
 
+    private final ChatSessionRepository chatSessionRepository;
     private final ChatMessageMongoRepository chatMessageMongoRepository;
     private final MongoTemplate mongoTemplate;
 
@@ -47,6 +51,22 @@ public class ChatService {
         Update update = new Update().addToSet("readUserIds", userId);
 
         mongoTemplate.updateMulti(query, update, ChatMessage.class);
+    }
+
+    @Transactional(readOnly = true)
+    public Long getStudentIdBySessionId(Long sessionId) {
+        if (sessionId == null) {
+            throw new MessageDeliveryException("sessionId is required");
+        }
+
+        Long studentId = chatSessionRepository.findUserIdBySessionId(sessionId)
+                .orElseThrow(() -> new MessageDeliveryException("chat session not found: " + sessionId));
+
+        if (studentId == null) {
+            throw new MessageDeliveryException("studentId is null for sessionId: " + sessionId);
+        }
+
+        return studentId;
     }
 
 }
