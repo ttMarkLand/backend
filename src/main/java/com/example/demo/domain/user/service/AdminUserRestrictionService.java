@@ -27,7 +27,8 @@ public class AdminUserRestrictionService {
 
     @Transactional(readOnly = true)
     public Page<AdminUserSanctionListItemRes> getAdminSanctionList(boolean activeOnly, Pageable pageable) {
-        return userSanctionsRepository.findAdminSanctionList(activeOnly, pageable)
+        LocalDateTime now = LocalDateTime.now();
+        return userSanctionsRepository.findAdminSanctionList(activeOnly, now, pageable)
                 .map(this::toListItemRes);
     }
 
@@ -37,23 +38,25 @@ public class AdminUserRestrictionService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "sanctionType cannot be NONE for restrict");
         }
 
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiredAt = now.plusDays(req.durationDays());
+
+        // ✅ 자동만료(배치) 주기 사이의 경계 상황을 피하려고 "진짜 활성"만 재사용
+        // - releasedAt is null && expiredAt > now 인 것만 가져옴
         UserSanctions sanctions = userSanctionsRepository
-                .findTopByUserIdAndReleasedAtIsNullOrderByExpiredAtDesc(userId)
+                .findTopActiveByUserId(userId, now)
                 .orElseGet(() -> {
                     UserSanctions created = newUserSanctionsInstance();
                     created.setUserId(userId);
                     return created;
                 });
 
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime expiredAt = now.plusDays(req.durationDays());
-
         sanctions.setAdminId(adminId);
         sanctions.setSanctionType(req.sanctionType().name());
         sanctions.setExpiredAt(expiredAt);
         sanctions.setReleasedAt(null);
 
-        if(req.reason() != null && !req.reason().isBlank()) {
+        if (req.reason() != null && !req.reason().isBlank()) {
             sanctions.setReason(req.reason().trim());
         }
 
@@ -69,13 +72,15 @@ public class AdminUserRestrictionService {
 
     @Transactional
     public AdminUserSanctionRes extend(Long userId, AdminUserSanctionExtendReq req, Long adminId) {
+        LocalDateTime now = LocalDateTime.now();
+
+        // ✅ 만료(expiredAt <= now)된 건은 "활성"이 아니므로 연장 불가
         UserSanctions sanctions = userSanctionsRepository
-                .findTopByUserIdAndReleasedAtIsNullOrderByExpiredAtDesc(userId)
+                .findTopActiveByUserId(userId, now)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "활성 제재가 없어 기간 연장을 할 수 없습니다."));
 
-        LocalDateTime now = LocalDateTime.now();
         LocalDateTime base = sanctions.getExpiredAt();
-        if (base == null || base.isBefore(now)) base = now;
+        if (base == null || !base.isAfter(now)) base = now;
 
         sanctions.setExpiredAt(base.plusDays(req.extendDays()));
         sanctions.setAdminId(adminId);
@@ -96,11 +101,14 @@ public class AdminUserRestrictionService {
 
     @Transactional
     public AdminUserSanctionRes release(Long userId, Long adminId) {
+        LocalDateTime now = LocalDateTime.now();
+
+        // ✅ 만료된 건(expiredAt <= now)은 자동만료 배치가 처리할 대상이므로
+        // 수동 해제는 "진짜 활성"에만 적용
         UserSanctions sanctions = userSanctionsRepository
-                .findTopByUserIdAndReleasedAtIsNullOrderByExpiredAtDesc(userId)
+                .findTopActiveByUserId(userId, now)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "활성 제재가 존재하지 않아 해제할 수 없습니다."));
 
-        LocalDateTime now = LocalDateTime.now();
         sanctions.setReleasedAt(now);
         sanctions.setAdminId(adminId);
 
