@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -25,15 +26,15 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-        select o
-        from Order o
-        join com.example.demo.domain.order.entity.CourseOrderItem i
-          on i.orderId = o.id
-        where o.userId = :userId
-          and o.status = :status
-          and i.courseId = :courseId
-        order by o.id desc
-    """)
+                select o
+                from Order o
+                join com.example.demo.domain.order.entity.CourseOrderItem i
+                  on i.orderId = o.id
+                where o.userId = :userId
+                  and o.status = :status
+                  and i.courseId = :courseId
+                order by o.id desc
+            """)
     List<Order> findPendingByUserAndCourseForUpdate(
             @Param("userId") Long userId,
             @Param("courseId") Long courseId,
@@ -48,4 +49,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.orderCode = :orderCode")
     Optional<Order> findByOrderCodeForUpdate(@Param("orderCode") String orderCode);
+
+
 }

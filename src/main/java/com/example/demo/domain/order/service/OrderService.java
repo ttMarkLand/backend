@@ -17,16 +17,25 @@ import com.example.demo.domain.order.dto.*;
 import com.example.demo.domain.order.entity.CourseOrderItem;
 import com.example.demo.domain.order.entity.Order;
 import com.example.demo.domain.order.repository.CourseOrderItemRepository;
+import com.example.demo.domain.order.repository.OrderQueryRepository;
 import com.example.demo.domain.order.repository.OrderRepository;
 import com.example.demo.domain.order.toss.TossPaymentsClient;
+import com.example.demo.domain.payment.entity.Payment;
+import com.example.demo.domain.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +46,8 @@ public class OrderService {
     private final UserEntitlementRepository userEntitlementRepository;
     private final UserEntitlementAccessRepository userEntitlementAccessRepository;
     private final CourseRepository courseRepository;
-
+    private final PaymentRepository paymentRepository;
+    private final OrderQueryRepository orderQueryRepository;
 
     // QueryDSL 쿠폰 검증/사용 처리
     private final CouponCartQueryRepository couponCartQueryRepository;
@@ -330,5 +340,79 @@ public class OrderService {
         // order.setFailedAt(LocalDateTime.now());
 
         orderRepository.save(order);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderListRes> getOrderList(SearchFilterReq req, Pageable pageable) {
+
+        // 1) Order 페이징 조회
+        Page<Order> page = orderQueryRepository.searchOrders(req, pageable);
+        List<Order> orders = page.getContent();
+
+        // 빈 페이지면 바로 반환
+        if (orders.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, page.getTotalElements());
+        }
+
+        // 2) orderIds 추출
+        List<Long> orderIds = orders.stream().map(Order::getId).toList();
+
+        // 3) Payment를 한 번에 조회 (N+1 방지)
+        List<Payment> payments = paymentRepository.findByOrderIdIn(orderIds);
+
+        // 4) 주문당 대표 Payment 1건 선택
+        //    기준은 너가 정해야 함: (예) paidAt 최신 1건
+        Map<Long, Payment> paymentByOrderId = new HashMap<>();
+        for (Payment p : payments) {
+            Long oid = p.getOrderId();
+            Payment prev = paymentByOrderId.get(oid);
+
+            if (prev == null) {
+                paymentByOrderId.put(oid, p);
+                continue;
+            }
+
+            // 최신 paidAt 우선 (paidAt이 null일 수도 있으면 null 처리)
+            LocalDateTime prevTime = prev.getCompletedAt() != null ? prev.getCompletedAt() : prev.getRequestedAt();
+            LocalDateTime curTime = p.getCompletedAt() != null ? p.getCompletedAt() : p.getRequestedAt();
+
+
+            boolean curIsNewer =
+                    prevTime == null ? (curTime != null) :
+                            (curTime != null && curTime.isAfter(prevTime));
+
+            if (curIsNewer) {
+                paymentByOrderId.put(oid, p);
+            }
+        }
+
+        // 5) OrderListRes 조립
+        List<OrderListRes> content = orders.stream()
+                .map(o -> {
+                    Payment pay = paymentByOrderId.get(o.getId());
+
+                    return new OrderListRes(
+                            o.getOrderCode(),
+                            o.getUserId(),
+                            o.getStatus(),
+                            o.getOrderedAt(),
+
+                            o.getTotalAmount(),
+                            o.getDiscountAmount(),
+                            o.getPaidAmount(),
+
+                            o.getCouponId(),
+                            o.getDiscountPercent(),
+
+                            pay == null ? null : String.valueOf(pay.getProvider()),
+                            pay == null ? null : String.valueOf(pay.getStatus()),
+                            pay == null ? null : pay.getCompletedAt()
+                    );
+                })
+                .toList();
+
+        return new PageImpl<>(content, pageable, page.getTotalElements());
+
+
     }
 }
