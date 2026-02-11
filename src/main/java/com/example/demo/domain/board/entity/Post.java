@@ -23,6 +23,8 @@ import java.time.LocalDateTime;
 )
 // [핵심] 부모의 "id" 컬럼 매핑을 "post_id"로 재정의
 @AttributeOverride(name = "id", column = @Column(name = "post_id"))
+@Builder
+@AllArgsConstructor
 public class Post extends BasePkEntity {
 
 
