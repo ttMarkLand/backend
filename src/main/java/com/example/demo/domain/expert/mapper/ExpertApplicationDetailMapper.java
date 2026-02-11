@@ -1,4 +1,4 @@
-package com.example.demo.domain.expert.mapping;
+package com.example.demo.domain.expert.mapper;
 
 import com.example.demo.domain.expert.dto.ExpertApplyReq;
 import com.example.demo.domain.expert.entity.ExpertApplicationDetail;
