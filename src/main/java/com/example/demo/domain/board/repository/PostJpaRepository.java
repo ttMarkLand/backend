@@ -15,13 +15,21 @@ public interface PostJpaRepository extends JpaRepository<Post, Long> {
     @Query("select p from Post p where p.id = :id and p.deletedAt is null")
     Optional<Post> findActiveById(@Param("id") Long id);
 
-    @Query("select p from Post p " +
-            "where p.deletedAt is null " +
-            "and p.boardId = :boardId " +
-            "and ( :q is null or :q = '' " +
-            "      or lower(p.title) like lower(concat('%', :q, '%')) " +
-            "      or lower(cast(p.content as string)) like lower(concat('%', :q, '%')) )")
-    Page<Post> searchActive(@Param("boardId") Long boardId, @Param("q") String q, Pageable pageable);
+    @Query("""
+            select p
+            from Post p
+            where p.boardId = :boardId
+              and p.deletedAt is null
+              and (
+                   :q is null or :q = '' or
+                   lower(p.title) like lower(concat('%', :q, '%')) or
+                   p.content like concat('%', :q, '%')
+              )
+            order by p.createdAt desc
+            """)
+    Page<Post> searchActive(@Param("boardId") Long boardId,
+                            @Param("q") String q,
+                            Pageable pageable);
 
     @Modifying
     @Query("update Post p set p.deletedAt = CURRENT_TIMESTAMP where p.id = :id and p.deletedAt is null")

@@ -29,6 +29,30 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(body);
     }
 
+    // [추가] IllegalArgumentException -> 400/403/404로 변환 (서비스 레이어에서 간단히 사용하기 위함)
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException e, HttpServletRequest req) {
+        String msg = (e.getMessage() == null) ? "" : e.getMessage();
+
+        ErrorCode code;
+        if (msg.contains("FORBIDDEN")) {
+            code = ErrorCode.FORBIDDEN;
+        } else if (msg.contains("NOT_FOUND") || msg.contains("DELETED")) {
+            code = ErrorCode.RESOURCE_NOT_FOUND;
+        } else {
+            code = ErrorCode.BAD_REQUEST;
+        }
+
+        ErrorResponse body = ErrorResponse.of(
+                code,
+                msg.isBlank() ? code.defaultMessage() : msg,
+                code.status(),
+                req.getRequestURI()
+        );
+
+        return ResponseEntity.status(code.status()).body(body);
+    }
+
     // 2) @Valid 검증 실패 처리 (요청 DTO validation)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e, HttpServletRequest req) {

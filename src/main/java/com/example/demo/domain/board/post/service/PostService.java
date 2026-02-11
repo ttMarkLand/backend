@@ -27,7 +27,6 @@ public class PostService implements PostUseCase {
                 .title(cmd.title())
                 .content(cmd.content())
                 .build();
-
         return postRepo.save(post).getId();
     }
 
