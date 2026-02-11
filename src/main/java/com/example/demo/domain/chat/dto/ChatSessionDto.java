@@ -6,6 +6,7 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 
 @Getter
 @Setter
@@ -25,7 +26,7 @@ public class ChatSessionDto {
 
     private String endedBy;
 
-    private LocalDateTime queuedAt;
+    private ZonedDateTime queuedAt;
 
     private LocalDateTime assignedAt;
 

@@ -1,7 +1,7 @@
 plugins {
-    id 'java'
-    id 'org.springframework.boot' version '3.3.7'
-    id 'io.spring.dependency-management' version '1.1.7'
+	id 'java'
+	id 'org.springframework.boot' version '3.3.7'
+	id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'io.final.project'
@@ -9,94 +9,92 @@ version = '0.0.1-SNAPSHOT'
 description = 'language-education for users'
 
 java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
-    }
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
 }
 
 configurations {
-    compileOnly {
-        extendsFrom annotationProcessor
-    }
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
 }
 
 repositories {
-    mavenCentral()
+	mavenCentral()
 }
 
 /* Querydsl 버전 고정 */
 ext {
-    querydslVersion = "5.1.0"
+	querydslVersion = "5.1.0"
 }
 
 
 dependencyManagement {
-    imports {
-        mavenBom "org.springframework.ai:spring-ai-bom:1.1.2"
-        mavenBom "software.amazon.awssdk:bom:2.41.18"
-    }
+	imports {
+		mavenBom "org.springframework.ai:spring-ai-bom:1.1.2"
+		mavenBom "software.amazon.awssdk:bom:2.41.18"
+	}
 }
 
 dependencies {
-    // Spring Boot Starters
+	// Spring Boot Starters
 
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
-    implementation 'org.springframework.boot:spring-boot-starter-validation'
-    implementation 'org.springframework.boot:spring-boot-starter-web'
-    implementation 'org.springframework.boot:spring-boot-starter-security'
-    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
-    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
-	
-    //AWS S3
-    implementation 'software.amazon.awssdk:s3'
-    implementation 'software.amazon.awssdk:auth'
-    implementation 'software.amazon.awssdk:sts'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+	//AWS S3
+	implementation 'software.amazon.awssdk:s3'
+	implementation 'software.amazon.awssdk:auth'
+	implementation 'software.amazon.awssdk:sts'
 
-    // Flyway
-    implementation 'org.flywaydb:flyway-core'
-    implementation 'org.flywaydb:flyway-mysql'
+	// Flyway
+	implementation 'org.flywaydb:flyway-core'
+	implementation 'org.flywaydb:flyway-mysql'
 
-    // Development & Database Drivers
-    developmentOnly 'org.springframework.boot:spring-boot-devtools'
-    runtimeOnly 'com.mysql:mysql-connector-j'
-    testRuntimeOnly 'com.h2database:h2'
+	// Development & Database Drivers
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	runtimeOnly 'com.mysql:mysql-connector-j'
+	testRuntimeOnly 'com.h2database:h2'
 
-    // Lombok
-    compileOnly 'org.projectlombok:lombok'
-    annotationProcessor 'org.projectlombok:lombok'
+	// Lombok
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
 
-    // jjwt
-    implementation "io.jsonwebtoken:jjwt-api:0.13.0"
-    runtimeOnly "io.jsonwebtoken:jjwt-impl:0.13.0"
-    runtimeOnly "io.jsonwebtoken:jjwt-jackson:0.13.0"
+	// jjwt
+	implementation "io.jsonwebtoken:jjwt-api:0.13.0"
+	runtimeOnly   "io.jsonwebtoken:jjwt-impl:0.13.0"
+	runtimeOnly   "io.jsonwebtoken:jjwt-jackson:0.13.0"
 
-    // Querydsl (Spring Boot 3 / Jakarta 기준)
-    implementation "com.querydsl:querydsl-jpa:${querydslVersion}:jakarta"
-    annotationProcessor "com.querydsl:querydsl-apt:${querydslVersion}:jakarta"
-    annotationProcessor "jakarta.persistence:jakarta.persistence-api"
-    annotationProcessor "jakarta.annotation:jakarta.annotation-api"
+	// Querydsl (Spring Boot 3 / Jakarta 기준)
+	implementation "com.querydsl:querydsl-jpa:${querydslVersion}:jakarta"
+	annotationProcessor "com.querydsl:querydsl-apt:${querydslVersion}:jakarta"
+	annotationProcessor "jakarta.persistence:jakarta.persistence-api"
+	annotationProcessor "jakarta.annotation:jakarta.annotation-api"
 
-    // Test Frameworks
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	// Test Frameworks
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-    // Test (Lombok Support)
-    testCompileOnly 'org.projectlombok:lombok'
-    testAnnotationProcessor 'org.projectlombok:lombok'
+	// Test (Lombok Support)
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
 
-    // WebSocket
-    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+	// WebSocket
+	implementation 'org.springframework.boot:spring-boot-starter-websocket'
 
-    // Gemini (API Key 방식: Google GenAI)
-    // ※ BOM이 버전 관리하므로 버전 명시하지 않음
-    implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
+	// Gemini (API Key 방식: Google GenAI)
+	// ※ BOM이 버전 관리하므로 버전 명시하지 않음
+	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
 
-    // 메일 전송용 SMTP 관련 라이브러리
-    implementation 'org.springframework.boot:spring-boot-starter-mail'
+	// 메일 전송용 SMTP 관련 라이브러리
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
 
-    // JSON 데이터 처리를 위한 Jackson (보통 기본 포함)
-    implementation 'com.fasterxml.jackson.core:jackson-databind'
+	// JSON 데이터 처리를 위한 Jackson (보통 기본 포함)
+	implementation 'com.fasterxml.jackson.core:jackson-databind'
 
 //	 MongoDB 연동을 위한 스타터
     implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
@@ -105,5 +103,5 @@ dependencies {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+	useJUnitPlatform()
 }

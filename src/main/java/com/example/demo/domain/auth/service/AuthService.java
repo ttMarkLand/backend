@@ -4,11 +4,14 @@ import com.example.demo.base.enums.ROLE;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.dto.SignUpReq;
-import com.example.demo.domain.auth.dto.SocialCompleteReq;
+import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.auth.JWT.JWTTokenProvider;
 import com.example.demo.domain.auth.controller.AuthController;
+import com.example.demo.domain.auth.dto.SignUpReq;
+import com.example.demo.domain.auth.dto.SocialCompleteReq;
 import com.example.demo.domain.auth.entity.*;
 import com.example.demo.domain.auth.repository.AuthSessionRepository;
+import com.example.demo.domain.auth.repository.EmailVerificationRepository;
 import com.example.demo.domain.auth.repository.RolesRepository;
 import com.example.demo.domain.auth.repository.UserRolesRepository;
 import com.example.demo.domain.policy.entity.Policy;
@@ -25,6 +28,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,17 +55,11 @@ public class AuthService {
     private final UserRolesRepository userRolesRepository;
     private final UserRepository userRepository;
     private final UserConsentRepository userconsentRepository;
+    private final RolesRepository rolesRepository;
     private final PolicyRepository policyRepository;
-    private final RolesRepository roleRepository;
-    @Value("${jwt.secret}") // application.yml의 설정값
-    private String secret;
-    private SecretKey secretKey;
+    private final JavaMailSender mailSender;
+    private final EmailVerificationRepository verificationRepository;
 
-    @PostConstruct
-    protected void init() {
-        // 비밀키를 HMAC SHA 알고리즘에 맞는 Key 객체로 변환
-        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-    }
 
     // Token의 발급 중앙화
     @Transactional
@@ -92,17 +93,27 @@ public class AuthService {
     // 토큰 검증 & 토큰의 정보 가져오는 메소드
     public Claims parseAndValidateToken(String token) {
         try {
-            String cleanToken = token.startsWith("Bearer ") ? token.substring(7) : token;
-
-            return Jwts.parser()
-                    .verifyWith(secretKey)
-                    .build()
-                    .parseSignedClaims(cleanToken)
-                    .getPayload();
-        } catch (Exception e) {
-            // SignatureException, ExpiredJwtException 등 발생 시
-            throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
+            return jwtTokenProvider.parseAndValidate(token);
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            throw new IllegalArgumentException("토큰 만료");
+        } catch (io.jsonwebtoken.security.SignatureException e) {
+            throw new IllegalArgumentException("서명 불일치(secret mismatch)");
+        } catch (io.jsonwebtoken.JwtException e) {
+            throw new IllegalArgumentException("JWT 형식 오류");
         }
+    }
+
+    // userId로 CustomUserDetails를 만드는 전용 메소드
+    public CustomUserDetails loadCustomUserDetails(Long userId, String role) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+        // 권한이 필요하면 여기서 부여 (최소 1개라도 넣는게 보통 좋음)
+        List<GrantedAuthority> authorities = List.of(
+                new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())
+        );
+
+        return new CustomUserDetails(user, authorities);
     }
 
     @Transactional
@@ -251,7 +262,7 @@ public class AuthService {
         for (ROLE r : rolesArr) {
             String roleCode = r.name();
 
-            Roles role = roleRepository.findByCode(r)
+            Roles role = rolesRepository.findByCode(r)
                     .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, "존재하지 않는 role: " + r));
 
             userRolesRepository.save(UserRoles.builder().user(savedUser).role(role).build());
