@@ -26,7 +26,7 @@ public class CouponListController {
     public ResponseEntity<List<CouponListRes>> myCouponList(
             @RequestParam Long courseId,
             @AuthenticationPrincipal CustomUserDetails user
-            ){
+    ) {
         if (user == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
         }

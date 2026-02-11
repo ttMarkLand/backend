@@ -43,8 +43,8 @@ public class FilterChannelInterceptor implements ChannelInterceptor {
                 String role = (String) claims.get("role");
 
                 // 4. 상담사 권한일 경우 휴무일/주말 정책 적용
-                if("counselor".equals(role)){
-                    if (!counselorAbsenceService.isServiceDay(LocalDate.now())){
+                if ("counselor".equals(role)) {
+                    if (!counselorAbsenceService.isServiceDay(LocalDate.now())) {
                         throw new MessageDeliveryException("상담 운영 시간이 아닙니다.");
                     }
                 }
@@ -52,7 +52,7 @@ public class FilterChannelInterceptor implements ChannelInterceptor {
                 // 5. 세션 유저 설정 (StompPrincipal 활용)
                 accessor.setUser(new StompPrincipal(userId));
 
-            } catch (MessageDeliveryException e){
+            } catch (MessageDeliveryException e) {
                 // 비지니스 로직 예외(휴무일) 그대로 던지기
                 throw e;
             } catch (Exception e) {

@@ -10,9 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-public interface AuthSessionRepository extends JpaRepository<AuthSession,Long>
-{
-   Optional<AuthSession> findByRefreshHash(String presentedHash);
+public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> {
+    Optional<AuthSession> findByRefreshHash(String presentedHash);
 
     @Modifying
     @Transactional
