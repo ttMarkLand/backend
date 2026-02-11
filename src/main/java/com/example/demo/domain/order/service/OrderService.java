@@ -203,12 +203,12 @@ public class OrderService {
 
         Long courseId = item.getCourseId();
 
-        // ✅ 이미 구매 방어 (토스 confirm 호출 전에 막아야 "과금" 자체를 막음)
+        // 이미 구매 방어 (토스 confirm 호출 전에 막아야 "과금" 자체를 막음)
         if (userEntitlementAccessRepository.findByCourseIdAndUserId(courseId, userId).isPresent()) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "already purchased");
         }
 
-        // ✅ 쿠폰은 여기서는 "재검증만" (USED로 바꾸지 않음)
+        // 쿠폰은 여기서는 "재검증만" (USED로 바꾸지 않음)
         if (order.getCouponId() != null) {
             LocalDateTime now = LocalDateTime.now();
 
@@ -219,19 +219,19 @@ public class OrderService {
         TossPaymentsClient.TossConfirmRes tossRes = null;
 
         try {
-            // ✅ Toss confirm 호출(외부)
+            // Toss confirm 호출(외부)
             tossRes = tossPaymentsClient.confirm(req);
 
             if (tossRes == null || tossRes.totalAmount() == null || !tossRes.totalAmount().equals(req.amount())) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "toss confirm invalid response");
             }
 
-            // ✅ 주문 확정
+            // 주문 확정
             order.setStatus(OrderStatus.PAID);
             order.setPaidAmount(tossRes.totalAmount());
             orderRepository.save(order);
 
-            // ✅ 쿠폰 USED 처리(결제 승인 성공 후에만)
+            // 쿠폰 USED 처리(결제 승인 성공 후에만)
             if (order.getCouponId() != null) {
                 LocalDateTime now = LocalDateTime.now();
 
@@ -242,7 +242,7 @@ public class OrderService {
                 }
             }
 
-            // ✅ 강의 권한 부여
+            // 강의 권한 부여
             {
                 LocalDateTime now = LocalDateTime.now();
 
@@ -286,7 +286,7 @@ public class OrderService {
             return new OrderConfirmRes(order.getOrderCode(), tossRes.paymentKey(), tossRes.status(), tossRes.totalAmount());
 
         } catch (RuntimeException e) {
-            // ✅ 보상 취소(결제 승인까지 성공했는데, DB 처리 중 실패하면 "결제는 됐는데 권한/쿠폰/주문이 꼬이는" 최악 방지)
+            // 보상 취소(결제 승인까지 성공했는데, DB 처리 중 실패하면 "결제는 됐는데 권한/쿠폰/주문이 꼬이는" 최악 방지)
             // TossPaymentsClient에 cancel(paymentKey, reason) 같은 메서드가 있어야 함.
             if (tossRes != null && !isBlank(tossRes.paymentKey())) {
                 try {
