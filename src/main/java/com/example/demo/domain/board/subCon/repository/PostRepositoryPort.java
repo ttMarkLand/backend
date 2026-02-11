@@ -1,4 +1,4 @@
-package com.example.demo.domain.board.repository;
+package com.example.demo.domain.board.subCon.repository;
 
 import com.example.demo.domain.board.entity.Post;
 
@@ -20,5 +20,6 @@ public interface PostRepositoryPort {
     record SearchResult(
             List<Post> items,
             long totalElements
-    ) {}
+    ) {
+    }
 }

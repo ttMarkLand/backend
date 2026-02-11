@@ -1,7 +1,7 @@
-package com.example.demo.domain.board.controller;
+package com.example.demo.domain.board.subCon.controller;
 
 import com.example.demo.domain.board.dto.BoardRes;
-import com.example.demo.domain.board.repository.BoardJpaRepository;
+import com.example.demo.domain.board.subCon.repository.BoardJpaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -11,7 +11,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/community/boards")
+@RequestMapping("/api/subcommunity/boards")
 public class CommunityBoardController {
 
     private final BoardJpaRepository boardJpaRepository;
@@ -19,7 +19,7 @@ public class CommunityBoardController {
     @GetMapping
     public List<BoardRes> listBoards() {
         return boardJpaRepository.findByIsActiveTrueOrderByIdAsc().stream()
-                .map(b -> new BoardRes(b.getBoardCode(), b.getBoardName(), Boolean.TRUE.equals(b.getIsActive())))
+                .map(b -> new BoardRes(b.getId(), b.getBoardCode(), b.getBoardName(), Boolean.TRUE.equals(b.getIsActive())))
                 .toList();
     }
 }

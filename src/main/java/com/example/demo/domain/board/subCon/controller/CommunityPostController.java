@@ -1,4 +1,4 @@
-package com.example.demo.domain.board.controller;
+package com.example.demo.domain.board.subCon.controller;
 
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
@@ -6,9 +6,9 @@ import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.board.dto.PostCreateReq;
 import com.example.demo.domain.board.dto.PostCreateRes;
 import com.example.demo.domain.board.dto.PostUpdateReq;
-import com.example.demo.domain.board.post.PostUseCase;
-import com.example.demo.domain.board.repository.BoardStatusJpaRepository;
-import com.example.demo.domain.board.service.BoardLookupService;
+import com.example.demo.domain.board.subCon.PostUseCase;
+import com.example.demo.domain.board.subCon.repository.BoardStatusJpaRepository;
+import com.example.demo.domain.board.subCon.service.BoardLookupService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/community/boards/{boardCode}/posts")
+@RequestMapping("/api/subcommunity/boards/{boardCode}/posts")
 public class CommunityPostController {
 
     private final BoardLookupService boardLookupService;

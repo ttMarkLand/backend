@@ -1,4 +1,4 @@
-package com.example.demo.domain.board.post;
+package com.example.demo.domain.board.subCon;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,19 +21,22 @@ public interface PostUseCase {
             String content,
             Long authorId,
             String statusCode
-    ) {}
+    ) {
+    }
 
     record PostUpdateCommand(
             String title,
             String content
-    ) {}
+    ) {
+    }
 
     record PostSearchQuery(
             Long boardId,
             String q,
             int page,
             int size
-    ) {}
+    ) {
+    }
 
     record PostDetail(
             Long postId,
@@ -48,7 +51,8 @@ public interface PostUseCase {
             int commentCount,
             LocalDateTime createdAt,
             LocalDateTime updatedAt
-    ) {}
+    ) {
+    }
 
     record PostSummary(
             Long postId,
@@ -58,12 +62,14 @@ public interface PostUseCase {
             int viewCount,
             int commentCount,
             LocalDateTime createdAt
-    ) {}
+    ) {
+    }
 
     record PostPageResult(
             List<PostSummary> items,
             int page,
             int size,
             long totalElements
-    ) {}
+    ) {
+    }
 }

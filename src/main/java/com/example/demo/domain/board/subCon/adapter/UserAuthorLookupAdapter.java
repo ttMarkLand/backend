@@ -1,6 +1,6 @@
-package com.example.demo.domain.board.post.adapter;
+package com.example.demo.domain.board.subCon.adapter;
 
-import com.example.demo.domain.board.post.AuthorLookupPort;
+import com.example.demo.domain.board.subCon.AuthorLookupPort;
 import com.example.demo.domain.user.entity.User;
 import com.example.demo.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;

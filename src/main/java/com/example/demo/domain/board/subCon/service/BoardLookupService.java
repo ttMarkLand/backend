@@ -1,9 +1,9 @@
-package com.example.demo.domain.board.service;
+package com.example.demo.domain.board.subCon.service;
 
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.board.entity.Board;
-import com.example.demo.domain.board.repository.BoardJpaRepository;
+import com.example.demo.domain.board.subCon.repository.BoardJpaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

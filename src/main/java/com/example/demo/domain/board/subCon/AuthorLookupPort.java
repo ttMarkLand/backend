@@ -1,4 +1,4 @@
-package com.example.demo.domain.board.post;
+package com.example.demo.domain.board.subCon;
 
 import java.util.Optional;
 

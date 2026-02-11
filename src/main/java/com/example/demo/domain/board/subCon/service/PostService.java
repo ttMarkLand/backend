@@ -1,9 +1,9 @@
-package com.example.demo.domain.board.post.service;
+package com.example.demo.domain.board.subCon.service;
 
 import com.example.demo.domain.board.entity.Post;
-import com.example.demo.domain.board.post.AuthorLookupPort;
-import com.example.demo.domain.board.post.PostUseCase;
-import com.example.demo.domain.board.repository.PostRepositoryPort;
+import com.example.demo.domain.board.subCon.AuthorLookupPort;
+import com.example.demo.domain.board.subCon.PostUseCase;
+import com.example.demo.domain.board.subCon.repository.PostRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

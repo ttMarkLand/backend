@@ -1,4 +1,4 @@
-package com.example.demo.domain.board.repository;
+package com.example.demo.domain.board.subCon.repository;
 
 import com.example.demo.domain.board.entity.Post;
 import lombok.RequiredArgsConstructor;
