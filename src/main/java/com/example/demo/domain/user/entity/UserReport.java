@@ -2,7 +2,6 @@ package com.example.demo.domain.user.entity;
 
 import com.example.demo.base.entity.BasePkEntity;
 import com.example.demo.domain.board.entity.Post;
-// TODO: 프로젝트의 Course 엔티티 경로로 수정하세요. (DDL: courses 테이블 참조)
 import com.example.demo.domain.course.entity.Course;
 import jakarta.persistence.*;
 import lombok.*;

@@ -61,10 +61,11 @@ public final class ReportValidator {
 
         // 4. reasonDetail 검증
         String reasonDetail = normalizeTrim(req.reasonDetail());
-        if (reasonDetail != null && reasonDetail.length() > REASON_DETAIL_MAX) throw bad("reason 길이는 최대 " + REASON_DETAIL_MAX + "자 입니다.");
+        if (reasonDetail != null && reasonDetail.length() > REASON_DETAIL_MAX) throw bad("reasonDetail 길이는 최대 " + REASON_DETAIL_MAX + "자 입니다.");
 
         // 5. description 검증
         String description = normalizeTrim(req.description());
+        if (description == null) throw bad("description은 필수입니다.");
         if (description.length() < DESCRIPTION_MIN || description.length() > DESCRIPTION_MAX) {
             throw bad("description 길이는 " + DESCRIPTION_MIN + "~" + DESCRIPTION_MAX + "자여야 합니다.");
         }
