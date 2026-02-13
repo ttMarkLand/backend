@@ -87,4 +87,8 @@ public class JWTTokenProvider {
         var key = new SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
         return NimbusJwtDecoder.withSecretKey(key).build();
     }
+
+    public Claims parseAndValidate(String token) {
+        return parseWithAnyKey(token).getPayload();
+    }
 }

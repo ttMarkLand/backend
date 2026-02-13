@@ -111,4 +111,21 @@ public class ChatSession extends BaseTimeEntity {
             this.openKey = UUID.randomUUID().toString();
         }
     }
+
+    public static ChatSession createWaiting(Long userId) {
+        ChatSession s = new ChatSession(); // 엔터티 내부라 protected 호출 가능
+        s.userId = userId;
+        // counselorId는 null 유지
+        // status는 필드 초기값("WAITING") 유지
+        // openKey는 null이면 @PrePersist에서 자동 생성
+        return s;
+    }
+
+    public static ChatSession createWaiting(Long userId, String openKey) {
+        ChatSession s = new ChatSession();
+        s.userId = userId;
+        s.openKey = openKey; // 직접 지정
+        return s;
+    }
+
 }
