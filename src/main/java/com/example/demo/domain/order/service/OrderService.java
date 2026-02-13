@@ -31,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
+import javax.annotation.security.RolesAllowed;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -342,6 +343,7 @@ public class OrderService {
         orderRepository.save(order);
     }
 
+    @RolesAllowed("ROLE_ADMIN")
     @Transactional(readOnly = true)
     public Page<OrderListRes> getOrderList(SearchFilterReq req, Pageable pageable) {
 
@@ -415,4 +417,5 @@ public class OrderService {
 
 
     }
+
 }
