@@ -30,6 +30,8 @@ public class QBoard extends EntityPathBase<Board> {
 
     public final BooleanPath isActive = createBoolean("isActive");
 
+    public final StringPath moduleCode = createString("moduleCode");
+
     public QBoard(String variable) {
         super(Board.class, forVariable(variable));
     }
