@@ -241,6 +241,25 @@ public class OrderService {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "coupon already used");
                 }
             }
+            //  Payment 적재
+            String paymentKey = tossRes.paymentKey();
+            if (isBlank(paymentKey)) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "missing paymentKey");
+            }
+
+            boolean exists = paymentRepository.existsByProviderPaymentId(paymentKey);
+            if (!exists) {
+                paymentRepository.save(
+                        Payment.builder()
+                                .orderId(order.getId())
+                                .provider("toss")
+                                .amount(tossRes.totalAmount())
+                                .status(tossRes.status())
+                                .providerPaymentId(paymentKey)
+                                .completedAt(LocalDateTime.now())
+                                .build()
+                );
+            }
 
             // 강의 권한 부여
             {
@@ -329,16 +348,49 @@ public class OrderService {
             throw new BusinessException(ErrorCode.FORBIDDEN, "not your order");
         }
 
-        if (order.getStatus() == OrderStatus.PAID) return;      //
-        if (order.getStatus() == OrderStatus.FAILED) return;    //
+        if (order.getStatus() == OrderStatus.PAID) return;
+        if (order.getStatus() == OrderStatus.FAILED) return;
         if (order.getStatus() != OrderStatus.PENDING) return;
 
+        // 1) 주문 실패 처리
         order.setStatus(OrderStatus.FAILED);
-        // (선택) 실패 코드/메시지/시각 컬럼이 있으면 저장
-        // order.setFailCode(req.code());
-        // order.setFailMessage(req.message());
-        // order.setFailedAt(LocalDateTime.now());
 
+        // 2) 여기서 payment 실패 로그 적재 (같은 TX 안에서 같이 커밋)
+        // OrderFailReq에 paymentKey가 있다면 그걸 쓰는 게 가장 깔끔함
+        String paymentKey = null;
+
+        Long amount = order.getPaidAmount() != null ? order.getPaidAmount()
+                : (order.getTotalAmount() != null ? order.getTotalAmount() : 0L);
+
+        // (권장) fail이 여러 번 호출돼도 중복 insert 방지
+        if (!isBlank(paymentKey)) {
+            if (!paymentRepository.existsByProviderPaymentId(paymentKey)) {
+                paymentRepository.save(
+                        Payment.builder()
+                                .orderId(order.getId())
+                                .provider("toss")
+                                .amount(amount)
+                                .status("FAILED")                 // 너의 도메인 값으로 통일 추천
+                                .providerPaymentId(paymentKey)
+                                .failedAt(LocalDateTime.now())
+                                .build()
+                );
+            }
+        } else {
+            // paymentKey가 없으면 중복 방지 기준이 애매함 → 최소한 orderId+FAILED로 막는 메서드 하나 두는 걸 추천
+            // if (!paymentRepository.existsByOrderIdAndStatus(order.getId(), "FAILED")) { ... }
+            paymentRepository.save(
+                    Payment.builder()
+                            .orderId(order.getId())
+                            .provider("toss")
+                            .amount(amount)
+                            .status("FAILED")
+                            .failedAt(LocalDateTime.now())
+                            .build()
+            );
+        }
+
+        // 3) 주문 저장
         orderRepository.save(order);
     }
 

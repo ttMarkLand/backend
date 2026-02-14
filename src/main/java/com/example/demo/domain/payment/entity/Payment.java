@@ -3,9 +3,7 @@ package com.example.demo.domain.payment.entity;
 import com.example.demo.base.entity.BasePkEntity;
 import com.example.demo.domain.order.entity.Order;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
@@ -15,6 +13,7 @@ import java.time.LocalDateTime;
 @ToString(exclude = "order")
 @Entity
 @Table(name = "payment")
+@NoArgsConstructor
 /* 결제완료 */
 public class Payment extends BasePkEntity {
 //    변수명	                내용	                            규격	        제약조건
@@ -64,4 +63,16 @@ public class Payment extends BasePkEntity {
 
     @Column(name = "failed_at")
     private LocalDateTime failedAt;
+
+    @Builder
+    public Payment(Long orderId, String provider, Long amount, String status, String providerPaymentId, LocalDateTime requestedAt, LocalDateTime completedAt, LocalDateTime failedAt) {
+        this.orderId = orderId;
+        this.provider = provider;
+        this.amount = amount;
+        this.status = status;
+        this.providerPaymentId = providerPaymentId;
+        this.requestedAt = requestedAt;
+        this.completedAt = completedAt;
+        this.failedAt = failedAt;
+    }
 }

@@ -49,4 +49,16 @@ public class OrderController {
         Page<OrderListRes> res = orderService.getOrderList(req, pageable);
         return ResponseEntity.ok().body(res);
     }
+
+    @PostMapping("/fail")
+    public ResponseEntity<Void> fail(
+            @RequestBody OrderFailReq req,
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+        if (user == null) throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
+        orderService.fail(user.getId(), req);
+        return ResponseEntity.noContent().build(); // 204
+    }
 }
+
+
