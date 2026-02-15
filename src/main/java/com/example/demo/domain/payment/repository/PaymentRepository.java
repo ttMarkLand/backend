@@ -9,4 +9,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
 
     List<Payment> findByOrderIdIn(List<Long> orderIds);
+
+    boolean existsByProviderPaymentId(String paymentKey);
 }
