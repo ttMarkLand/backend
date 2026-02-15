@@ -13,29 +13,28 @@ import static com.example.demo.domain.counselor.entity.QSupportClosure.supportCl
 
 @Repository
 @RequiredArgsConstructor
-public class CounselorAbsenceRepositoryRepositoryImpl implements CounselorAbsenceRepositoryCustom {
+public class CounselorAbsenceRepositoryImpl implements CounselorAbsenceRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
 
     // 1. 이전에 신청한 휴무와 중복되는지 검증
     @Override
     public boolean existsByCounselorIdAndDateRange(Long counselorId, LocalDateTime start, LocalDateTime end) {
-        Integer fetchOne = queryFactory
-                .select(Expressions.ONE)
+        Integer hit = queryFactory
+                .selectOne()
                 .from(counselorAbsence)
                 .where(
                         counselorAbsence.counselorId.eq(counselorId),
+                        counselorAbsence.status.in(AbsenceStatus.PENDING, AbsenceStatus.APPROVED),
 
-                        // 반려된(REJECTED) 건은 중복 체크에서 제외 (PENDING이나 APPROVED만 체크)
-//                        counselorAbsence.status.ne(AbsenceStatus.REJECTED),
-
-                        counselorAbsence.startAt.lt(end)
-                                .and(counselorAbsence.endAt.gt(start))
+                        counselorAbsence.startAt.lt(end),
+                        counselorAbsence.endAt.isNull().or(counselorAbsence.endAt.gt(start))
                 )
-                .limit(1)
                 .fetchFirst();
-        return fetchOne != null;
+
+        return hit != null;
     }
+
 
     // 2. 시스템 상 공휴일과 겹치는지 검증
     @Override
@@ -44,16 +43,13 @@ public class CounselorAbsenceRepositoryRepositoryImpl implements CounselorAbsenc
                 .selectOne()
                 .from(supportClosure)
                 .where(
-                        supportClosure.startAt.lt(end)
-                                .and(supportClosure.endAt.gt(start))
+                        counselorAbsence.startAt.lt(end)
+                                .and(
+                                        counselorAbsence.endAt.isNull()
+                                                .or(counselorAbsence.endAt.gt(start))
+                                )
                 )
                 .fetchFirst();
         return fetchOne != null;
     }
-
-
-
-
-
-
 }

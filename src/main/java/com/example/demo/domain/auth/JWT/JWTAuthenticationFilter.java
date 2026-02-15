@@ -37,7 +37,8 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
             List<String> roles = jwtTokenProvider.getRoles(token);
 
             var authorities = roles.stream()
-                    .map(r -> new SimpleGrantedAuthority("ROLE_" + r))
+                    .map(r -> r.startsWith("ROLE_") ? r : "ROLE_" + r)
+                    .map(SimpleGrantedAuthority::new)
                     .toList();
 
             // userId로 User 조회해서 CustomUserDetails principal 생성

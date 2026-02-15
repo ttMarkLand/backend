@@ -5,6 +5,7 @@ import com.example.demo.domain.chat.document.ChatMessage;
 import com.example.demo.domain.chat.dto.ChatFlowsResponseDto;
 import com.example.demo.domain.chat.dto.ChatMessageDto;
 import com.example.demo.domain.chat.dto.ChatMessageRequest;
+import com.example.demo.domain.chat.dto.ChatRoomEventDto;
 import com.example.demo.domain.chat.service.ChatFlowsService;
 import com.example.demo.domain.chat.service.ChatService;
 import com.example.demo.domain.counselor.service.CounselorAbsenceService;
@@ -22,6 +23,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
@@ -77,6 +79,26 @@ public class ChatController {
 
         // 학생 개인채널(채팅방 화면 갱신용, 세션 토픽 하나로만 구독)
         messagingTemplate.convertAndSend("/topic/chat/session/" + request.getSessionId(), response);
+
+        // 상담사 목록 즉시 삽입/미읽음 +1 용 room-event
+        String msgType = request.getMessageType() != null ? request.getMessageType() : "TEXT";
+        String preview = (request.getContent() == null) ? "" : request.getContent().trim();
+        if (preview.length() > 60) preview = preview.substring(0, 60) + "…";
+
+        ChatRoomEventDto ev = ChatRoomEventDto.inquiry(
+                request.getSessionId(),
+                senderId,
+                "WAITING",
+                1,
+                request.getOpenKey(),
+                msgType,
+                preview,
+                Instant.now(),
+                senderId,
+                "USER"
+        );
+
+        messagingTemplate.convertAndSend("/topic/admin/room-events", ev);
     }
 
     @MessageMapping("/inquiry/reply/{studentId}")
