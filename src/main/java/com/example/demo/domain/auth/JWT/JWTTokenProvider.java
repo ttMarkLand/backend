@@ -36,8 +36,7 @@ public class JWTTokenProvider {
                 : Keys.hmacShaKeyFor(Decoders.BASE64.decode(prev));
     }
 
-
-    public String createAccessToken(Long userId, List<String> roles, String nickname) {
+    public String createAccessToken(Long userId, List<String> roles, String nickname, String provider) {
         Instant now = Instant.now();
         Instant exp = now.plusSeconds(props.getAccessTokenTtlSeconds());
 
@@ -48,7 +47,8 @@ public class JWTTokenProvider {
                 .expiration(Date.from(exp))
                 .claim("roles", roles)
                 .claim("nickname", nickname)
-                .signWith(currentKey) // 발급은 current만 :contentReference[oaicite:0]{index=0}
+                .claim("provider", provider != null ? provider : "LOCAL") // provider claim 추가
+                .signWith(currentKey) // 발급은 current만
                 .compact();
     }
 
@@ -77,7 +77,8 @@ public class JWTTokenProvider {
             return Jwts.parser().verifyWith(currentKey).build().parseSignedClaims(token);
         } catch (JwtException e) {
             // 2) previous가 있을 때만 fallback
-            if (previousKey == null) throw e;
+            if (previousKey == null)
+                throw e;
             return Jwts.parser().verifyWith(previousKey).build().parseSignedClaims(token);
         }
     }

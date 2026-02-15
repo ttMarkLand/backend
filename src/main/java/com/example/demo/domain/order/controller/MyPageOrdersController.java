@@ -19,8 +19,8 @@ public class MyPageOrdersController {
             @RequestParam("userId") Long userId,
             @RequestParam(value = "status", required = false, defaultValue = "ALL") String status,
             @RequestParam(value = "q", required = false, defaultValue = "") String q,
-            @RequestParam(value = "period", required = false, defaultValue = "") String period,
-            @RequestParam(value = "sort", required = false, defaultValue = "") String sort,
+            @RequestParam(value = "period", required = false, defaultValue = "3M") String period,
+            @RequestParam(value = "sort", required = false, defaultValue = "LATEST") String sort,
             @RequestParam(value = "page", required = false, defaultValue = "1") int page,
             @RequestParam(value = "size", required = false, defaultValue = "10") int size) {
 

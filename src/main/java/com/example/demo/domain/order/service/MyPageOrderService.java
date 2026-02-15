@@ -16,7 +16,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -131,7 +130,7 @@ public class MyPageOrderService {
     /**
      * Period 파라미터를 날짜 범위로 변환
      * 
-     * @param period "TODAY", "WEEK", "MONTH", "3MONTHS", "ALL" 등
+     * @param period "1M", "3M", "6M", "ALL"
      * @return [from, to] 배열 (null이면 제한 없음)
      */
     private LocalDateTime[] calculatePeriodRange(String period) {
@@ -144,13 +143,9 @@ public class MyPageOrderService {
         LocalDateTime to = now;
 
         switch (period.toUpperCase()) {
-            case "TODAY" -> {
-                from = now.toLocalDate().atStartOfDay();
-                to = now.toLocalDate().atTime(LocalTime.MAX);
-            }
-            case "WEEK" -> from = now.minusDays(7);
-            case "MONTH" -> from = now.minusDays(30);
-            case "3MONTHS" -> from = now.minusDays(90);
+            case "1M" -> from = now.minusMonths(1);
+            case "3M" -> from = now.minusMonths(3);
+            case "6M" -> from = now.minusMonths(6);
             default -> {
                 return new LocalDateTime[] { null, null };
             }
@@ -163,7 +158,7 @@ public class MyPageOrderService {
      * Sort 파라미터를 기반으로 Pageable 재생성
      * 
      * @param pageable  기존 Pageable
-     * @param sortParam "LATEST", "OLDEST", "PRICE_HIGH", "PRICE_LOW"
+     * @param sortParam "LATEST", "OLDEST", "PRICE_DESC", "PRICE_ASC"
      * @return 정렬이 적용된 새로운 Pageable
      */
     private Pageable applySort(Pageable pageable, String sortParam) {
@@ -178,8 +173,8 @@ public class MyPageOrderService {
         Sort sort = switch (sortParam.toUpperCase()) {
             case "LATEST" -> Sort.by(Sort.Direction.DESC, "orderedAt");
             case "OLDEST" -> Sort.by(Sort.Direction.ASC, "orderedAt");
-            case "PRICE_HIGH" -> Sort.by(Sort.Direction.DESC, "paidAmount");
-            case "PRICE_LOW" -> Sort.by(Sort.Direction.ASC, "paidAmount");
+            case "PRICE_DESC" -> Sort.by(Sort.Direction.DESC, "paidAmount");
+            case "PRICE_ASC" -> Sort.by(Sort.Direction.ASC, "paidAmount");
             default -> Sort.by(Sort.Direction.DESC, "orderedAt");
         };
 
@@ -195,12 +190,13 @@ public class MyPageOrderService {
         PENDING,
         FAILED,
         REFUND;
+
         static OrderStatusFilter from(String raw) {
             if (raw == null)
                 return ALL;
             return switch (raw.toUpperCase()) {
                 case "COMPLETED", "PAID", "완료" -> COMPLETED;
-                case "REFUND","환불","부분환불" -> REFUND;
+                case "REFUND", "환불", "부분환불" -> REFUND;
                 case "PENDING", "대기" -> PENDING;
                 case "FAILED", "REJECTED", "실패" -> FAILED;
                 case "ALL", "전체" -> ALL;
@@ -211,7 +207,7 @@ public class MyPageOrderService {
         List<OrderStatus> toOrderStatuses() {
             return switch (this) {
                 case COMPLETED -> List.of(OrderStatus.PAID);
-                case REFUND ->  List.of(OrderStatus.REFUND);
+                case REFUND -> List.of(OrderStatus.REFUND);
                 case PENDING -> List.of(OrderStatus.PENDING);
                 case FAILED -> List.of(OrderStatus.FAILED, OrderStatus.REJECTED);
                 case ALL -> List.of(OrderStatus.PAID, OrderStatus.PENDING, OrderStatus.FAILED, OrderStatus.REJECTED);
