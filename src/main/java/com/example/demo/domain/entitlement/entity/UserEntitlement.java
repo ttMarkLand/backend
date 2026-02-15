@@ -1,10 +1,10 @@
 package com.example.demo.domain.entitlement.entity;
 
 import com.example.demo.base.entity.BaseTimeEntity;
-import com.example.demo.domain.course.entity.Course;
-import com.example.demo.domain.order.entity.CourseOrderItem;
-import com.example.demo.domain.user.entity.User;
 import com.example.demo.base.enums.Status;
+import com.example.demo.domain.course.entity.Course;
+import com.example.demo.domain.order.entity.OrderItem;
+import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -13,29 +13,22 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@ToString(exclude = {"course","user"})
+@ToString(exclude = {"course", "orderItem", "user"})
 @Entity
 @Table(
-        name = "user_entitlements"
+        name = "user_entitlements",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_user_entitlements_order_item",
+                        columnNames = {"order_item_id"}
+                )
+        }
 )
-/* 강의 접근 권한 */
 public class UserEntitlement extends BaseTimeEntity {
-//    변수명	            내용	            규격	        제약조건
-//    id	            테이블 PK	    BIGINT	    PK
-//    course_id	        강의 FK	        BIGINT	    FK, NOT NULL
-//    course_order_item_id 주문 내역     BIGINT      FK, NOT NULL
-//    user_id	        유저 FK	        BIGINT	    FK, NOT NULL
-//    status	        상태(승인, 취소)	ENUM	    NOT NULL DEFAULT APPROVED
-//    created_at	    생성 날짜	    DATETIME	NOT NULL DEFAULT CURRENT_TIMESTAMP
-//    updated_at        수정 날짜        DATETIME
-//    revoked_at        회수 날짜        DATETIME
-//    revoke_reason     회수 이유        VARCHAR(200)
 
-    // FK 컬럼(쓰기용)
     @Column(name = "course_id", nullable = false)
     private Long courseId;
 
-    // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "course_id",
@@ -46,26 +39,23 @@ public class UserEntitlement extends BaseTimeEntity {
     )
     private Course course;
 
-    // FK 컬럼(쓰기용)
-    @Column(name = "course_order_item_id", nullable = false)
-    private Long courseOrderItemId;
+    // 변경: course_order_item_id -> order_item_id
+    @Column(name = "order_item_id", nullable = false)
+    private Long orderItemId;
 
-    // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
-            name = "course_order_item_id",
+            name = "order_item_id",
             nullable = false,
             insertable = false,
             updatable = false,
-            foreignKey = @ForeignKey(name = "fk_user_entitlements_course_order_item")
+            foreignKey = @ForeignKey(name = "fk_user_entitlements_order_item")
     )
-    private CourseOrderItem courseOrderItem;
+    private OrderItem orderItem;
 
-    // FK 컬럼(쓰기용)
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
-    // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "user_id",
@@ -80,16 +70,16 @@ public class UserEntitlement extends BaseTimeEntity {
     @Enumerated(EnumType.STRING)
     private Status status = Status.APPROVED;
 
-    @Column(name = "revoked_at", nullable = true)
+    @Column(name = "revoked_at")
     private LocalDateTime revokedAt;
 
-    @Column(name = "revoke_reason", nullable = true, length = 200)
+    @Column(name = "revoke_reason", length = 200)
     private String revokeReason;
 
     @Builder
-    public UserEntitlement(Long courseId, Long courseOrderItemId, Long userId, Status status) {
+    public UserEntitlement(Long courseId, Long orderItemId, Long userId, Status status) {
         this.courseId = courseId;
-        this.courseOrderItemId = courseOrderItemId;
+        this.orderItemId = orderItemId;
         this.userId = userId;
         this.status = status;
     }

@@ -2,7 +2,7 @@ package com.example.demo.domain.entitlement.entity;
 
 import com.example.demo.base.entity.BaseTimeEntity;
 import com.example.demo.domain.course.entity.Course;
-import com.example.demo.domain.order.entity.CourseOrderItem;
+import com.example.demo.domain.order.entity.OrderItem;
 import com.example.demo.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
-@ToString(exclude = {"course", "courseOrderItem", "user"})
+@ToString(exclude = {"course", "orderItem", "user"})
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
@@ -23,26 +23,15 @@ import java.time.LocalDateTime;
                 ),
                 @UniqueConstraint(
                         name = "uk_user_entitlement_access_order_item",
-                        columnNames = {"course_order_item_id"}
+                        columnNames = {"order_item_id"}
                 )
         }
 )
-/* 강의 현재 접근 권한(활성) */
 public class UserEntitlementAccess extends BaseTimeEntity {
-//    변수명	                내용	                    규격	        제약조건
-//    id	                테이블 PK	            BIGINT	    PK
-//    course_id	            강의 FK	                BIGINT	    FK, NOT NULL
-//    course_order_item_id    권한 부여 근거(주문항목) BIGINT	    FK, NOT NULL, UNIQUE
-//    user_id	                유저 FK	                BIGINT	    FK, NOT NULL
-//    granted_at	            권한 부여 시각	        DATETIME	NOT NULL DEFAULT CURRENT_TIMESTAMP
-//    created_at	            생성 날짜	            DATETIME	(BaseTimeEntity)
-//    updated_at               수정 날짜	            DATETIME	(BaseTimeEntity)
 
-    // FK 컬럼(쓰기용)
     @Column(name = "course_id", nullable = false)
     private Long courseId;
 
-    // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "course_id",
@@ -53,26 +42,23 @@ public class UserEntitlementAccess extends BaseTimeEntity {
     )
     private Course course;
 
-    // FK 컬럼(쓰기용)
-    @Column(name = "course_order_item_id", nullable = false, unique = true)
-    private Long courseOrderItemId;
+    // 변경: course_order_item_id -> order_item_id
+    @Column(name = "order_item_id", nullable = false, unique = true)
+    private Long orderItemId;
 
-    // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
-            name = "course_order_item_id",
+            name = "order_item_id",
             nullable = false,
             insertable = false,
             updatable = false,
-            foreignKey = @ForeignKey(name = "fk_user_entitlement_access_course_order_item")
+            foreignKey = @ForeignKey(name = "fk_user_entitlement_access_order_item")
     )
-    private CourseOrderItem courseOrderItem;
+    private OrderItem orderItem;
 
-    // FK 컬럼(쓰기용)
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
-    // 연관관계(읽기전용)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "user_id",
@@ -87,9 +73,9 @@ public class UserEntitlementAccess extends BaseTimeEntity {
     private LocalDateTime grantedAt = LocalDateTime.now();
 
     @Builder
-    public UserEntitlementAccess(Long courseId, Long courseOrderItemId, Long userId, LocalDateTime grantedAt) {
+    public UserEntitlementAccess(Long courseId, Long orderItemId, Long userId, LocalDateTime grantedAt) {
         this.courseId = courseId;
-        this.courseOrderItemId = courseOrderItemId;
+        this.orderItemId = orderItemId;
         this.userId = userId;
         this.grantedAt = grantedAt;
     }
