@@ -37,13 +37,19 @@ public class SupportClosure extends BasePkEntity {
     @Column(name = "admin_id", nullable = true)
     private Long adminId;
 
-    // [4] created_at (DB Default 추가)
+    // [4] source -> 공휴일 등록이 자동인지, 수동인지 구분하는 Enum 컬럼
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source", nullable = false)
+    @ColumnDefault("'MANUAL'")
+    private SupportClosureSource source;
+
+    // [5] created_at (DB Default 추가)
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     @ColumnDefault("CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 
-    // [5] 연관관계 매핑 (FK 이름: fk_closure_created_by)
+    // [6] 연관관계 매핑 (FK 이름: fk_closure_created_by)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "admin_id",
