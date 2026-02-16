@@ -59,4 +59,26 @@ public class SupportClosure extends BasePkEntity {
     )
     private User admin;
 
+    // AUTO용 팩토리
+    public static SupportClosure createAuto(LocalDateTime startAt, LocalDateTime endAt, String reason) {
+        SupportClosure sc = new SupportClosure(); // ✅ 같은 클래스 내부라 protected 생성자 호출 가능
+        sc.setStartAt(startAt);
+        sc.setEndAt(endAt);
+        sc.setReason(reason);
+        sc.setSource(SupportClosureSource.AUTO);
+        sc.setAdminId(null);
+        return sc;
+    }
+
+    // MANUAL용 팩토리 (관리자 등록)
+    public static SupportClosure createManual(LocalDateTime startAt, LocalDateTime endAt, String reason, Long adminId) {
+        SupportClosure sc = new SupportClosure();
+        sc.setStartAt(startAt);
+        sc.setEndAt(endAt);
+        sc.setReason(reason);
+        sc.setSource(SupportClosureSource.MANUAL);
+        sc.setAdminId(adminId);
+        return sc;
+    }
+
 }
