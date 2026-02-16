@@ -6,14 +6,14 @@ import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.course.entity.Course;
 import com.example.demo.domain.course.repository.CourseRepository;
 import com.example.demo.domain.entitlement.repository.UserEntitlementAccessRepository;
-import com.example.demo.domain.order.dto.*;
+import com.example.demo.domain.order.dto.CartOrderPrepareReq;
+import com.example.demo.domain.order.dto.OrderPrepareRes;
 import com.example.demo.domain.order.entity.Order;
 import com.example.demo.domain.order.entity.OrderItem;
 import com.example.demo.domain.order.repository.OrderItemRepository;
 import com.example.demo.domain.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,10 +23,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-
 @Service
 @RequiredArgsConstructor
 public class OrderPrepareCourseCartService {
+
     private static final String ORDER_TYPE_CART = "CART";
 
     private final OrderRepository orderRepository;
@@ -114,8 +114,14 @@ public class OrderPrepareCourseCartService {
 
         Order saved = orderRepository.save(order);
 
-        // 기존 아이템 정리 후 다시 생성(prepare 재호출 시 간단/안전)
+        // ✅ 핵심: 기존 아이템을 "bulk delete"로 확실히 삭제
+        // - 기존 파생쿼리 deleteByOrderId가 DELETE를 안 날리는 문제가 있었음
+        // - @Modifying + @Query delete 로 강제 실행
         orderItemRepository.deleteByOrderId(saved.getId());
+
+        // ✅ bulk delete 후에는 영속성 컨텍스트/DB 상태를 확실히 맞추기 위해 flush 권장
+        // (같은 트랜잭션에서 바로 insert 이어가므로 안전장치)
+        orderItemRepository.flush();
 
         for (Course c : courses) {
             OrderItem item = new OrderItem();

@@ -12,6 +12,7 @@ import com.example.demo.domain.entitlement.repository.UserEntitlementRepository;
 import com.example.demo.domain.order.dto.*;
 import com.example.demo.domain.order.entity.Order;
 import com.example.demo.domain.order.entity.OrderItem;
+import com.example.demo.domain.order.repository.CourseCartItemRepository;
 import com.example.demo.domain.order.repository.OrderItemRepository;
 import com.example.demo.domain.order.repository.OrderRepository;
 import com.example.demo.domain.order.toss.TossPaymentsClient;
@@ -39,6 +40,7 @@ public class OrderPaymentService {
     private final PaymentRepository paymentRepository;
 
     private final TossPaymentsClient tossPaymentsClient;
+    private final CourseCartItemRepository courseCartItemRepository;
 
     @Transactional
     public OrderConfirmRes confirm(Long userId, OrderConfirmReq req) {
@@ -173,6 +175,15 @@ public class OrderPaymentService {
                                                     .build()
                                     )
                             );
+                }
+            }
+
+            if ("CART".equals(order.getOrderType())) {
+                for (OrderItem item : items) {
+                    Long courseId = item.getCourseId();
+                    if (courseId != null) {
+                        courseCartItemRepository.deleteByUserIdAndCourseId(userId, courseId);
+                    }
                 }
             }
 

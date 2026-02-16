@@ -1,3 +1,21 @@
+-- V20260215__order_items_unify_course_mentoring__no_dup_indexes.sql
+-- 기준: Flyway V1 baseline에 존재하는 인덱스/키는 중복 생성하지 않음
+
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- =========================================================
+-- 0) 기존 FK 제거 (course_order_items 테이블을 없앨 것이므로 선행 필수)
+-- =========================================================
+-- user_entitlement_access -> course_order_items
+ALTER TABLE `user_entitlement_access`
+  DROP FOREIGN KEY `fk_user_entitlement_access_course_order_item`;
+
+-- user_entitlements -> course_order_items
+ALTER TABLE `user_entitlements`
+  DROP FOREIGN KEY `fk_user_entitlements_course_order_item`;
+
+-- mentoring_order_items / course_order_items 자체 FK는 테이블 DROP로 함께 정리됨
+-- (FK_CHECKS=0 상태이므로 DROP 가능)
 
 -- =========================================================
 -- 1) 기존 아이템 테이블 삭제
