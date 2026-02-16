@@ -7,7 +7,6 @@ import java.util.Optional;
 
 public interface UserEntitlementAccessRepository extends JpaRepository<UserEntitlementAccess, Long> {
     Optional<UserEntitlementAccess> findByCourseIdAndUserId(Long courseId, Long userId);
-
-    Optional<UserEntitlementAccess> findByCourseOrderItemId(Long courseOrderItemId);
+    Optional<UserEntitlementAccess> findByOrderItemId(Long orderItemId);
 }
 
