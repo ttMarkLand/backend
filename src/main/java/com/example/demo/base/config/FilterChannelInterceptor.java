@@ -168,14 +168,19 @@ public class FilterChannelInterceptor implements ChannelInterceptor {
                     return message;
                 }
 
+                // 상담사 목록 이벤트(room-events)
+                if ("/topic/admin/room-events".equals(dest)) {
+                    if (!isCounselor) throw new MessageDeliveryException("상담사만 구독할 수 있습니다.");
+                    return message;
+                }
+
                 // ✅ room topic: /topic/chat/{roomId}
                 if (dest.startsWith("/topic/chat/")) {
-                    String roomIdStr = dest.substring("/topic/chat/".length()).trim();
                     Long roomId;
-                    try {
-                        roomId = Long.valueOf(roomIdStr);
-                    } catch (NumberFormatException e) {
-                        throw new MessageDeliveryException("roomId 형식이 올바르지 않습니다. dest=" + dest);
+                    if (dest.startsWith("/topic/chat/session/")) {
+                        roomId = parseRoomId(dest, "/topic/chat/session/");
+                    } else {
+                        roomId = parseRoomId(dest, "/topic/chat/");
                     }
 
                     ChatSessionAccessView view = chatSessionAccessService.mustGetAccessView(roomId);

@@ -3,6 +3,7 @@ package com.example.demo.domain.chat.controller;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.chat.document.ChatMessage;
 import com.example.demo.domain.chat.dto.ChatMessagePayload;
+import com.example.demo.domain.chat.dto.ChatRoomEventDto;
 import com.example.demo.domain.chat.dto.ChatSessionAccessView;
 import com.example.demo.domain.chat.service.ChatReadStateService;
 import com.example.demo.domain.chat.service.ChatSessionAccessService;
@@ -15,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Controller
@@ -114,5 +116,89 @@ public class ChatStompController {
                 "/topic/chat/" + roomId,
                 saved
         );
+
+        // =========================
+        // ✅ 여기부터 목록 갱신용 room-events 발송
+        // =========================
+
+        Long studentId = session.getUserId();
+        Long counselorId = session.getCounselorId(); // active면 보통 존재
+        LocalDateTime startedAt = session.getStartedAt();
+        LocalDateTime endedAt = session.getEndedAt();
+        String status = session.getStatus();
+
+        String msgType = payload.messageType() != null ? payload.messageType() : "TEXT";
+        String preview = buildPreview(msgType, payload.content());
+
+        // "상대방"에게 unread +1, "나"에게 unread +0(정렬/미리보기 갱신 용도)
+        Integer deltaToCounselor = 0;
+        Integer deltaToStudent = 0;
+
+        if (senderType.equals("USER")) {
+            deltaToCounselor = 1;
+            deltaToStudent = 0;
+        } else {
+            deltaToStudent = 1;
+            deltaToCounselor = 0;
+        }
+
+        // 학생에게
+        ChatRoomEventDto evToStudent = ChatRoomEventDto.message(
+                roomId,
+                studentId,
+                counselorId,
+                status,
+                startedAt,
+                endedAt,
+                deltaToStudent,
+                openKey,
+                msgType,
+                preview,
+                createdAt,
+                senderUserId,
+                senderType
+        );
+        messagingTemplate.convertAndSendToUser(
+                String.valueOf(studentId),
+                "/queue/room-events",
+                evToStudent
+        );
+
+        // 상담사에게(상담사 지정되어 있을 때)
+        if (counselorId != null) {
+            ChatRoomEventDto evToCounselor = ChatRoomEventDto.message(
+                    roomId,
+                    studentId,
+                    counselorId,
+                    status,
+                    startedAt,
+                    endedAt,
+                    deltaToCounselor,
+                    openKey,
+                    msgType,
+                    preview,
+                    createdAt,
+                    senderUserId,
+                    senderType
+            );
+            messagingTemplate.convertAndSendToUser(
+                    String.valueOf(counselorId),
+                    "/queue/room-events",
+                    evToCounselor
+            );
+        }
+    }
+
+    private static String buildPreview(String messageType, String content) {
+        if (messageType == null) return "";
+        return switch (messageType) {
+            case "IMAGE" -> "[이미지]";
+            case "FILE" -> "[파일]";
+            default -> {
+                String c = (content == null) ? "" : content.trim();
+                if (c.length() > 60) yield c.substring(0, 60) + "…";
+                yield c;
+            }
+        };
     }
 }

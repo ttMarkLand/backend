@@ -28,38 +28,38 @@ public class ChatSessionAccessService {
     }
 
     public boolean isActive(ChatSessionAccessView session) {
-        // ✅ status 문자열 대신 startedAt으로 ACTIVE 판정
-        return session.startedAt() != null;
+        return session.startedAt() != null && session.endedAt() == null;
     }
 
     public boolean canSendMessage(ChatSessionAccessView session, boolean isCounselor, Long myUserId) {
+        if (myUserId == null) return false;
         if (session.startedAt() == null) return false;
         if (session.endedAt() != null) return false;
 
-        if (isCounselor) {
-            return canCounselorSubscribe(session, myUserId);
-        }
-        return canStudentSubscribe(session, myUserId);
+        // "이 방의 참여자인가"로 판단, 역할로 판단 X.
+        if (canStudentSubscribe(session, myUserId)) return true;
+        if (canCounselorSubscribe(session, myUserId)) return true;
+
+        return false;
     }
 
     public boolean canReadMessage(ChatSessionAccessView session, boolean isCounselor, boolean isAdmin, Long myUserId) {
         if (myUserId == null) return false;
 
-        // (선택) 관리자면 모든 방 허용
         if (isAdmin) return true;
 
-        // 학생(비상담사): 본인 방만
-        if (!isCounselor) {
-            return Objects.equals(session.userId(), myUserId);
-        }
+        // 학생 본인
+        if (Objects.equals(session.userId(), myUserId)) return true;
 
-        // 상담사: 배정된 방만
+        // 배정 상담사
         return session.counselorId() != null && Objects.equals(session.counselorId(), myUserId);
     }
 
     public void assertCanRead(ChatSessionAccessView session, boolean isCounselor, boolean isAdmin, Long myUserId) {
         if (!canReadMessage(session, isCounselor, isAdmin, myUserId)) {
-            throw new AccessDeniedException("forbidden: cannot read messages. roomId=" + session.id() + ", userId=" + myUserId);
+            throw new AccessDeniedException(
+                    "forbidden: cannot read messages. roomId=" + session.id() + ", userId=" + myUserId
+            );
         }
     }
 }

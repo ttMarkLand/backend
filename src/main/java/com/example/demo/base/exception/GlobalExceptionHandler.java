@@ -3,10 +3,13 @@ package com.example.demo.base.exception;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.validation.BindException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
 
@@ -94,6 +97,33 @@ public class GlobalExceptionHandler {
                         request.getRequestURI(),
                         errors
                 ));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException e, HttpServletRequest req) {
+        ErrorCode code = ErrorCode.FORBIDDEN;
+        String msg = (e.getMessage() == null || e.getMessage().isBlank()) ? code.defaultMessage() : e.getMessage();
+
+        return ResponseEntity.status(code.status())
+                .body(ErrorResponse.of(code, msg, code.status(), req.getRequestURI()));
+    }
+
+    @ExceptionHandler(AuthenticationCredentialsNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleAuthMissing(AuthenticationCredentialsNotFoundException e, HttpServletRequest req) {
+        ErrorCode code = ErrorCode.UNAUTHORIZED;
+        String msg = (e.getMessage() == null || e.getMessage().isBlank()) ? code.defaultMessage() : e.getMessage();
+
+        return ResponseEntity.status(code.status())
+                .body(ErrorResponse.of(code, msg, code.status(), req.getRequestURI()));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException e, HttpServletRequest req) {
+        ErrorCode code = ErrorCode.RESOURCE_NOT_FOUND;
+        String msg = code.defaultMessage();
+
+        return ResponseEntity.status(code.status())
+                .body(ErrorResponse.of(code, msg, code.status(), req.getRequestURI()));
     }
 
     // 4) 그 외 예상 못한 예외는 500으로 통일 (운영에서는 로그 꼭 남기기)
