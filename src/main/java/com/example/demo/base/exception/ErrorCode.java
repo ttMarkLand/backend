@@ -23,6 +23,8 @@ public enum ErrorCode {
     // 409
     CONFLICT(409, "충돌이 발생했습니다."),
     EXIST_COUPON(409, "이미 발급 받은 쿠폰입니다."),
+    COURSE_ALREADY_IN_CART(409,"이미 장바구니에 담겨 있습니다."), // 409
+    COURSE_ALREADY_OWNED(409, "이미 구매한 강의입니다."), // 409
 
 
     // 500

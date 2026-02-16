@@ -53,18 +53,17 @@ public class OrderCourseCartService {
 
         Long courseId = req.courseId();
 
-        // 강의 존재 확인
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "course not found"));
 
         // 이미 구매한 강의면 장바구니 담기 금지
         if (userEntitlementAccessRepository.findByCourseIdAndUserId(courseId, userId).isPresent()) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "already purchased");
+            throw new BusinessException(ErrorCode.COURSE_ALREADY_OWNED);
         }
 
         // 이미 담김 체크(1차)
         if (courseCartItemRepository.existsByUserIdAndCourseId(userId, courseId)) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "already in cart");
+            throw new BusinessException(ErrorCode.COURSE_ALREADY_IN_CART);
         }
 
         // 저장(2차: 유니크로 동시요청 방어)
@@ -76,10 +75,10 @@ public class OrderCourseCartService {
                     .build();
             courseCartItemRepository.save(item);
         } catch (DataIntegrityViolationException e) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "already in cart");
+            throw new BusinessException(ErrorCode.COURSE_ALREADY_IN_CART);
         }
 
-        int cartCount = (int) courseCartItemRepository.countByUserId(userId);
+        int cartCount = Math.toIntExact(courseCartItemRepository.countByUserId(userId));
 
         return CourseCartAddRes.builder()
                 .courseId(courseId)
