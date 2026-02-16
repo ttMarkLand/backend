@@ -21,10 +21,4 @@ public class KrHoliday {
 
     @Column(name = "name", nullable = false, length = 200)
     private String name;
-
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
-    private LocalDateTime updatedAt;
 }

@@ -5,6 +5,7 @@ import com.example.demo.domain.counselor.entity.SupportClosureSource;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -24,7 +25,7 @@ public interface SupportClosureRepository extends JpaRepository<SupportClosure, 
            and sc.endAt > :at
          order by sc.source asc, sc.startAt asc
         """)
-    Optional<SupportClosure> findFirstOverlapping(LocalDateTime at);
+    Optional<SupportClosure> findFirstOverlapping(@Param("at") LocalDateTime at);
 
     // 관리자 화면/캘린더에서 기간 내 휴무 목록을 전체 조회할 때 사용.
     // SELECT * FROM support_closure WHERE start_at >= ? AND start_at < ? ORDER BY start_at ASC;
@@ -44,6 +45,13 @@ public interface SupportClosureRepository extends JpaRepository<SupportClosure, 
            and sc.startAt < :toExclusive
         """)
     int deleteBySourceAndStartAtRange(
+            SupportClosureSource source,
+            LocalDateTime fromInclusive,
+            LocalDateTime toExclusive
+    );
+
+    // 범위 내 AUTO 기존 데이터 조회(업서트/ID 유지용)
+    List<SupportClosure> findBySourceAndStartAtGreaterThanEqualAndStartAtLessThan(
             SupportClosureSource source,
             LocalDateTime fromInclusive,
             LocalDateTime toExclusive
