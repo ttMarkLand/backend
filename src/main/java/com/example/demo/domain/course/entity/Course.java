@@ -47,13 +47,18 @@ public class Course extends BaseTimeEntity {
     @Column(name = "description", length = 500)
     private String description;
 
+    @Column(name = "total_units_count", nullable = false)
+    private Integer totalUnitsCount = 0;
+
     @Builder
     private Course(String courseName,
                    Long userId,
                    Status status,
                    Long price,
                    LanguageCode languageCode,
-                   String description) {
+                   String description,
+                   Integer totalUnitsCount
+    ) {
 
         this.courseName = courseName;
         this.userId = userId;
@@ -61,5 +66,6 @@ public class Course extends BaseTimeEntity {
         this.price = price;
         this.languageCode = languageCode;
         this.description = description;
+        this.totalUnitsCount = (totalUnitsCount == null) ? 0 : totalUnitsCount;
     }
 }

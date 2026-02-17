@@ -19,6 +19,8 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND(404, "리소스를 찾을 수 없습니다."),
     FILE_NOT_FOUND(404, "파일을 찾을 수 없습니다."),
     COUPON_NOT_FOUND(404, "쿠폰을 찾을 수 없습니다."),
+    COURSE_UNIT_NOT_FOUND(404, "회차를 찾을 수 없습니다."),
+    LEARNING_PROGRESS_NOT_FOUND(404, "학습 진행 정보를 찾을 수 없습니다."),
 
     // 409
     CONFLICT(409, "충돌이 발생했습니다."),

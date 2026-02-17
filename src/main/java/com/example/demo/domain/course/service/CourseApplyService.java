@@ -42,6 +42,8 @@ public class CourseApplyService {
                         .build()
         );
 
+        int totalUnits = 0;
+
         courseRequestRepository.save(
                 CourseRequest.builder()
                         .courseId(course.getId())
@@ -119,6 +121,11 @@ public class CourseApplyService {
         // S3: staging -> upload
         String introUploadKey = attService.moveStagingToUpload(intro.getS3Key());
 
+        Integer introDurationSec = intro.getDurationSec();
+        if (introDurationSec == null || introDurationSec <= 0) {
+            throw new BusinessException(ErrorCode.CONFLICT, "intro video durationSec missing: " + introVideoStagingId);
+        }
+
         // course_att 저장 (인트로)
         courseAttRepo.save(
                 CourseAtt.builder()
@@ -131,6 +138,7 @@ public class CourseApplyService {
                         .storageProvider(intro.getStorageProvider())
                         .attPurpose(AttPurpose.COURSE_INTRO_VIDEO)
                         .checksum(introChecksum)
+                        .durationSec(introDurationSec)
                         .build()
         );
 
@@ -172,8 +180,15 @@ public class CourseApplyService {
                 );
                 i++;
 
+                totalUnits++;
+
                 // S3: staging -> upload (copy 즉시, delete는 afterCommit)
                 String uploadKey = attService.moveStagingToUpload(uploadStagingFile.getS3Key());
+
+                Integer durationSec = uploadStagingFile.getDurationSec();
+                if (durationSec == null || durationSec <= 0) {
+                    throw new BusinessException(ErrorCode.CONFLICT, "video durationSec missing for stagingId=" + attid);
+                }
 
                 courseAttRepo.save(
                         CourseAtt.builder()
@@ -186,12 +201,16 @@ public class CourseApplyService {
                                 .storageProvider(uploadStagingFile.getStorageProvider())
                                 .attPurpose(AttPurpose.COURSE_VIDEO)
                                 .checksum(checksum)
+                                .durationSec(introDurationSec)
                                 .build()
                 );
 
                 //  staging row는 트랜잭션 안에서 삭제 (롤백되면 복구됨)
                 uploadStagingFileRepo.deleteById(attid);
+
             }
         }
+
+        course.setTotalUnitsCount(totalUnits);
     }
 }
