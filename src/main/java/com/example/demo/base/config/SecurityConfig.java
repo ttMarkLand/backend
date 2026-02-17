@@ -43,6 +43,9 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // CORS preflight 안전 처리
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                         // ✅ 공개 엔드포인트
                         .requestMatchers("/oauth2/**", "/login/**").permitAll()
 
@@ -56,6 +59,13 @@ public class SecurityConfig {
                                 "/api/attachment/**",
                                 "/api/**"
                         ).permitAll()
+
+                        // 최고관리자: 상담사 휴무 승인/조회
+                        .requestMatchers(HttpMethod.GET, "/api/counselor/admin/**")
+                        .hasAuthority("ROLE_ADMIN_MASTER")
+
+                        .requestMatchers(HttpMethod.POST, "/api/counselor/reviewAbsence")
+                        .hasAuthority("ROLE_ADMIN_MASTER")
 
                         // ✅ 전문가 신청: ROLE_USER만
                         .requestMatchers(HttpMethod.POST, "/api/expert/application")
