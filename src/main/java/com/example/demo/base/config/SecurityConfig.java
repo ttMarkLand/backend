@@ -66,7 +66,10 @@ public class SecurityConfig {
                         // 소셜 로그인 공개
                         .requestMatchers("/api/auth/social/**").permitAll()
 
-                        // 공개로 둘 것만 (정말 공개가 맞는 것만)
+                        .requestMatchers("/chatTalk/admin/**")
+                        .hasAnyAuthority("ROLE_ADMIN_COUNSEL", "ROLE_ADMIN_MASTER")
+
+                        // 유저용 챗봇/기타 chatTalk 공개 유지
                         .requestMatchers("/chatTalk/**").permitAll()
                         .requestMatchers("/api/attachment/**").permitAll()
 

@@ -71,20 +71,40 @@ public class ChatFlows {
         this.nodeType = nodeType;
         this.responseMessage = responseMessage;
     }
+
+    // 챗봇 메시지 등록
+    public static ChatFlows createForAdmin(
+            ChatFlows parent,
+            NodeType nodeType,
+            String responseMessage,
+            String buttonText,
+            String actionCode,
+            Integer displayOrder,
+            Boolean isActive
+    ) {
+        ChatFlows node = new ChatFlows(nodeType, responseMessage);
+        node.parentId = parent; // 필드명이 parentId(객체)인 현재 구조 그대로 사용
+        node.buttonText = buttonText;
+        node.actionCode = actionCode;
+        node.displayOrder = (displayOrder != null) ? displayOrder : 0;
+        node.isActive = (isActive != null) ? isActive : true;
+        return node;
+    }
+
+    // 챗봇 메시지 수정
+    public void updateForAdmin(
+            NodeType nodeType,
+            String responseMessage,
+            String buttonText,
+            String actionCode,
+            Integer displayOrder,
+            Boolean isActive
+    ) {
+        this.nodeType = nodeType;
+        this.responseMessage = responseMessage;
+        this.buttonText = buttonText;
+        this.actionCode = actionCode;
+        this.displayOrder = (displayOrder != null) ? displayOrder : 0;
+        this.isActive = (isActive != null) ? isActive : true;
+    }
 }
-    /*  [DDL]
-CREATE TABLE chat_flows (
-	id BIGINT AUTO_INCREMENT PRIMARY KEY,
-	parent_id BIGINT NULL,                 -- 상위 노드 ID (NULL이면 최상위 루트 메뉴)
-	node_type VARCHAR(20) NOT NULL,        -- 노드 타입 (MENU, ANSWER, ACTION 등)
-	button_text VARCHAR(100) NOT NULL,     -- 사용자가 누를 버튼의 텍스트
-	response_message TEXT,                 -- 버튼 클릭 시 봇이 출력할 멘트
-	action_code VARCHAR(50) NULL,          -- 앱 기능 연동용 코드 (예: OPEN_PAGE_A)
-	display_order INT DEFAULT 0,           -- 버튼 노출 순서
-	is_active BOOLEAN DEFAULT TRUE,        -- 노출 여부
-
-	FOREIGN KEY (parent_id) REFERENCES chat_flows(id) ON DELETE CASCADE,
-	INDEX idx_parent_id (parent_id)        -- 조회 성능을 위한 필수 인덱스
-);
-*/
-
