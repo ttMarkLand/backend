@@ -1,11 +1,14 @@
 package com.example.demo.domain.user.service;
 
+import com.example.demo.base.exception.BusinessException;
+import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.report.entity.UserReportEvidence;
 import com.example.demo.domain.report.repository.UserReportEvidenceRepository;
 import com.example.demo.domain.user.dto.AdminUserReportDetailRes;
 import com.example.demo.domain.user.dto.AdminUserReportHandleReq;
 import com.example.demo.domain.user.dto.AdminUserReportListItemRes;
 import com.example.demo.domain.user.dto.AdminUserReportSearchCond;
+import com.example.demo.domain.user.dto.AdminUserRestrictReq;
 import com.example.demo.domain.user.entity.UserReport;
 import com.example.demo.domain.user.repository.UserReportRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -21,15 +24,23 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class AdminUserReportService {
 
+    private static final String ACTION_SEND_TO_RESTRICTIONS = "SEND_TO_RESTRICTIONS";
+    private static final String STATUS_RESOLVED = "RESOLVED";
+
     private final UserReportRepository userReportRepository;
     private final UserReportEvidenceRepository userReportEvidenceRepository;
 
+    // ✅ C 단계 핵심: 신고 처리 저장 중 “유저 신고”면 제재 생성까지 호출
+    private final AdminUserRestrictionService restrictionService;
+
     public AdminUserReportService(
             UserReportRepository userReportRepository,
-            UserReportEvidenceRepository userReportEvidenceRepository
+            UserReportEvidenceRepository userReportEvidenceRepository,
+            AdminUserRestrictionService restrictionService
     ) {
         this.userReportRepository = userReportRepository;
         this.userReportEvidenceRepository = userReportEvidenceRepository;
+        this.restrictionService = restrictionService;
     }
 
     public Page<AdminUserReportListItemRes> getReports(AdminUserReportSearchCond cond, Pageable pageable) {
@@ -120,6 +131,49 @@ public class AdminUserReportService {
 
         r.setHandledAt(LocalDateTime.now());
         r.setHandledByAdminId(adminId);
+
+        // =========================================================
+        // ✅ C 단계: “유저 신고” + “제재관리로 인계” + “RESOLVED 저장”이면 제재 자동 생성
+        // - 유저 신고만: targetId != null && postId == null && courseId == null
+        // - restriction payload 필수 검증
+        // =========================================================
+        boolean isUserReport = r.getTargetId() != null && r.getPostId() == null && r.getCourseId() == null;
+
+        if (ACTION_SEND_TO_RESTRICTIONS.equalsIgnoreCase(r.getActionType())
+                && STATUS_RESOLVED.equalsIgnoreCase(r.getStatus())
+                && isUserReport) {
+
+            var restriction = req.restriction();
+            if (restriction == null) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST,
+                        "restriction payload is required when actionType=SEND_TO_RESTRICTIONS for USER report");
+            }
+            if (restriction.sanctionType() == null) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "restriction.sanctionType is required");
+            }
+            if (restriction.durationDays() == null) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "restriction.durationDays is required");
+            }
+
+            // AdminUserRestrictReq는 durationDays가 Integer라 안전 변환
+            int days;
+            try {
+                days = Math.toIntExact(restriction.durationDays());
+            } catch (ArithmeticException e) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "restriction.durationDays is too large");
+            }
+            if (days < 1) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "restriction.durationDays must be >= 1");
+            }
+
+            AdminUserRestrictReq restrictReq = new AdminUserRestrictReq(
+                    restriction.sanctionType(),
+                    days,
+                    restriction.reason()
+            );
+
+            restrictionService.restrict(r.getTargetId(), restrictReq, adminId);
+        }
 
         userReportRepository.save(r);
     }

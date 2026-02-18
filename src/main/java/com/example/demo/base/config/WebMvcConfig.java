@@ -14,7 +14,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 // 프론트엔드 서버 주소를 허용합니다.
                 .allowedOrigins("http://localhost:3000")
                 // 모든 HTTP 메서드(GET, POST, PUT, DELETE 등)를 허용합니다.
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 // 모든 헤더를 허용합니다.
                 .allowedHeaders("*")
                 // 쿠키나 인증 정보를 포함한 요청을 허용합니다.
