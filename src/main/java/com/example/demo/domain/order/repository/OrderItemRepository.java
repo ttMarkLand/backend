@@ -1,12 +1,14 @@
 package com.example.demo.domain.order.repository;
 
 import com.example.demo.domain.order.entity.OrderItem;
+import com.example.demo.domain.settlement.dto.SettlementAggregationDto;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -44,5 +46,17 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
             """)
     List<Long> findOrderIdsByUserIdAndCourseTitleContains(Long userId, String q);
 
-
+    @Query("SELECT new com.example.demo.domain.settlement.dto.SettlementAggregationDto(" +
+            "   oi.course.user, " +
+            "   SUM(oi.lineAmount) " +
+            ") " +
+            "FROM OrderItem oi " +
+            "JOIN oi.order o " +
+            "WHERE o.status = 'PAID' " +
+            "  AND o.orderedAt BETWEEN :start AND :end " +
+            "GROUP BY oi.course.user")
+    List<SettlementAggregationDto> aggregateSalesByInstructor(
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
+    );
 }
