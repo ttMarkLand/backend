@@ -93,7 +93,7 @@ public class UserCourseUnitProgress extends BaseTimeEntity {
     private int chunkSizeSec = 10;
 
     @Lob
-    @Column(name = "watched_chunks")
+    @Column(name = "watched_chunks", columnDefinition = "BLOB")
     private byte[] watchedChunks;
 
     @Column(name = "watched_chunk_count", nullable = false)

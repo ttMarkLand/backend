@@ -16,7 +16,7 @@ CREATE TABLE user_course_unit_progress (
 
   -- 영상 메타 (진도율 분모/청크 계산에 필요)
   duration_sec INT NOT NULL COMMENT '영상 길이(초)',
-  chunk_size_sec SMALLINT NOT NULL DEFAULT 10 COMMENT '청크 크기(초)',
+  chunk_size_sec INT NOT NULL DEFAULT 10 COMMENT '청크 크기(초)',
 
   -- 청크(coverage) 저장: NULL이면 "아직 아무 청크도 없음"으로 해석
   watched_chunks BLOB NULL COMMENT '청크 비트맵(바이너리)',
