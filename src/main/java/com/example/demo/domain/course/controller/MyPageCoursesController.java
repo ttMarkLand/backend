@@ -41,7 +41,7 @@ public class MyPageCoursesController {
                 Math.max(0, page - 1),
                 Math.min(Math.max(size, 1), 50));
 
-        var query = new MyCourseQuery(status, sort);
+        var query = new MyCourseQuery("COMPLETED", sort);
         var result = myPageCourseService.getMyCourses(userId, query, pageable);
 
         return ResponseEntity.ok(result);

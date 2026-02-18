@@ -6,11 +6,6 @@ import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.order.dto.*;
 import com.example.demo.domain.order.service.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -24,9 +19,6 @@ public class OrderController {
     private final OrderPrepareCourseCartService orderPrepareCourseCartService;
     private final OrderPaymentService orderPaymentService;
     private final OrderCourseCartService orderCourseCartService;
-
-    // getOrderList만 남긴 OrderService
-    private final OrderService orderService;
 
     // 강의 단일 prepare (기존 경로 유지)
     @PostMapping("/prepare")
@@ -61,15 +53,7 @@ public class OrderController {
         return ResponseEntity.ok(res);
     }
 
-    // orderList (조회)
-    @GetMapping("/orderList")
-    public ResponseEntity<Page<OrderListRes>> orderList(
-            @ModelAttribute SearchFilterReq req,
-            @PageableDefault(size = 20, sort = "requestedAt", direction = Sort.Direction.DESC) Pageable pageable
-    ) {
-        Page<OrderListRes> res = orderService.getOrderList(req, pageable);
-        return ResponseEntity.ok(res);
-    }
+
 
 
 

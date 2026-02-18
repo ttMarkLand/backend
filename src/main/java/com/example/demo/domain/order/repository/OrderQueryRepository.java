@@ -4,10 +4,11 @@ import com.example.demo.base.enums.OrderStatus;
 import com.example.demo.domain.course.entity.QCourse;
 import com.example.demo.domain.order.dto.SearchFilterReq;
 import com.example.demo.domain.order.entity.Order;
-import com.example.demo.domain.order.entity.QCourseOrderItem;
 import com.example.demo.domain.order.entity.QOrder;
+import com.example.demo.domain.order.entity.QOrderItem;
 import com.example.demo.domain.payment.entity.QPayment;
 import com.querydsl.core.BooleanBuilder;
+import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.JPAExpressions;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Repository
@@ -57,10 +59,13 @@ public class OrderQueryRepository {
                                                         .exists());
                 }
 
+
+                OrderSpecifier<?>[] orderSpecifiers = buildAdminOrderSpecifiers(pageable, qo, qp);
+
                 List<Order> content = queryFactory
                                 .selectFrom(qo)
                                 .where(where)
-                                .orderBy(qo.orderedAt.desc())
+                                .orderBy(orderSpecifiers)
                                 .offset(pageable.getOffset())
                                 .limit(pageable.getPageSize())
                                 .fetch();
@@ -74,6 +79,56 @@ public class OrderQueryRepository {
                 return new PageImpl<>(content, pageable, total == null ? 0 : total);
         }
 
+        private OrderSpecifier<?>[] buildAdminOrderSpecifiers(Pageable pageable, QOrder qo, QPayment qp) {
+
+                // order별 최신 payment.requestedAt
+                Expression<LocalDateTime> latestRequestedAt =
+                        JPAExpressions.select(qp.requestedAt.max())
+                                .from(qp)
+                                .where(qp.orderId.eq(qo.id));
+
+                // order별 최신 payment.completedAt
+                Expression<LocalDateTime> latestCompletedAt =
+                        JPAExpressions.select(qp.completedAt.max())
+                                .from(qp)
+                                .where(qp.orderId.eq(qo.id));
+
+                if (pageable.getSort().isEmpty()) {
+                        return new OrderSpecifier<?>[] {
+                                new OrderSpecifier<>(com.querydsl.core.types.Order.DESC, latestRequestedAt, OrderSpecifier.NullHandling.NullsLast),
+                                qo.id.desc()
+                        };
+                }
+
+                List<OrderSpecifier<?>> specs = new ArrayList<>();
+
+                pageable.getSort().forEach(s -> {
+                        com.querydsl.core.types.Order dir = s.isAscending()
+                                ? com.querydsl.core.types.Order.ASC
+                                : com.querydsl.core.types.Order.DESC;
+
+                        switch (s.getProperty()) {
+                                case "requestedAt" -> specs.add(
+                                        new OrderSpecifier<>(dir, latestRequestedAt, OrderSpecifier.NullHandling.NullsLast)
+                                );
+                                case "paidAt", "completedAt" -> specs.add(
+                                        new OrderSpecifier<>(dir, latestCompletedAt, OrderSpecifier.NullHandling.NullsLast)
+                                );
+                                case "orderedAt" -> specs.add(new OrderSpecifier<>(dir, qo.orderedAt));
+                                case "paidAmount" -> specs.add(new OrderSpecifier<>(dir, qo.paidAmount));
+                                case "totalAmount" -> specs.add(new OrderSpecifier<>(dir, qo.totalAmount));
+                                default -> specs.add(new OrderSpecifier<>(com.querydsl.core.types.Order.DESC, latestRequestedAt, OrderSpecifier.NullHandling.NullsLast));
+                        }
+                });
+
+                // tie-breaker
+                specs.add(qo.id.desc());
+
+                return specs.toArray(new OrderSpecifier[0]);
+        }
+
+
+
         public Page<Order> findMyOrders(
                         Long userId,
                         List<OrderStatus> statuses,
@@ -82,7 +137,7 @@ public class OrderQueryRepository {
                         LocalDateTime to,
                         Pageable pageable) {
                 QOrder qo = QOrder.order;
-                QCourseOrderItem qoi = QCourseOrderItem.courseOrderItem;
+                QOrderItem qoi = QOrderItem.orderItem;
                 QCourse qc = QCourse.course;
 
                 BooleanBuilder where = new BooleanBuilder();
@@ -122,7 +177,7 @@ public class OrderQueryRepository {
                 return (statuses == null || statuses.isEmpty()) ? null : qo.status.in(statuses);
         }
 
-        private BooleanExpression keywordPredicate(QOrder qo, QCourseOrderItem qoi, QCourse qc, String keyword) {
+        private BooleanExpression keywordPredicate(QOrder qo, QOrderItem qoi, QCourse qc, String keyword) {
                 if (!StringUtils.hasText(keyword))
                         return null;
 
@@ -144,7 +199,7 @@ public class OrderQueryRepository {
 
         /**
          * Pageable의 Sort 정보를 기반으로 OrderSpecifier 배열 생성
-         * 
+         *
          * @param qo       QOrder 엔티티
          * @param pageable Pageable 객체
          * @return OrderSpecifier 배열
