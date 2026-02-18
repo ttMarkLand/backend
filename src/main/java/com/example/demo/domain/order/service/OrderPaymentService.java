@@ -12,23 +12,25 @@ import com.example.demo.domain.entitlement.repository.UserEntitlementRepository;
 import com.example.demo.domain.order.dto.*;
 import com.example.demo.domain.order.entity.Order;
 import com.example.demo.domain.order.entity.OrderItem;
+import com.example.demo.domain.order.repository.CourseCartItemRepository;
 import com.example.demo.domain.order.repository.OrderItemRepository;
 import com.example.demo.domain.order.repository.OrderRepository;
 import com.example.demo.domain.order.toss.TossPaymentsClient;
 import com.example.demo.domain.payment.entity.Payment;
 import com.example.demo.domain.payment.repository.PaymentRepository;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class OrderPaymentService {
+
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
 
@@ -39,6 +41,7 @@ public class OrderPaymentService {
     private final PaymentRepository paymentRepository;
 
     private final TossPaymentsClient tossPaymentsClient;
+    private final CourseCartItemRepository courseCartItemRepository;
 
     @Transactional
     public OrderConfirmRes confirm(Long userId, OrderConfirmReq req) {
@@ -87,15 +90,56 @@ public class OrderPaymentService {
             }
         }
 
-        // 쿠폰 재검증(현재 정책: 단일 COURSE일 때만)
-        if (order.getCouponId() != null) {
+        // ===== 쿠폰 처리 모드 결정 =====
+        List<OrderConfirmReq.CourseCouponReq> courseCoupons =
+                (req.courseCoupons() == null) ? List.of() : req.courseCoupons();
+
+        boolean hasOrderCoupon = order.getCouponId() != null;      // ✅ 단일결제(기존)
+        boolean hasReqCourseCoupons = !courseCoupons.isEmpty();    // ✅ 장바구니(신규)
+
+        if (hasOrderCoupon && hasReqCourseCoupons) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "ambiguous coupon payload");
+        }
+
+        // ===== 쿠폰 재검증 =====
+        if (hasOrderCoupon) {
+            // 단일 쿠폰(기존 정책)
             if (items.size() != 1) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "cart coupon not supported");
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "order coupon mode requires single item");
             }
             Long courseId = items.get(0).getCourseId();
             LocalDateTime now = LocalDateTime.now();
             couponCartQueryRepository.findUsableCouponCart(userId, order.getCouponId(), courseId, now)
                     .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "coupon not usable"));
+        } else if (hasReqCourseCoupons) {
+            // 장바구니 다중 쿠폰(강의별 0~1개)
+            Set<Long> orderCourseIds = new HashSet<>();
+            for (OrderItem item : items) {
+                orderCourseIds.add(item.getCourseId());
+            }
+
+            Set<Long> seenCourseIds = new HashSet<>();
+            LocalDateTime now = LocalDateTime.now();
+
+            for (OrderConfirmReq.CourseCouponReq cc : courseCoupons) {
+                if (cc == null) continue;
+
+                Long courseId = cc.courseId();
+                Long couponId = cc.couponId();
+
+                if (courseId == null || couponId == null) continue;
+
+                if (!orderCourseIds.contains(courseId)) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "coupon courseId not in order items");
+                }
+
+                if (!seenCourseIds.add(courseId)) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "duplicate coupon for same course");
+                }
+
+                couponCartQueryRepository.findUsableCouponCart(userId, couponId, courseId, now)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "coupon not usable"));
+            }
         }
 
         TossPaymentsClient.TossConfirmRes tossRes = null;
@@ -111,12 +155,25 @@ public class OrderPaymentService {
             order.setPaidAmount(tossRes.totalAmount());
             orderRepository.save(order);
 
-            // 쿠폰 USED 처리(단일일 때만)
-            if (order.getCouponId() != null) {
+            // ===== 쿠폰 USED 처리 =====
+            if (hasOrderCoupon) {
                 LocalDateTime now = LocalDateTime.now();
                 long updated = couponCartQueryRepository.markUsedIfUnused(userId, order.getCouponId(), now);
                 if (updated == 0) {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "coupon already used");
+                }
+            } else if (hasReqCourseCoupons) {
+                LocalDateTime now = LocalDateTime.now();
+                for (OrderConfirmReq.CourseCouponReq cc : courseCoupons) {
+                    if (cc == null) continue;
+
+                    Long couponId = cc.couponId();
+                    if (couponId == null) continue;
+
+                    long updated = couponCartQueryRepository.markUsedIfUnused(userId, couponId, now);
+                    if (updated == 0) {
+                        throw new BusinessException(ErrorCode.BAD_REQUEST, "coupon already used");
+                    }
                 }
             }
 
@@ -176,6 +233,16 @@ public class OrderPaymentService {
                 }
             }
 
+            // 결제 완료 후 장바구니 비우기 (CART 주문일 때만)
+            if ("CART".equals(order.getOrderType())) {
+                for (OrderItem item : items) {
+                    Long courseId = item.getCourseId();
+                    if (courseId != null) {
+                        courseCartItemRepository.deleteByUserIdAndCourseId(userId, courseId);
+                    }
+                }
+            }
+
             return new OrderConfirmRes(order.getOrderCode(), tossRes.paymentKey(), tossRes.status(), tossRes.totalAmount());
 
         } catch (RuntimeException e) {
@@ -207,7 +274,7 @@ public class OrderPaymentService {
 
         order.setStatus(OrderStatus.FAILED);
 
-        String paymentKey = null;
+        String paymentKey = req.paymentKey();
         Long amount = order.getPaidAmount() != null ? order.getPaidAmount()
                 : (order.getTotalAmount() != null ? order.getTotalAmount() : 0L);
 
@@ -238,6 +305,7 @@ public class OrderPaymentService {
 
         orderRepository.save(order);
     }
+
 
     private static boolean isBlank(String s) {
         return s == null || s.trim().isEmpty();

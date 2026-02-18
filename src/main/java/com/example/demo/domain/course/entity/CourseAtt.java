@@ -56,6 +56,9 @@ public class CourseAtt extends BaseAttEntity {
     @Column(name = "att_purpose", length = 50, nullable = false)
     private AttPurpose attPurpose = AttPurpose.UNKNOWN;
 
+    @Column(name = "duration_sec")
+    private Integer durationSec;
+
     @Builder
     private CourseAtt(
             Long coursesCurriculumId,
@@ -66,11 +69,11 @@ public class CourseAtt extends BaseAttEntity {
             Long fileSizeBytes,
             String checksum,
             AttPurpose attPurpose,
-            Long courseId
+            Long courseId,
+            Integer durationSec
     ) {
         this.coursesCurriculumId = coursesCurriculumId;
 
-        // BaseAttEntity(부모) 필드 세팅 - 상속된 setter 사용
         this.setStorageProvider(storageProvider);
         this.setOriginalFileName(originalFileName);
         this.setS3Key(s3Key);
@@ -79,6 +82,8 @@ public class CourseAtt extends BaseAttEntity {
         this.setChecksum(checksum);
         this.setAttPurpose(attPurpose);
         this.setCourseId(courseId);
+
+        this.durationSec = durationSec;
     }
 }
 

@@ -7,6 +7,7 @@ public record UploadPresignReq(
         @NotBlank String originalFileName,
         @NotBlank String purpose,
         String contentType,
-        @NotNull @Positive Long fileSizeBytes
+        @NotNull @Positive Long fileSizeBytes,
+        Integer durationSec
 ) {
 }

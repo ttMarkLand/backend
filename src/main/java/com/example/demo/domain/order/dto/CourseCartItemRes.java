@@ -1,5 +1,6 @@
 package com.example.demo.domain.order.dto;
 
+import com.example.demo.base.enums.LanguageCode;
 import lombok.Builder;
 
 import java.time.LocalDateTime;
@@ -9,7 +10,7 @@ public record CourseCartItemRes(
         Long courseId,
         String courseName,
         Long price,
-        String languageCode,
+        LanguageCode languageCode,
         String creatorName,
         String thumbnailUrl,
         int qty,

@@ -1,3 +1,8 @@
+ALTER TABLE `user_entitlements`
+  DROP FOREIGN KEY `fk_user_entitlements_course_order_item`;
+
+ALTER TABLE `user_entitlement_access`
+  DROP FOREIGN KEY `fk_user_entitlement_access_course_order_item`;
 -- =========================================================
 -- 1) 기존 아이템 테이블 삭제
 -- =========================================================
