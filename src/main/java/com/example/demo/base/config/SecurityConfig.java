@@ -6,6 +6,7 @@ import com.example.demo.domain.auth.Handler.OAuth2LoginSuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -14,7 +15,9 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -42,6 +45,15 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
+
+                // ✅ /api/** 는 인증 실패 시 /login HTML 말고 401로
+                .exceptionHandling(ex -> ex
+                        .defaultAuthenticationEntryPointFor(
+                                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                                new AntPathRequestMatcher("/api/**")
+                        )
+                )
+
                 .authorizeHttpRequests(auth -> auth
                         // CORS preflight 안전 처리
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -93,6 +105,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/users/**")
                         .hasAnyAuthority("ROLE_ADMIN_HR", "ROLE_ADMIN_MASTER")
 
+                        .requestMatchers(HttpMethod.GET, "/api/policies/active").permitAll()
                         // 그 외 API는 로그인 필요 (중요: /api/** 는 permitAll 금지)
                         .requestMatchers("/api/**").authenticated()
 

@@ -95,7 +95,7 @@ public class User extends BaseTimeEntity {
         this.linkedAt = linkedAt;
         this.nickname = nickname;
         this.birth = birth;
-        this.status = status;
+        this.status = (status != null) ? status : "ACTIVE";
         this.address = address;
         this.addressDetail = addressDetail;
         this.deletedAt = deletedAt;
