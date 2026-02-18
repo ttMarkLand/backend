@@ -73,6 +73,9 @@ public class UploadStagingFile extends BasePkEntity {
     @Column(name = "original_file_name", nullable = false, length = 255)
     private String originalFileName;
 
+    @Column(name = "duration_sec")
+    private Integer durationSec;
+
     @Builder
     private UploadStagingFile(
             Long userId,
@@ -83,7 +86,8 @@ public class UploadStagingFile extends BasePkEntity {
             String checksum,
             UploadStagingStatus status,
             LocalDateTime expiresAt,
-            String originalFileName
+            String originalFileName,
+            Integer durationSec
     ) {
         this.uploadById = userId;
         this.storageProvider = storageProvider;
@@ -94,6 +98,7 @@ public class UploadStagingFile extends BasePkEntity {
         this.status = status;
         this.expiresAt = expiresAt;
         this.originalFileName = originalFileName;
+        this.durationSec = durationSec;
     }
 
     @PrePersist

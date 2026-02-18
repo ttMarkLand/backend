@@ -3,30 +3,33 @@ package com.example.demo.domain.order.service;
 import com.example.demo.base.enums.OrderStatus;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.coupon.entity.Coupon;
+import com.example.demo.domain.coupon.entity.CouponCart;
+import com.example.demo.domain.coupon.repository.CouponCartQueryRepository;
 import com.example.demo.domain.course.entity.Course;
 import com.example.demo.domain.course.repository.CourseRepository;
 import com.example.demo.domain.entitlement.repository.UserEntitlementAccessRepository;
-import com.example.demo.domain.order.dto.*;
+import com.example.demo.domain.order.dto.CartOrderPrepareReq;
+import com.example.demo.domain.order.dto.OrderPrepareRes;
 import com.example.demo.domain.order.entity.Order;
 import com.example.demo.domain.order.entity.OrderItem;
 import com.example.demo.domain.order.repository.OrderItemRepository;
 import com.example.demo.domain.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
-
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class OrderPrepareCourseCartService {
+
     private static final String ORDER_TYPE_CART = "CART";
 
     private final OrderRepository orderRepository;
@@ -34,16 +37,12 @@ public class OrderPrepareCourseCartService {
 
     private final CourseRepository courseRepository;
     private final UserEntitlementAccessRepository userEntitlementAccessRepository;
+    private final CouponCartQueryRepository couponCartQueryRepository;
 
     @Transactional
     public OrderPrepareRes prepare(Long userId, CartOrderPrepareReq req) {
         if (req == null || req.courseIds() == null || req.courseIds().isEmpty()) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "courseIds required");
-        }
-
-        if (req.couponId() != null) {
-            // 현재 쿠폰 정책/쿼리가 "특정 강의" 기준이라 장바구니 전체 적용을 바로 지원하면 꼬임
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "cart coupon not supported yet");
         }
 
         // 중복 제거 + 정렬(스코프키 안정화)
@@ -63,7 +62,11 @@ public class OrderPrepareCourseCartService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "some courses not found");
         }
 
-        // 이미 구매 강의 포함되면 prepare 단계에서 차단
+        // id->Course 맵
+        Map<Long, Course> courseMap = courses.stream()
+                .collect(Collectors.toMap(Course::getId, c -> c));
+
+        // 이미 구매 강의 포함되면 차단
         for (Long courseId : courseIds) {
             if (userEntitlementAccessRepository.findByCourseIdAndUserId(courseId, userId).isPresent()) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "already purchased course in cart");
@@ -79,7 +82,52 @@ public class OrderPrepareCourseCartService {
             totalAmount += price;
         }
 
-        long paidAmount = totalAmount; // 현재 쿠폰 미지원
+        // ===== 쿠폰 적용 (강의별 쿠폰 0~1개) =====
+        long totalDiscountAmount = 0L;
+
+        List<CartOrderPrepareReq.CourseCouponReq> courseCoupons =
+                (req.courseCoupons() == null) ? List.of() : req.courseCoupons();
+
+        // 같은 courseId에 쿠폰 여러개 들어오면 차단
+        Set<Long> seenCourseIds = new HashSet<>();
+
+        LocalDateTime now = LocalDateTime.now();
+
+        for (CartOrderPrepareReq.CourseCouponReq cc : courseCoupons) {
+            if (cc == null) continue;
+
+            Long courseId = cc.courseId();
+            Long couponId = cc.couponId();
+
+            if (courseId == null || couponId == null) continue;
+
+            // 선택된 courseIds에 없는 쿠폰 매핑이면 차단
+            if (!courseMap.containsKey(courseId)) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "coupon courseId not in selected courseIds");
+            }
+
+            // 같은 강의에 쿠폰 2개 이상 금지
+            if (!seenCourseIds.add(courseId)) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "duplicate coupon for same course");
+            }
+
+            // 쿠폰 사용 가능 검증 (단일 결제에서 하던 방식 그대로)
+            CouponCart cart = couponCartQueryRepository
+                    .findUsableCouponCart(userId, couponId, courseId, now)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "coupon not usable"));
+
+            Coupon coupon = cart.getCoupon();
+            Integer pct = coupon.getDiscount();
+            if (pct == null || pct < 1 || pct > 100) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "invalid coupon discount");
+            }
+
+            long price = courseMap.get(courseId).getPrice();
+            long discountAmount = Math.round(price * (pct / 100.0));
+            totalDiscountAmount += discountAmount;
+        }
+
+        long paidAmount = Math.max(0L, totalAmount - totalDiscountAmount);
 
         String scopeKey = buildCartScopeKey(courseIds);
 
@@ -107,15 +155,20 @@ public class OrderPrepareCourseCartService {
         order.setScopeKey(scopeKey);
 
         order.setTotalAmount(totalAmount);
+
+        // 장바구니는 "쿠폰 여러개"라 order.couponId 단일 컬럼에 못 담는다.
+        // => couponId는 null 유지하고, discountAmount에 총 할인만 저장(선택)
         order.setCouponId(null);
         order.setDiscountPercent(null);
-        order.setDiscountAmount(null);
+        order.setDiscountAmount(totalDiscountAmount == 0 ? null : totalDiscountAmount);
+
         order.setPaidAmount(paidAmount);
 
         Order saved = orderRepository.save(order);
 
-        // 기존 아이템 정리 후 다시 생성(prepare 재호출 시 간단/안전)
+        // 기존 아이템 정리 후 다시 생성
         orderItemRepository.deleteByOrderId(saved.getId());
+        orderItemRepository.flush();
 
         for (Course c : courses) {
             OrderItem item = new OrderItem();
@@ -132,7 +185,7 @@ public class OrderPrepareCourseCartService {
 
         String orderName = buildCartOrderName(courses);
 
-        // courseId는 장바구니라 null로 반환(프론트에서 의존하면 CartRes 분리)
+        // couponId는 장바구니 다중이라 null 반환 (프론트는 courseCoupons로 관리)
         return new OrderPrepareRes(saved.getOrderCode(), saved.getPaidAmount(), orderName, null, null);
     }
 
@@ -144,10 +197,9 @@ public class OrderPrepareCourseCartService {
     }
 
     private static String buildCartScopeKey(List<Long> sortedCourseIds) {
-        // 길이 제한(100) 안전하게 해시 사용
         String joined = sortedCourseIds.toString(); // e.g. [1,2,3]
         String hex = sha256Hex(joined);
-        return "CART:" + hex; // "CART:" + 64hex = 69 chars
+        return "CART:" + hex;
     }
 
     private static String sha256Hex(String s) {
@@ -158,13 +210,11 @@ public class OrderPrepareCourseCartService {
             for (byte b : dig) sb.append(String.format("%02x", b));
             return sb.toString();
         } catch (Exception e) {
-            // 해시 실패는 사실상 런타임 환경 문제
             throw new RuntimeException(e);
         }
     }
 
     private static String generateOrderCode50() {
-        // 여기서는 간단 버전(충돌 확률 낮지만, 기존처럼 SecureRandom 기반이면 더 좋음)
         String t = Long.toString(System.currentTimeMillis(), 36);
         String r = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         String code = "ord_" + t + "_" + r;

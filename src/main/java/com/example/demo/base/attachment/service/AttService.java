@@ -55,7 +55,7 @@ public class AttService {
                 : req.purpose().trim().toUpperCase(Locale.ROOT);
 
         // 서버에서 목적별 정책 강제 (프론트 accept는 UX용, 보안/정책은 서버가 최종)
-        validateByPurpose(purpose, contentType, req.fileSizeBytes(), req.originalFileName());
+        validateByPurpose(purpose, contentType, req.fileSizeBytes(), req.originalFileName(), req.durationSec());
 
         // 안전한 prefix 매핑(폴더명으로 쓸 거라서 고정 문자열로 매핑 권장)
         String purposePrefix = switch (purpose) {
@@ -81,8 +81,7 @@ public class AttService {
                         .fileSizeBytes(req.fileSizeBytes())
                         .status(UploadStagingStatus.PRESIGNED)
                         .originalFileName(req.originalFileName())
-                        // (선택) DB에도 purpose 저장하고 싶으면 엔터티/테이블에 컬럼 추가 후 여기도 추가
-                        //.purpose(purpose)
+                        .durationSec(req.durationSec())
                         .build()
         );
 
@@ -206,7 +205,7 @@ public class AttService {
         uploadStagingFileRepository.deleteAll(rows);
     }
 
-    private void validateByPurpose(String purpose, String contentType, Long fileSizeBytes, String originalFileName) {
+    private void validateByPurpose(String purpose, String contentType, Long fileSizeBytes, String originalFileName, Integer durationSec) {
         if (fileSizeBytes == null || fileSizeBytes <= 0) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "fileSizeBytes is invalid");
         }
@@ -220,6 +219,9 @@ public class AttService {
                 ext = originalFileName.substring(dot + 1).toLowerCase(Locale.ROOT);
             }
         }
+
+        boolean isVideo = ct.startsWith("video/")
+                || ext.equals("mp4") || ext.equals("webm") || ext.equals("mov") || ext.equals("m4v") || ext.equals("avi") || ext.equals("mkv");
 
         switch (purpose) {
             case "COURSE_THUMBNAIL" -> {
@@ -244,7 +246,13 @@ public class AttService {
 
                 long max = 300L * 1024 * 1024;
                 if (fileSizeBytes > max) throw new BusinessException(ErrorCode.BAD_REQUEST, "intro video too large");
+
+                // ✅ intro는 무조건 영상이니까 durationSec 필수
+                if (durationSec == null || durationSec <= 0) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "durationSec is required for intro video");
+                }
             }
+
 
             case "COURSE_CONTENT" -> {
                 boolean mimeOk =
@@ -263,6 +271,11 @@ public class AttService {
 
                 if (!(mimeOk || (ct.equals("application/octet-stream") && extOk))) {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "content type not allowed: " + contentType);
+                }
+                if (isVideo) {
+                    if (durationSec == null || durationSec <= 0) {
+                        throw new BusinessException(ErrorCode.BAD_REQUEST, "durationSec is required for video content");
+                    }
                 }
 
                 // (선택) 용량 제한도 필요하면 여기 추가
