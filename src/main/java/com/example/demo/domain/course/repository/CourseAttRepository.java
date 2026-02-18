@@ -15,4 +15,6 @@ public interface CourseAttRepository extends JpaRepository<CourseAtt, Long> {
     Optional<CourseAtt> findTop1ByCoursesCurriculumIdAndAttPurposeOrderByIdDesc(Long coursesCurriculumId, AttPurpose attPurpose);
 
     List<CourseAtt> findByCourseIdAndAttPurpose(Long courseId, AttPurpose attPurpose);
+
+    List<CourseAtt> findByCourseIdInAndAttPurpose(List<Long> courseIds, AttPurpose attPurpose);
 }

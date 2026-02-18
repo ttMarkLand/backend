@@ -11,4 +11,6 @@ public interface UserCourseUnitProgressRepository extends JpaRepository<UserCour
     Optional<UserCourseUnitProgress> findByUserIdAndCourseUnitId(Long userId, Long courseUnitId);
 
     List<UserCourseUnitProgress> findByUserIdAndCourseId(Long userId, Long courseId);
+
+    List<UserCourseUnitProgress> findByUserIdAndCourseIdIn(Long userId, List<Long> courseIds);
 }
