@@ -112,6 +112,12 @@ public class UserCourseUnitProgress extends BaseTimeEntity {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    @Column(name = "last_seen_sec", nullable = false)
+    private int lastSeenSec = 0;
+
+    @Column(name = "last_client_epoch_ms")
+    private Long lastClientEpochMs;
+
     @Builder
     private UserCourseUnitProgress(
             Long userId,
@@ -124,7 +130,10 @@ public class UserCourseUnitProgress extends BaseTimeEntity {
             Integer lastPositionSec,
             LocalDateTime lastAccessedAt,
             Boolean completed,
-            LocalDateTime completedAt
+            LocalDateTime completedAt,
+            int lastSeenSec,
+            Long lastClientEpochMs
+
     ) {
         this.userId = userId;
         this.courseId = courseId;
@@ -139,5 +148,7 @@ public class UserCourseUnitProgress extends BaseTimeEntity {
         this.lastAccessedAt = lastAccessedAt;
         if (completed != null) this.completed = completed;
         this.completedAt = completedAt;
+        this.lastSeenSec = lastSeenSec;
+        this.lastClientEpochMs = lastClientEpochMs;
     }
 }

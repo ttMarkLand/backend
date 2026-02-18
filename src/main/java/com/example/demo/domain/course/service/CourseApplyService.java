@@ -201,7 +201,7 @@ public class CourseApplyService {
                                 .storageProvider(uploadStagingFile.getStorageProvider())
                                 .attPurpose(AttPurpose.COURSE_VIDEO)
                                 .checksum(checksum)
-                                .durationSec(introDurationSec)
+                                .durationSec(durationSec)
                                 .build()
                 );
 

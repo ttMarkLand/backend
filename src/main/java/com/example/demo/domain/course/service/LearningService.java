@@ -2,6 +2,7 @@ package com.example.demo.domain.course.service;
 
 import com.example.demo.base.attachment.service.AttachmentDownloadService;
 import com.example.demo.base.enums.AttPurpose;
+import com.example.demo.base.enums.LearningProgressEventType;
 import com.example.demo.base.enums.LearningUnitStatus;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
@@ -170,11 +171,32 @@ public class LearningService {
                         .completed(false)
                         .build());
 
-        if (progress.getDurationSec() <= 0) {
+        // ✅ durationSec가 8 같은 값으로 잘못 저장돼도 무조건 att 기준으로 동기화 (0:08 문제 제거)
+        if (progress.getDurationSec() <= 0 || progress.getDurationSec() != durationSecFromAtt) {
             progress.setDurationSec(durationSecFromAtt);
         }
         if (progress.getChunkSizeSec() <= 0) {
             progress.setChunkSizeSec(DEFAULT_CHUNK_SIZE_SEC);
+        }
+
+        int durationSec = progress.getDurationSec();
+        int chunkSize = progress.getChunkSizeSec();
+        int totalChunks = calcTotalChunks(durationSec, chunkSize);
+
+        // ✅ bitmap 길이 보정
+        byte[] bitmap = ensureBitmap(progress.getWatchedChunks(), totalChunks);
+        progress.setWatchedChunks(bitmap);
+
+        // ✅ watchedChunkCount 정합성 복구(비트맵 기준)
+        int recount = countWatchedChunks(bitmap, totalChunks);
+        if (progress.getWatchedChunkCount() != recount) {
+            progress.setWatchedChunkCount(recount);
+        }
+
+        // ✅ lastPositionSec clamp
+        int lastPos = clamp(progress.getLastPositionSec(), 0, durationSec);
+        if (progress.getLastPositionSec() != lastPos) {
+            progress.setLastPositionSec(lastPos);
         }
 
         progress.setLastAccessedAt(now);
@@ -186,22 +208,20 @@ public class LearningService {
         }
         PresignDownloadRes.Item item = presigned.items().get(0);
 
-        int chunkSize = progress.getChunkSizeSec();
-        int totalChunks = calcTotalChunks(progress.getDurationSec(), chunkSize);
         double progressPercent = calcProgressPercent(progress.getWatchedChunkCount(), totalChunks);
 
         List<WatchedRangeRes> ranges = bitmapToRanges(
-                progress.getWatchedChunks(),
+                bitmap,
                 totalChunks,
                 chunkSize,
-                progress.getDurationSec()
+                durationSec
         );
 
         return LearningPlaybackRes.builder()
                 .coursesCurriculumId(coursesCurriculumId)
                 .presignedUrl(item.url())
                 .expiresAt(item.expiresAt())
-                .durationSec(progress.getDurationSec())
+                .durationSec(durationSec)
                 .chunkSizeSec(chunkSize)
                 .resumeLastSec(progress.getLastPositionSec())
                 .progressPercent(progressPercent)
@@ -211,10 +231,14 @@ public class LearningService {
     }
 
     @Transactional
-    public void updateProgress(Long coursesCurriculumId, LearningProgressUpdateReq req, Long userId) {
+    public LearningProgressUpdateRes updateProgress(Long coursesCurriculumId, LearningProgressUpdateReq req, Long userId) {
         UnitContext ctx = loadUnitContext(coursesCurriculumId);
-
         validateCourseAccess(ctx.courseId(), userId);
+
+        LearningProgressEventType eventType = req.eventType();
+        if (eventType == null) {
+            throw new BusinessException(ErrorCode.CONFLICT, "eventType missing");
+        }
 
         CourseAtt videoAtt = findVideoAtt(coursesCurriculumId);
 
@@ -230,6 +254,7 @@ public class LearningService {
 
         LocalDateTime now = LocalDateTime.now();
 
+        // progress upsert
         UserCourseUnitProgress progress = progressRepo.findByUserIdAndCourseUnitId(userId, coursesCurriculumId)
                 .orElseGet(() -> UserCourseUnitProgress.builder()
                         .userId(userId)
@@ -239,11 +264,15 @@ public class LearningService {
                         .chunkSizeSec(DEFAULT_CHUNK_SIZE_SEC)
                         .watchedChunkCount(0)
                         .lastPositionSec(0)
+                        // ✅ 추가 필드(엔티티에 있어야 함)
+                        .lastSeenSec(0)
+                        .lastClientEpochMs(null)
                         .lastAccessedAt(now)
                         .completed(false)
                         .build());
 
-        if (progress.getDurationSec() <= 0) {
+        // ✅ durationSec 동기화(attachment 기준)
+        if (progress.getDurationSec() <= 0 || progress.getDurationSec() != durationSecFromAtt) {
             progress.setDurationSec(durationSecFromAtt);
         }
         if (progress.getChunkSizeSec() <= 0) {
@@ -254,26 +283,124 @@ public class LearningService {
         int chunkSize = progress.getChunkSizeSec();
         int totalChunks = calcTotalChunks(durationSec, chunkSize);
 
-        int newPos = clamp(req.positionSec(), 0, durationSec);
-        int oldPos = progress.getLastPositionSec();
-
+        // ✅ bitmap/카운트 정합성 복구
         byte[] bitmap = ensureBitmap(progress.getWatchedChunks(), totalChunks);
+        progress.setWatchedChunks(bitmap);
 
-        if (newPos > oldPos) {
-            int delta = newPos - oldPos;
-            int maxForward = chunkSize * 3;
-            int effectiveEnd = (delta > maxForward) ? (oldPos + maxForward) : newPos;
+        int recount = countWatchedChunks(bitmap, totalChunks);
+        if (progress.getWatchedChunkCount() != recount) {
+            progress.setWatchedChunkCount(recount);
+        }
 
-            int newlySet = markWatchedRange(bitmap, oldPos, effectiveEnd, chunkSize, totalChunks);
+        // ✅ clamp (resume/seen)
+        int oldResume = clamp(progress.getLastPositionSec(), 0, durationSec);
+        if (progress.getLastPositionSec() != oldResume) {
+            progress.setLastPositionSec(oldResume);
+        }
+
+        int oldSeen = clamp(progress.getLastSeenSec(), 0, durationSec);
+        if (progress.getLastSeenSec() != oldSeen) {
+            progress.setLastSeenSec(oldSeen);
+        }
+
+        // client time (out-of-order 방지)
+        Long clientMs = req.clientEpochMs();
+        if (clientMs == null) {
+            // best-effort (프론트가 항상 보내는 게 정석)
+            clientMs = System.currentTimeMillis();
+        }
+
+        Long lastMs = progress.getLastClientEpochMs();
+        if (lastMs != null && clientMs <= lastMs) {
+            // ✅ 더 과거 요청이면 무시(역행 방지). 현재 상태 그대로 반환
+            return buildProgressUpdateRes(progress, bitmap, totalChunks, chunkSize, durationSec);
+        }
+
+        // new position
+        int newPos;
+        if (eventType == LearningProgressEventType.ENDED) {
+            newPos = durationSec;
+        } else {
+            newPos = clamp(req.positionSec(), 0, durationSec);
+        }
+
+        // ---------------------------------------
+        // ✅ 1) SEEK는 coverage(청크) 증가 금지
+        // ---------------------------------------
+        if (eventType == LearningProgressEventType.SEEK) {
+            progress.setLastSeenSec(newPos);          // coverage 기준 위치만 이동
+            progress.setLastClientEpochMs(clientMs);
+            progress.setLastAccessedAt(now);
+
+            // resume(lastPositionSec)는 여기서 건드리지 않음 (이어보기 리셋 방지)
+            progressRepo.save(progress);
+
+            return buildProgressUpdateRes(progress, bitmap, totalChunks, chunkSize, durationSec);
+        }
+
+        // ---------------------------------------
+        // ✅ 2) 자연 증가 검증 (Δpos <= Δt*rate + epsilon)
+        // ---------------------------------------
+        boolean canMark = false;
+
+        if (newPos > oldSeen) {
+            int deltaPos = newPos - oldSeen;
+
+            int allowedForwardSec = chunkSize * 3; // fallback(첫 요청/타임스탬프 없을 때)
+            if (lastMs != null) {
+                double dtSec = Math.max(0.0, (clientMs - lastMs) / 1000.0);
+
+                double rate = (req.playbackRate() == null) ? 1.0 : req.playbackRate();
+                // 안전 클램프(정책)
+                if (rate < 0.5) rate = 0.5;
+                if (rate > 4.0) rate = 4.0;
+
+                int epsilon = 2; // floor/이벤트지연 오차(초)
+                allowedForwardSec = (int) Math.ceil(dtSec * rate) + epsilon;
+
+                // 너무 커지지 않게 상한(정책). 예: 6청크(60초)
+                int hardCap = chunkSize * 6;
+                if (allowedForwardSec > hardCap) allowedForwardSec = hardCap;
+
+                // 최소 1초는 허용
+                if (allowedForwardSec < 1) allowedForwardSec = 1;
+            }
+
+            if (deltaPos <= allowedForwardSec) {
+                canMark = true;
+            }
+        }
+
+        // ---------------------------------------
+        // ✅ 3) coverage 마킹
+        // - HEARTBEAT/PAUSE/ENDED에서만
+        // - 자연 증가일 때만
+        // ---------------------------------------
+        if (newPos > oldSeen && canMark) {
+            int newlySet = markWatchedRange(bitmap, oldSeen, newPos, chunkSize, totalChunks);
             if (newlySet > 0) {
                 progress.setWatchedChunkCount(progress.getWatchedChunkCount() + newlySet);
             }
         }
 
+        // ---------------------------------------
+        // ✅ 4) lastSeenSec는 항상 최신으로 (단, 역행 방지)
+        // ---------------------------------------
+        int nextSeen = Math.max(oldSeen, newPos);
+        progress.setLastSeenSec(nextSeen);
+
+        // ---------------------------------------
+        // ✅ 5) resume(lastPositionSec)는 PAUSE/ENDED에서만 갱신
+        // ---------------------------------------
+        if (eventType == LearningProgressEventType.PAUSE || eventType == LearningProgressEventType.ENDED) {
+            progress.setLastPositionSec(newPos);
+        }
+
         progress.setWatchedChunks(bitmap);
-        progress.setLastPositionSec(newPos);
+        progress.setLastClientEpochMs(clientMs);
         progress.setLastAccessedAt(now);
 
+        // ✅ 완료 판정(90% 이상)
         if (!progress.isCompleted()) {
             int threshold = (int) Math.ceil(totalChunks * COMPLETE_THRESHOLD);
             if (progress.getWatchedChunkCount() >= threshold) {
@@ -283,7 +410,31 @@ public class LearningService {
         }
 
         progressRepo.save(progress);
+
+        return buildProgressUpdateRes(progress, bitmap, totalChunks, chunkSize, durationSec);
     }
+
+    /**
+     * ✅ updateProgress 응답 생성(공통)
+     */
+    private LearningProgressUpdateRes buildProgressUpdateRes(
+            UserCourseUnitProgress progress,
+            byte[] bitmap,
+            int totalChunks,
+            int chunkSize,
+            int durationSec
+    ) {
+        double progressPercent = calcProgressPercent(progress.getWatchedChunkCount(), totalChunks);
+        List<WatchedRangeRes> ranges = bitmapToRanges(bitmap, totalChunks, chunkSize, durationSec);
+
+        return LearningProgressUpdateRes.builder()
+                .resumeLastSec(progress.getLastPositionSec())
+                .progressPercent(progressPercent)
+                .isCompleted(progress.isCompleted())
+                .watchedRanges(ranges)
+                .build();
+    }
+
 
     // ✅ 마이페이지(내 학습 목록)
     @Transactional(readOnly = true)
@@ -381,8 +532,8 @@ public class LearningService {
                             .progressPct(progressPct)
                             .lastStudiedAt(lastStudiedAt)
                             .totalDurationSec(totalDurationSec)
-                            .thumbnailUrl(thumbnailUrl)               // ✅ 추가
-                            .thumbnailExpiresAt(thumbnailExpiresAt)   // ✅ 추가
+                            .thumbnailUrl(thumbnailUrl)
+                            .thumbnailExpiresAt(thumbnailExpiresAt)
                             .build()
             );
         }
@@ -458,6 +609,15 @@ public class LearningService {
         return next;
     }
 
+    private static int countWatchedChunks(byte[] bitmap, int totalChunks) {
+        if (bitmap == null || bitmap.length == 0 || totalChunks <= 0) return 0;
+        int count = 0;
+        for (int i = 0; i < totalChunks; i++) {
+            if (getBit(bitmap, i)) count++;
+        }
+        return count;
+    }
+
     private static boolean getBit(byte[] bitmap, int idx) {
         int byteIndex = idx / 8;
         int bitIndex = idx % 8;
@@ -511,7 +671,10 @@ public class LearningService {
             int startSec = start * chunkSizeSec;
             int endSec = Math.min(endExclusiveChunk * chunkSizeSec, durationSec);
 
-            ranges.add(WatchedRangeRes.builder().startSec(startSec).endSec(endSec).build());
+            ranges.add(WatchedRangeRes.builder()
+                    .startSec(startSec)
+                    .endSec(endSec)
+                    .build());
         }
         return ranges;
     }

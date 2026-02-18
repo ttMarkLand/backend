@@ -3,17 +3,14 @@ package com.example.demo.domain.course.controller;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
-import com.example.demo.domain.course.dto.learning.LearningCoursePageRes;
-import com.example.demo.domain.course.dto.learning.LearningMyCourseRes;
-import com.example.demo.domain.course.dto.learning.LearningPlaybackRes;
-import com.example.demo.domain.course.dto.learning.LearningProgressUpdateReq;
+import com.example.demo.domain.course.dto.learning.*;
 import com.example.demo.domain.course.service.LearningService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.util.List;
 
 @RestController
@@ -48,7 +45,7 @@ public class CourseLearningController {
     }
 
     @PatchMapping("/units/{coursesCurriculumId}/progress")
-    public ResponseEntity<Void> updateProgress(
+    public ResponseEntity<LearningProgressUpdateRes> updateProgress(
             @PathVariable Long coursesCurriculumId,
             @Valid @RequestBody LearningProgressUpdateReq req,
             @AuthenticationPrincipal CustomUserDetails user
@@ -57,8 +54,8 @@ public class CourseLearningController {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
         }
         Long id = user.getId();
-        learningService.updateProgress(coursesCurriculumId, req, id);
-        return ResponseEntity.noContent().build();
+        LearningProgressUpdateRes res = learningService.updateProgress(coursesCurriculumId, req, id);
+        return ResponseEntity.ok(res);
     }
 
     @GetMapping("/my/courses")
