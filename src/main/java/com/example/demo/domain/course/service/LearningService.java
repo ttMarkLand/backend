@@ -10,6 +10,7 @@ import com.example.demo.domain.course.dto.PresignDownloadRes;
 import com.example.demo.domain.course.dto.learning.*;
 import com.example.demo.domain.course.entity.*;
 import com.example.demo.domain.course.repository.*;
+import com.example.demo.domain.entitlement.entity.UserEntitlementAccess;
 import com.example.demo.domain.entitlement.repository.UserEntitlementAccessRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -95,7 +96,7 @@ public class LearningService {
                 if (p == null) {
                     status = LearningUnitStatus.NOT_STARTED;
                 } else {
-                    lastPos = p.getLastPositionSec(); // int -> Integer auto boxing
+                    lastPos = p.getLastPositionSec();
                     isCompleted = p.isCompleted();
 
                     if (p.isCompleted()) status = LearningUnitStatus.COMPLETED;
@@ -156,7 +157,6 @@ public class LearningService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        // ✅ progress upsert (new 금지 -> builder 사용)
         UserCourseUnitProgress progress = progressRepo.findByUserIdAndCourseUnitId(userId, coursesCurriculumId)
                 .orElseGet(() -> UserCourseUnitProgress.builder()
                         .userId(userId)
@@ -170,7 +170,6 @@ public class LearningService {
                         .completed(false)
                         .build());
 
-        // ✅ primitive(int) 기반 체크
         if (progress.getDurationSec() <= 0) {
             progress.setDurationSec(durationSecFromAtt);
         }
@@ -181,13 +180,10 @@ public class LearningService {
         progress.setLastAccessedAt(now);
         progressRepo.save(progress);
 
-        // presign (단일)
         PresignDownloadRes presigned = attachmentDownloadService.presignDownload(new PresignDownloadReq(List.of(videoAtt.getId())));
         if (presigned == null || presigned.items() == null || presigned.items().isEmpty()) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "presign result empty: attId=" + videoAtt.getId());
         }
-
-        // ✅ 단건 요청이라 첫 번째만 사용 (Item 내부 필드명이 id/attId 뭐든 상관없음)
         PresignDownloadRes.Item item = presigned.items().get(0);
 
         int chunkSize = progress.getChunkSizeSec();
@@ -234,7 +230,6 @@ public class LearningService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        // ✅ progress upsert (new 금지 -> builder 사용)
         UserCourseUnitProgress progress = progressRepo.findByUserIdAndCourseUnitId(userId, coursesCurriculumId)
                 .orElseGet(() -> UserCourseUnitProgress.builder()
                         .userId(userId)
@@ -260,17 +255,13 @@ public class LearningService {
         int totalChunks = calcTotalChunks(durationSec, chunkSize);
 
         int newPos = clamp(req.positionSec(), 0, durationSec);
-
-        // ✅ primitive(int)라 null 체크 제거
         int oldPos = progress.getLastPositionSec();
 
-        // bitmap 준비
         byte[] bitmap = ensureBitmap(progress.getWatchedChunks(), totalChunks);
 
-        // 간단 스킵 방지: 한 번 업데이트에서 너무 멀리 점프한 구간은 인정 범위를 제한
         if (newPos > oldPos) {
             int delta = newPos - oldPos;
-            int maxForward = chunkSize * 3; // 10초 청크 기준 30초까지만 인정(조정 가능)
+            int maxForward = chunkSize * 3;
             int effectiveEnd = (delta > maxForward) ? (oldPos + maxForward) : newPos;
 
             int newlySet = markWatchedRange(bitmap, oldPos, effectiveEnd, chunkSize, totalChunks);
@@ -283,7 +274,6 @@ public class LearningService {
         progress.setLastPositionSec(newPos);
         progress.setLastAccessedAt(now);
 
-        // 완료 체크(90%)
         if (!progress.isCompleted()) {
             int threshold = (int) Math.ceil(totalChunks * COMPLETE_THRESHOLD);
             if (progress.getWatchedChunkCount() >= threshold) {
@@ -295,8 +285,123 @@ public class LearningService {
         progressRepo.save(progress);
     }
 
+    // ✅ 마이페이지(내 학습 목록)
+    @Transactional(readOnly = true)
+    public List<LearningMyCourseRes> getMyCourses(Long userId) {
+
+        // 1) 내가 보유한 강의 목록
+        List<UserEntitlementAccess> accesses = userEntitlementAccessRepo.findByUserId(userId);
+        if (accesses.isEmpty()) return List.of();
+
+        List<Long> courseIds = accesses.stream()
+                .map(UserEntitlementAccess::getCourseId)
+                .distinct()
+                .toList();
+
+        // 2) courses 조회
+        List<Course> courses = courseRepo.findAllById(courseIds);
+        Map<Long, Course> courseById = courses.stream()
+                .collect(Collectors.toMap(Course::getId, c -> c, (a, b) -> a));
+
+        // 3) progress 일괄 조회
+        List<UserCourseUnitProgress> progresses = progressRepo.findByUserIdAndCourseIdIn(userId, courseIds);
+        Map<Long, List<UserCourseUnitProgress>> progressByCourseId = progresses.stream()
+                .collect(Collectors.groupingBy(UserCourseUnitProgress::getCourseId));
+
+        // 4) 총 분량(초) 합산
+        List<CourseAtt> videoAtts = courseAttRepo.findByCourseIdInAndAttPurpose(courseIds, AttPurpose.COURSE_VIDEO);
+        Map<Long, Integer> durationSumByCourseId = new HashMap<>();
+        for (CourseAtt att : videoAtts) {
+            Integer d = att.getDurationSec();
+            if (d == null || d <= 0) continue;
+            durationSumByCourseId.merge(att.getCourseId(), d, Integer::sum);
+        }
+
+        // ✅ 5) 썸네일 attId 매핑(코스별 최신 1개)
+        List<CourseAtt> thumbAtts = courseAttRepo.findByCourseIdInAndAttPurpose(courseIds, AttPurpose.COURSE_THUMBNAIL);
+        Map<Long, Long> thumbAttIdByCourseId = new HashMap<>();
+        for (CourseAtt att : thumbAtts) {
+            if (att.getCourseId() == null) continue;
+            Long prev = thumbAttIdByCourseId.get(att.getCourseId());
+            if (prev == null || att.getId() > prev) {
+                thumbAttIdByCourseId.put(att.getCourseId(), att.getId());
+            }
+        }
+
+        List<LearningMyCourseRes> result = new ArrayList<>(courseIds.size());
+
+        for (Long courseId : courseIds) {
+            Course course = courseById.get(courseId);
+            if (course == null) continue;
+
+            List<UserCourseUnitProgress> ps = progressByCourseId.getOrDefault(courseId, List.of());
+
+            int completedUnits = (int) ps.stream()
+                    .filter(UserCourseUnitProgress::isCompleted)
+                    .count();
+
+            LocalDateTime lastStudiedAt = ps.stream()
+                    .map(UserCourseUnitProgress::getLastAccessedAt)
+                    .filter(Objects::nonNull)
+                    .max(LocalDateTime::compareTo)
+                    .orElse(null);
+
+            int totalUnits = (course.getTotalUnitsCount() == null) ? 0 : course.getTotalUnitsCount();
+            int progressPct = (totalUnits <= 0) ? 0 : (int) Math.round(completedUnits * 100.0 / totalUnits);
+
+            String teacherName = (course.getUser() != null) ? course.getUser().getNickname() : null;
+
+            Integer totalDurationSec = durationSumByCourseId.get(courseId);
+
+            // ✅ 썸네일 presign (단건)
+            String thumbnailUrl = null;
+            LocalDateTime thumbnailExpiresAt = null;
+
+            Long thumbAttId = thumbAttIdByCourseId.get(courseId);
+            if (thumbAttId != null) {
+                PresignDownloadRes presignedThumb =
+                        attachmentDownloadService.presignDownload(new PresignDownloadReq(List.of(thumbAttId)));
+
+                if (presignedThumb != null && presignedThumb.items() != null && !presignedThumb.items().isEmpty()) {
+                    PresignDownloadRes.Item item = presignedThumb.items().get(0);
+                    thumbnailUrl = item.url();
+                    thumbnailExpiresAt = item.expiresAt();
+                }
+            }
+
+            result.add(
+                    LearningMyCourseRes.builder()
+                            .courseId(courseId)
+                            .courseTitle(course.getCourseName())
+                            .languageCode(course.getLanguageCode())
+                            .teacherName(teacherName)
+                            .price(course.getPrice())
+                            .totalUnitsCount(totalUnits)
+                            .completedUnitsCount(completedUnits)
+                            .progressPct(progressPct)
+                            .lastStudiedAt(lastStudiedAt)
+                            .totalDurationSec(totalDurationSec)
+                            .thumbnailUrl(thumbnailUrl)               // ✅ 추가
+                            .thumbnailExpiresAt(thumbnailExpiresAt)   // ✅ 추가
+                            .build()
+            );
+        }
+
+        // 최근 학습순 정렬
+        result.sort((a, b) -> {
+            LocalDateTime la = a.lastStudiedAt();
+            LocalDateTime lb = b.lastStudiedAt();
+            if (la == null && lb == null) return 0;
+            if (la == null) return 1;
+            if (lb == null) return -1;
+            return lb.compareTo(la);
+        });
+
+        return result;
+    }
+
     // -----------------------
-    // 내부 헬퍼들
+    // 내부 헬퍼
     // -----------------------
 
     private void validateCourseAccess(Long courseId, Long userId) {
@@ -315,7 +420,10 @@ public class LearningService {
     }
 
     private CourseAtt findVideoAtt(Long coursesCurriculumId) {
-        return courseAttRepo.findTop1ByCoursesCurriculumIdAndAttPurposeOrderByIdDesc(coursesCurriculumId, AttPurpose.COURSE_VIDEO)
+        return courseAttRepo.findTop1ByCoursesCurriculumIdAndAttPurposeOrderByIdDesc(
+                        coursesCurriculumId,
+                        AttPurpose.COURSE_VIDEO
+                )
                 .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND, "video attachment not found: curriculumId=" + coursesCurriculumId));
     }
 
@@ -323,7 +431,7 @@ public class LearningService {
 
     private static int calcTotalChunks(int durationSec, int chunkSizeSec) {
         if (durationSec <= 0 || chunkSizeSec <= 0) return 0;
-        return (durationSec + chunkSizeSec - 1) / chunkSizeSec; // ceil
+        return (durationSec + chunkSizeSec - 1) / chunkSizeSec;
     }
 
     private static double calcProgressPercent(int watchedChunkCount, int totalChunks) {
@@ -342,12 +450,9 @@ public class LearningService {
         int needLen = (totalChunks + 7) / 8;
         if (needLen <= 0) return new byte[0];
 
-        if (existing == null) {
-            return new byte[needLen];
-        }
-        if (existing.length >= needLen) {
-            return existing;
-        }
+        if (existing == null) return new byte[needLen];
+        if (existing.length >= needLen) return existing;
+
         byte[] next = new byte[needLen];
         System.arraycopy(existing, 0, next, 0, existing.length);
         return next;
@@ -355,7 +460,7 @@ public class LearningService {
 
     private static boolean getBit(byte[] bitmap, int idx) {
         int byteIndex = idx / 8;
-        int bitIndex = idx % 8; // LSB = chunk0
+        int bitIndex = idx % 8;
         if (byteIndex < 0 || byteIndex >= bitmap.length) return false;
         return (bitmap[byteIndex] & (1 << bitIndex)) != 0;
     }

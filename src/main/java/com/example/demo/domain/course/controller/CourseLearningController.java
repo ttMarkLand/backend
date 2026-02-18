@@ -4,6 +4,7 @@ import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.course.dto.learning.LearningCoursePageRes;
+import com.example.demo.domain.course.dto.learning.LearningMyCourseRes;
 import com.example.demo.domain.course.dto.learning.LearningPlaybackRes;
 import com.example.demo.domain.course.dto.learning.LearningProgressUpdateReq;
 import com.example.demo.domain.course.service.LearningService;
@@ -13,6 +14,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -57,5 +59,16 @@ public class CourseLearningController {
         Long id = user.getId();
         learningService.updateProgress(coursesCurriculumId, req, id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/my/courses")
+    public ResponseEntity<List<LearningMyCourseRes>> myCourses(
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+        if (user == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
+        }
+        Long id = user.getId();
+        return ResponseEntity.ok(learningService.getMyCourses(id));
     }
 }
