@@ -1,6 +1,8 @@
 package com.example.demo.domain.finance.controller;
 
+import com.example.demo.domain.finance.dto.RevenueDashboardRes;
 import com.example.demo.domain.finance.dto.SalesStatResponse;
+import com.example.demo.domain.finance.dto.SalesTrendResponse;
 import com.example.demo.domain.finance.service.AdminFinanceService;
 import com.example.demo.domain.order.dto.OrderListRes;
 import com.example.demo.domain.order.dto.SearchFilterReq;
@@ -13,10 +15,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.security.RolesAllowed;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -30,6 +34,7 @@ public class AdminFinanceController {
     private final SettlementService settlementService;
 
     private final SalesStatisticsService statisticsService;
+
     // 1. 주문 목록 조회
     @GetMapping("/orderList")
     public ResponseEntity<Page<OrderListRes>> orderList(
@@ -77,10 +82,24 @@ public class AdminFinanceController {
     }
 
 
-
     @GetMapping("/sales/courses")
-    public ResponseEntity<List<SalesStatResponse>> getCourseSalesStats() {
-        List<SalesStatResponse> stats = statisticsService.getCourseSalesStatistics();
-        return ResponseEntity.ok(stats);
+    public ResponseEntity<List<SalesStatResponse>> getCourseSalesStats(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        return ResponseEntity.ok(statisticsService.getCourseSalesStatistics(from, to));
+    }
+
+    @GetMapping("/sales/trend")
+    public ResponseEntity<List<SalesTrendResponse>> getSalesTrend(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        return ResponseEntity.ok(statisticsService.getMonthlySalesTrend(from, to));
+    }
+
+    @GetMapping("/revenue/dashboard")
+    public ResponseEntity<RevenueDashboardRes> getRevenueDashboard() {
+        return ResponseEntity.ok(adminFinanceService.getRevenueStatistics());
     }
 }

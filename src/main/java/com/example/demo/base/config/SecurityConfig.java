@@ -43,6 +43,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(jwtfilter, UsernamePasswordAuthenticationFilter.class)
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
 
@@ -72,7 +73,8 @@ public class SecurityConfig {
                                 "/api/auth/signup",
                                 "/api/auth/confirm",
                                 "/api/auth/check",
-                                "/api/auth/pwcng/**"
+                                "/api/auth/pwcng/**",
+                                "/api/community/boards/**"
                         ).permitAll()
 
                         // 소셜 로그인 공개
@@ -114,9 +116,7 @@ public class SecurityConfig {
                 )
                 .oauth2Login(oauth -> oauth
                         .successHandler(oAuth2LoginSuccessHandler)
-                )
-                // JWT 필터 순서 유지
-                .addFilterBefore(jwtfilter, UsernamePasswordAuthenticationFilter.class);
+                );
 
         return http.build();
     }

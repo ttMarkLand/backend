@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 
+
 @Component
 public class JWTTokenProvider {
     private final JwtProperties props;
@@ -84,8 +85,8 @@ public class JWTTokenProvider {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(@Value("${app.jwt.secret-current-base64}") String secret) {
-        var key = new SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
+    public JwtDecoder jwtDecoder(@Value("${app.jwt.secret-current-base64}") String secretBase64) {
+        SecretKey key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secretBase64));
         return NimbusJwtDecoder.withSecretKey(key).build();
     }
 

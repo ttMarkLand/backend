@@ -18,4 +18,6 @@ public interface SettlementRepository extends JpaRepository<Settlement, Long> {
 
     // [전체 조회용]
     List<Settlement> findAllByOrderByIdDesc();
+
+    Long countByStatus(String pending);
 }

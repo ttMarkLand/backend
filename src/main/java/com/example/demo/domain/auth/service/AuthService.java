@@ -211,6 +211,15 @@ public class AuthService {
         user.setStatus("ACTIVE");
         User savedUser = userRepository.save(user);
 
+        Roles reqRole = rolesRepository.findByCode(ROLE.ROLE_USER)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR));
+        UserRoles userRoles = UserRoles.builder()
+                .user(savedUser)
+                .role(reqRole)
+                .build();
+        userRolesRepository.save(userRoles);
+
+
         saveConsents(savedUser, req.consentDtos());
 
         return req.nickname();

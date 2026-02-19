@@ -25,12 +25,13 @@ public enum ErrorCode {
     // 409
     CONFLICT(409, "충돌이 발생했습니다."),
     EXIST_COUPON(409, "이미 발급 받은 쿠폰입니다."),
-    COURSE_ALREADY_IN_CART(409,"이미 장바구니에 담겨 있습니다."), // 409
+    COURSE_ALREADY_IN_CART(409, "이미 장바구니에 담겨 있습니다."), // 409
     COURSE_ALREADY_OWNED(409, "이미 구매한 강의입니다."), // 409
 
 
     // 500
-    INTERNAL_ERROR(500, "서버 오류가 발생했습니다.");
+    INTERNAL_ERROR(500, "서버 오류가 발생했습니다."),
+    SAME_AS_OLD_PASSWORD(600, "이미 사용했던 비밀번호 입니다.");
 
 
     private final int status;

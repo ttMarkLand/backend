@@ -57,18 +57,22 @@ public class Post extends BasePkEntity {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    @Builder.Default
     @Column(name = "view_count", nullable = false)
     @ColumnDefault("0")
     private Integer viewCount = 0;
 
+    @Builder.Default
     @Column(name = "like_count", nullable = false)
     @ColumnDefault("0")
     private Integer likeCount = 0;
 
+    @Builder.Default
     @Column(name = "comment_count", nullable = false)
     @ColumnDefault("0")
     private Integer commentCount = 0;
 
+    @Builder.Default
     @Column(name = "answer_count", nullable = false)
     @ColumnDefault("0")
     private Integer answerCount = 0;

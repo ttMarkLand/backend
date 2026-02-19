@@ -2,9 +2,12 @@ package com.example.demo.domain.board.subCon.service;
 
 import com.example.demo.domain.board.entity.Post;
 import com.example.demo.domain.board.subCon.AuthorLookupPort;
-import com.example.demo.domain.board.subCon.PostUseCase;
+import com.example.demo.domain.board.subCon.dto.PostUseCase;
 import com.example.demo.domain.board.subCon.repository.PostRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,7 +64,7 @@ public class SubPostService implements PostUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public PostPageResult search(PostSearchQuery query) {
+    public Page<PostSummary> search(PostSearchQuery query) {
         int size = Math.max(1, query.size());
         int page = Math.max(0, query.page());
 
@@ -72,15 +75,19 @@ public class SubPostService implements PostUseCase {
             return new PostSummary(
                     p.getId(),
                     p.getBoardId(),
+                    p.getStatusCode(),
                     p.getTitle(),
+                    p.getAuthorId(),
                     authorName,
                     p.getViewCount(),
+                    p.getLikeCount(),
                     p.getCommentCount(),
                     p.getCreatedAt()
             );
         }).toList();
 
-        return new PostPageResult(items, page, size, result.totalElements());
+        // 스프링의 PageImpl을 사용하여 페이징 규격 통일
+        return new PageImpl<>(items, PageRequest.of(page, size), result.totalElements());
     }
 
     @Override
@@ -92,8 +99,8 @@ public class SubPostService implements PostUseCase {
             throw new IllegalArgumentException("FORBIDDEN");
         }
 
-        post.setTitle(cmd.title());
-        post.setContent(cmd.content());
+        if (cmd.title() != null) post.setTitle(cmd.title());
+        if (cmd.content() != null) post.setContent(cmd.content());
         postRepo.save(post);
     }
 
