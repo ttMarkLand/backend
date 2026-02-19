@@ -18,7 +18,7 @@ public class KrHolidaySyncService {
     private final KrHolidayRepository repo;
 
     @Transactional
-    public void sync(LocalDate from, LocalDate to) {
+    public SyncResult sync(LocalDate from, LocalDate to) {
         // 1) 월 목록 생성
         YearMonth start = YearMonth.from(from);
         YearMonth end = YearMonth.from(to);
@@ -49,5 +49,8 @@ public class KrHolidaySyncService {
         }).toList();
 
         repo.saveAll(list);
+        return new SyncResult(from, to, months.size(), list.size());
     }
+
+    public record SyncResult(LocalDate from, LocalDate to, int monthsFetched, int holidaysInserted) {}
 }
