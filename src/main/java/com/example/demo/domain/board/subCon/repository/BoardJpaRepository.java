@@ -11,4 +11,6 @@ public interface BoardJpaRepository extends JpaRepository<Board, Long> {
     Optional<Board> findByBoardCodeAndIsActiveTrue(String boardCode);
 
     List<Board> findByIsActiveTrueOrderByIdAsc();
+
+    List<Board> findByModuleCodeAndIsActiveTrueOrderByBoardNameAsc(String moduleCode);
 }

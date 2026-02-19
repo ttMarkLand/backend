@@ -1,6 +1,5 @@
 package com.example.demo.domain.course.dto;
 
-
 import com.example.demo.base.enums.LanguageCode;
 import com.example.demo.base.enums.Status;
 
@@ -18,6 +17,10 @@ public record CourseListDto(
 
         Long userId,
         String creatorName,
+
+        Double avgStar,           // 평균 별점 (리뷰 없으면 null)
+        Long reviewCount,         // 리뷰 개수 (리뷰 없으면 0)
+        Long entitledUserCount,   // 수강권한 보유자 수 (없으면 0)
 
         PresignedAttachmentDto thumbnail,
         AttachmentMetaDto introVideo,

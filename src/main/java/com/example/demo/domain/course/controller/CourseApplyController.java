@@ -31,7 +31,7 @@ public class CourseApplyController {
     public ResponseEntity<Void> apply(
             @Valid @RequestBody CourseApplyReq req,
             @AuthenticationPrincipal CustomUserDetails user
-            ) {
+    ) {
         if (user == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
         }

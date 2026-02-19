@@ -1,12 +1,15 @@
 package com.example.demo.domain.user.service;
 
+import com.example.demo.base.config.SecurityUtils;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.entity.Roles;
 import com.example.demo.domain.auth.entity.UserRoles;
 import com.example.demo.domain.auth.repository.RolesRepository;
 import com.example.demo.domain.auth.repository.UserRolesRepository;
+import com.example.demo.domain.user.dto.PassWordReq;
 import com.example.demo.domain.user.dto.UserInsertReq;
+import com.example.demo.domain.user.dto.UserProfile;
 import com.example.demo.domain.user.entity.User;
 import com.example.demo.domain.user.repository.UserRepository;
 import lombok.AllArgsConstructor;
@@ -59,5 +62,33 @@ public class UserService {
                         .build()
         );
 
+    }
+
+    public UserProfile UserProfile(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        return new UserProfile(user.getId(), user.getNickname(), user.getAddress(), user.getAddressDetail(), user.getBirth());
+
+    }
+
+    @Transactional
+    public void changePw(PassWordReq req) {
+
+        Long loginUserId = SecurityUtils.getCurrentUserId();
+
+        User user = userRepository.findById(loginUserId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        if (!passwordEncoder.matches(req.currentPassword(), user.getPassword())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR);
+        }
+
+        if (passwordEncoder.matches(req.Password(), user.getPassword())) {
+            throw new BusinessException(ErrorCode.SAME_AS_OLD_PASSWORD);
+        }
+
+        user.setPassword(passwordEncoder.encode(req.Password()));
+        user.setPasswordUpdatedAt(LocalDateTime.now());
     }
 }

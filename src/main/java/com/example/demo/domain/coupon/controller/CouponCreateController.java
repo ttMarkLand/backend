@@ -24,7 +24,7 @@ public class CouponCreateController {
     public ResponseEntity<Void> create(
             @RequestBody CouponCreateReq req,
             @AuthenticationPrincipal CustomUserDetails user
-            ){
+    ) {
 
         if (user == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");

@@ -21,7 +21,6 @@ public class AuthController {
     private final AuthService authService;
     private final CookieProperties cookieProps;
 
-
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest req) {
         // 서비스에서 토큰과 쿠키 생성까지 모두 처리해서 반환받음
@@ -34,10 +33,26 @@ public class AuthController {
 
     @PostMapping("/refresh")
     public ResponseEntity<LoginResponse> refresh(HttpServletRequest request) {
+        // 디버깅: 받은 쿠키 정보 출력
+        System.out.println("=== Refresh Request ===");
+        if (request.getCookies() != null) {
+            for (var c : request.getCookies()) {
+                System.out.println("Cookie received: " + c.getName() + " = "
+                        + c.getValue().substring(0, Math.min(20, c.getValue().length())) + "...");
+            }
+        } else {
+            System.out.println("No cookies received!");
+        }
+
         String refreshOpaque = readCookie(request, cookieProps.getRefreshName());
+        System.out.println("Refresh token name: " + cookieProps.getRefreshName());
+        System.out.println("Refresh token found: " + (refreshOpaque != null ? "YES" : "NO"));
 
         // 서비스에서 검증, 로테이션, 새 쿠키 생성까지 완료된 결과 수신
         AuthService.IssueResult result = authService.refresh(refreshOpaque);
+
+        System.out.println("New refresh cookie being set: " + result.refreshCookie().getName());
+        System.out.println("======================");
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, result.refreshCookie().toString())
@@ -75,12 +90,13 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
-
     // --- Private Helper Methods ---
     private String readCookie(HttpServletRequest request, String name) {
-        if (request.getCookies() == null) return null;
+        if (request.getCookies() == null)
+            return null;
         for (var c : request.getCookies()) {
-            if (name.equals(c.getName())) return c.getValue();
+            if (name.equals(c.getName()))
+                return c.getValue();
         }
         return null;
     }
@@ -88,25 +104,24 @@ public class AuthController {
     @PostMapping("/check")
     public ResponseEntity<Boolean> checkDuplicate(
             @RequestParam String type,
-            @RequestParam String value
-    ) {
+            @RequestParam String value) {
         System.out.println("type :" + type + "value: " + value);
         boolean exist = authService.checkDup(type, value);
         return ResponseEntity.ok(exist);
     }
 
-//
-//    // 본인인증 6자리 인증코드 발송(임시비번 발급 전 본인인증 단계)
-//    public ResponseEntity<?> sendCode(@RequestBody EmailRequest req) {
-//        authService.sendVerificationCode(req.email());
-//        return ResponseEntity.ok("인증코드가 발송되었습니다.");
-//    }
-//
-//    // 코드 검증 및 임시 비밀번호 발급
-//    public ResponseEntity<?> verifyAndReset(@RequestBody VerifyAndResetReq req) {
-//        authService.verifyAndSendTempPw(req.email(), req.code());
-//        return ResponseEntity.ok("인증에 성공하셨습니다! 임시 비밀번호가 발송되었습니다.");
-//    }
+    //
+    // // 본인인증 6자리 인증코드 발송(임시비번 발급 전 본인인증 단계)
+    // public ResponseEntity<?> sendCode(@RequestBody EmailRequest req) {
+    // authService.sendVerificationCode(req.email());
+    // return ResponseEntity.ok("인증코드가 발송되었습니다.");
+    // }
+    //
+    // // 코드 검증 및 임시 비밀번호 발급
+    // public ResponseEntity<?> verifyAndReset(@RequestBody VerifyAndResetReq req) {
+    // authService.verifyAndSendTempPw(req.email(), req.code());
+    // return ResponseEntity.ok("인증에 성공하셨습니다! 임시 비밀번호가 발송되었습니다.");
+    // }
 
     public record ChangeReq(String changePw, String repeat) {
     }

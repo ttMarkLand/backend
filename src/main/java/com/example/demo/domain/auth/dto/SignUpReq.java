@@ -30,6 +30,7 @@ public record SignUpReq(
         String address,
         String addressDetail,
 
+        String role,
         // 약관 동의
         List<PolicyConsentDto> consentDtos
 ) {

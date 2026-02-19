@@ -28,15 +28,15 @@ public class QUserEntitlement extends EntityPathBase<UserEntitlement> {
 
     public final NumberPath<Long> courseId = createNumber("courseId", Long.class);
 
-    public final com.example.demo.domain.order.entity.QCourseOrderItem courseOrderItem;
-
-    public final NumberPath<Long> courseOrderItemId = createNumber("courseOrderItemId", Long.class);
-
     //inherited
     public final DateTimePath<java.time.LocalDateTime> createdAt = _super.createdAt;
 
     //inherited
     public final NumberPath<Long> id = _super.id;
+
+    public final com.example.demo.domain.order.entity.QOrderItem orderItem;
+
+    public final NumberPath<Long> orderItemId = createNumber("orderItemId", Long.class);
 
     public final DateTimePath<java.time.LocalDateTime> revokedAt = createDateTime("revokedAt", java.time.LocalDateTime.class);
 
@@ -70,7 +70,7 @@ public class QUserEntitlement extends EntityPathBase<UserEntitlement> {
     public QUserEntitlement(Class<? extends UserEntitlement> type, PathMetadata metadata, PathInits inits) {
         super(type, metadata, inits);
         this.course = inits.isInitialized("course") ? new com.example.demo.domain.course.entity.QCourse(forProperty("course"), inits.get("course")) : null;
-        this.courseOrderItem = inits.isInitialized("courseOrderItem") ? new com.example.demo.domain.order.entity.QCourseOrderItem(forProperty("courseOrderItem"), inits.get("courseOrderItem")) : null;
+        this.orderItem = inits.isInitialized("orderItem") ? new com.example.demo.domain.order.entity.QOrderItem(forProperty("orderItem"), inits.get("orderItem")) : null;
         this.user = inits.isInitialized("user") ? new com.example.demo.domain.user.entity.QUser(forProperty("user")) : null;
     }
 

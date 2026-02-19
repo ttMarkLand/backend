@@ -22,7 +22,7 @@ public class CouponIssueController {
     @PostMapping("/welcome")
     public ResponseEntity<Void> couponIssue(
             @AuthenticationPrincipal CustomUserDetails user
-    ){
+    ) {
         if (user == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
         }

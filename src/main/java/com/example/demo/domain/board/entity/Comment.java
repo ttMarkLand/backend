@@ -10,7 +10,8 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+//(access = AccessLevel.PROTECTED)
+@NoArgsConstructor
 @ToString(exclude = {"post", "author", "parentComment"}) // 연관관계 필드명 변경 반영
 @Entity
 @Table(

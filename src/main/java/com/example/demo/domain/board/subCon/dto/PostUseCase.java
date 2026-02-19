@@ -1,7 +1,8 @@
-package com.example.demo.domain.board.subCon;
+package com.example.demo.domain.board.subCon.dto;
+
+import org.springframework.data.domain.Page;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 public interface PostUseCase {
 
@@ -9,7 +10,8 @@ public interface PostUseCase {
 
     PostDetail get(Long postId, boolean increaseView);
 
-    PostPageResult search(PostSearchQuery query);
+    // 반환 타입을 스프링의 Page로 변경
+    Page<PostSummary> search(PostSearchQuery query);
 
     void update(Long postId, Long requesterUserId, PostUpdateCommand command);
 
@@ -54,22 +56,18 @@ public interface PostUseCase {
     ) {
     }
 
+    // 프론트엔드에서 필요로 하는 필드들 추가 (statusCode, authorId, likeCount 등)
     record PostSummary(
             Long postId,
             Long boardId,
+            String statusCode,
             String title,
-            String authorDisplayName,
+            Long authorId,
+            String authorNickname,
             int viewCount,
+            int likeCount,
             int commentCount,
             LocalDateTime createdAt
-    ) {
-    }
-
-    record PostPageResult(
-            List<PostSummary> items,
-            int page,
-            int size,
-            long totalElements
     ) {
     }
 }

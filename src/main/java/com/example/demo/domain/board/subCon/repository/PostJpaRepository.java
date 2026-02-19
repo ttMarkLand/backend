@@ -15,6 +15,7 @@ public interface PostJpaRepository extends JpaRepository<Post, Long> {
     @Query("select p from Post p where p.id = :id and p.deletedAt is null")
     Optional<Post> findActiveById(@Param("id") Long id);
 
+    // order by 제거 (PostRepositoryAdapter의 PageRequest.of 내에서 정렬을 주입함)
     @Query("""
             select p
             from Post p
@@ -25,7 +26,6 @@ public interface PostJpaRepository extends JpaRepository<Post, Long> {
                    lower(p.title) like lower(concat('%', :q, '%')) or
                    p.content like concat('%', :q, '%')
               )
-            order by p.createdAt desc
             """)
     Page<Post> searchActive(@Param("boardId") Long boardId,
                             @Param("q") String q,

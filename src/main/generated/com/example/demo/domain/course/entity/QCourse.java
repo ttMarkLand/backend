@@ -40,6 +40,8 @@ public class QCourse extends EntityPathBase<Course> {
 
     public final EnumPath<com.example.demo.base.enums.Status> status = createEnum("status", com.example.demo.base.enums.Status.class);
 
+    public final NumberPath<Integer> totalUnitsCount = createNumber("totalUnitsCount", Integer.class);
+
     //inherited
     public final DateTimePath<java.time.LocalDateTime> updatedAt = _super.updatedAt;
 

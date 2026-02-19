@@ -40,7 +40,7 @@ public class CounselorController {
     }
 
     @GetMapping("/selectAllRequest")
-    public List<AbsenceListDto> findAllRequests(@AuthenticationPrincipal CustomUserDetails user){
+    public List<AbsenceListDto> findAllRequests(@AuthenticationPrincipal CustomUserDetails user) {
         Long myId = user.getId();
         return absenceService.selectAllRequests(myId);
     }
