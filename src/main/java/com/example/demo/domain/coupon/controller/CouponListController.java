@@ -5,13 +5,12 @@ import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.coupon.dto.CouponListRes;
 import com.example.demo.domain.coupon.service.CouponListService;
+import com.example.demo.domain.course.dto.wish.CourseWishlistToggleRes;
+import com.example.demo.domain.course.service.CourseWishlistService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -21,6 +20,7 @@ import java.util.List;
 public class CouponListController {
 
     private final CouponListService couponListService;
+    private final CourseWishlistService courseWishlistService;
 
     @GetMapping("/myList")
     public ResponseEntity<List<CouponListRes>> myCouponList(
@@ -36,4 +36,6 @@ public class CouponListController {
 
         return ResponseEntity.ok().body(couponListRes);
     }
+
+
 }
