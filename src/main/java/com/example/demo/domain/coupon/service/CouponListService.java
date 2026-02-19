@@ -2,6 +2,7 @@ package com.example.demo.domain.coupon.service;
 
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.coupon.dto.CouponDetailRes;
 import com.example.demo.domain.coupon.dto.CouponListRes;
 import com.example.demo.domain.coupon.dto.UserIdCourseIdDto;
 import com.example.demo.domain.coupon.repository.CouponCartQueryRepository;
@@ -39,14 +40,28 @@ public class CouponListService {
     }
 
 
-    public UserIdCourseIdDto valid(Long userId, Long courseId){
+    public UserIdCourseIdDto valid(Long userId, Long courseId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         Optional<Course> course = courseRepository.findById(courseId);
 
         return UserIdCourseIdDto.builder()
                 .userId(userId)
                 .courseId(courseId)
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CouponDetailRes> findAllCoupons() {
+        return couponRepository.findAll().stream()
+                .map(c -> new CouponDetailRes(
+                        c.getId(),
+                        c.getCouponName(),
+                        c.getDiscount(),
+                        c.getStartDate(),
+                        c.getExpirationDate(),
+                        c.getCourseId()
+                ))
+                .toList();
     }
 }

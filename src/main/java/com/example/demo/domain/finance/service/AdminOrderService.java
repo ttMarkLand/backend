@@ -1,4 +1,4 @@
-package com.example.demo.domain.order.service;
+package com.example.demo.domain.finance.service;
 
 import com.example.demo.domain.order.dto.OrderListRes;
 import com.example.demo.domain.order.dto.SearchFilterReq;
@@ -11,6 +11,7 @@ import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.security.RolesAllowed;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -18,11 +19,12 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-public class OrderService {
+public class AdminOrderService {
 
     private final OrderQueryRepository orderQueryRepository;
     private final PaymentRepository paymentRepository;
 
+    @RolesAllowed("ROLE_ADMIN")
     @Transactional(readOnly = true)
     public Page<OrderListRes> getOrderList(SearchFilterReq req, Pageable pageable) {
 
@@ -91,4 +93,5 @@ public class OrderService {
 
         return new PageImpl<>(content, pageable, page.getTotalElements());
     }
+
 }

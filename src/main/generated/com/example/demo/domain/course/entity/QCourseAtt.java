@@ -43,6 +43,8 @@ public class QCourseAtt extends EntityPathBase<CourseAtt> {
     //inherited
     public final DateTimePath<java.time.LocalDateTime> createdAt = _super.createdAt;
 
+    public final NumberPath<Integer> durationSec = createNumber("durationSec", Integer.class);
+
     //inherited
     public final NumberPath<Long> fileSizeBytes = _super.fileSizeBytes;
 

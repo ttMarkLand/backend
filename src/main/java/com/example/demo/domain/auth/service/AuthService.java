@@ -60,7 +60,6 @@ public class AuthService {
     private final JavaMailSender mailSender;
     private final EmailVerificationRepository verificationRepository;
 
-
     // Token의 발급 중앙화
     @Transactional
     public IssueResult issueToken(Long userid) {
@@ -68,7 +67,8 @@ public class AuthService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         List<String> roles = userRolesRepository.findRoleCodesByUserId(userid);
-        String accessToken = jwtTokenProvider.createAccessToken(userid, roles, user.getNickname());
+        String provider = user.getProvider() != null ? user.getProvider().name() : "LOCAL";
+        String accessToken = jwtTokenProvider.createAccessToken(userid, roles, user.getNickname(), provider);
 
         String refreshOpaque = tokenService.createRefreshOpaque();
         String refreshHash = tokenService.hashRefresh(refreshOpaque);
@@ -88,7 +88,6 @@ public class AuthService {
 
         return new IssueResult(accessToken, refreshCookie);
     }
-
 
     // 토큰 검증 & 토큰의 정보 가져오는 메소드
     public Claims parseAndValidateToken(String token) {
@@ -110,8 +109,7 @@ public class AuthService {
 
         // 권한이 필요하면 여기서 부여 (최소 1개라도 넣는게 보통 좋음)
         List<GrantedAuthority> authorities = List.of(
-                new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())
-        );
+                new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()));
 
         return new CustomUserDetails(user, authorities);
     }
@@ -133,7 +131,8 @@ public class AuthService {
 
     @Transactional
     public IssueResult refresh(String refreshOpaque) {
-        if (refreshOpaque == null || refreshOpaque.isBlank()) throw unauthorized();
+        if (refreshOpaque == null || refreshOpaque.isBlank())
+            throw unauthorized();
 
         String presentedHash = tokenService.hashRefresh(refreshOpaque);
         var session = authSessionRepository.findByRefreshHash(presentedHash)
@@ -164,7 +163,8 @@ public class AuthService {
         User user = userRepository.findById(session.getUserId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         List<String> roles = userRolesRepository.findRoleCodesByUserId(user.getId());
-        String accessToken = jwtTokenProvider.createAccessToken(user.getId(), roles, user.getNickname());
+        String provider = user.getProvider() != null ? user.getProvider().name() : "LOCAL";
+        String accessToken = jwtTokenProvider.createAccessToken(user.getId(), roles, user.getNickname(), provider);
 
         // B. 새 Refresh Token 세션 저장
         AuthSession newSession = new AuthSession();
@@ -205,18 +205,25 @@ public class AuthService {
         if (userRepository.existsByNickname(req.nickname())) {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 존재하는 닉네임입니다.");
         }
-        //유저 정보
-        User user = UserInsertReq.
-                fromUser(req.email(), req.address(), req.addressDetail(), req.nickname(), passwordEncoder.encode(req.password()), req.birth());
+        // 유저 정보
+        User user = UserInsertReq.fromUser(req.email(), req.address(), req.addressDetail(), req.nickname(),
+                passwordEncoder.encode(req.password()), req.birth());
         user.setStatus("ACTIVE");
         User savedUser = userRepository.save(user);
+
+        Roles reqRole = rolesRepository.findByCode(ROLE.ROLE_USER)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR));
+        UserRoles userRoles = UserRoles.builder()
+                .user(savedUser)
+                .role(reqRole)
+                .build();
+        userRolesRepository.save(userRoles);
 
 
         saveConsents(savedUser, req.consentDtos());
 
         return req.nickname();
     }
-
 
     @Transactional
     public IssueResult processSocialLogin(PendingSocialAuth pending, SocialCompleteReq req) {
@@ -230,7 +237,7 @@ public class AuthService {
         }
 
         // 2) 신규 소셜 계정인데, 이메일이 이미 존재하면 "자동 병합 금지"
-        //    (이메일이 null일 수도 있으니 체크)
+        // (이메일이 null일 수도 있으니 체크)
         if (pending.getProviderEmail() != null && !pending.getProviderEmail().isBlank()) {
             boolean emailExists = userRepository.existsByEmail(pending.getProviderEmail());
             if (emailExists) {
@@ -361,73 +368,75 @@ public class AuthService {
         return exist;
     }
 
-
-//    // 사용자 임시 비밀번호 생성 전 본인인증(6자리)
-//    @Transactional
-//    public void sendVerificationCode(String email) {
-//        // 1. 유저 존재 확인
-//        userRepository.findByEmail(email)
-//                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "해당 이메일의 사용자를 찾을 수 없습니다."));
-//
-//         // 2. 6자리 난수 생성(인증 코드)
-//         String code = String.valueOf((int)(Math.random() * 899999) + 100000);
-//
-//         // 3. DB 업데이트(이메일, 인증코드 저장)
-//         verificationRepository.save(new EmailVerification(email,code));
-//
-//         // 4. 메일 전송(평문 PW 전송)
-//         SimpleMailMessage message = new SimpleMailMessage();
-//         message.setTo(email);
-//         message.setSubject("[WordMark] 본인확인 인증번호");
-//         message.setText("안녕하세요. 요청하신 인증번호는 [" + code + "] 입니다.\n5분 이내에 입력해 주세요.");
-//         mailSender.send(message);
-//
-//     }
-//
-//     @Transactional
-//     public void verifyAndSendTempPw(String email, String code){
-//         // 1. 최근 발급된 코드 조회
-//         EmailVerification verification = verificationRepository.findTopByEmailAndCodeOrderByExpiredAtDesc(email, code)
-//                 .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,"인증번호가 일치하지 않습니다."));
-//
-//         // 2. 만료 여부 확인
-//         if (verification.isExpired()) throw new RuntimeException("만료된 인증입니다.");
-//
-//         // 3. 인증성공 처리
-//         verification.verify();
-//
-//         // 4. 실제 임시 비밀번호 발송로직 호출
-//         sendTemporaryPassword(email);
-//     }
-//
-//     @Transactional
-//     public void sendTemporaryPassword(String email) {
-//         // 1. 유저 존재 확인
-//         User user = userRepository.findByLoginId(email)
-//                 .orElseThrow(() -> new RuntimeException("해당 이메일의 사용자를 찾을 수 없습니다."));
-//
-//         // 2. 임시 비밀번호 생성 (8자리 무작위 문자열)
-//         String tempPassword = UUID.randomUUID().toString().substring(0, 8);
-//
-//         // 3. DB 업데이트 (암호화하여 저장)
-//         user.updatePassword(passwordEncoder.encode(tempPassword));
-//
-//         // 4. 메일 전송 (평문 비밀번호 발송)
-//         sendEmail(email, tempPassword);
-//     }
-//
-//     private void sendEmail(String to, String tempPassword) {
-//         SimpleMailMessage message = new SimpleMailMessage();
-//         message.setTo(to);
-//         message.setSubject("[WordMark] 임시 비밀번호 발급 안내");
-//         message.setText("안녕하세요. 요청하신 임시 비밀번호는 [" + tempPassword + "] 입니다.\n로그인 후 반드시 비밀번호를 변경해 주세요.");
-//         mailSender.send(message);
-//     }
+    // // 사용자 임시 비밀번호 생성 전 본인인증(6자리)
+    // @Transactional
+    // public void sendVerificationCode(String email) {
+    // // 1. 유저 존재 확인
+    // userRepository.findByEmail(email)
+    // .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "해당 이메일의
+    // 사용자를 찾을 수 없습니다."));
+    //
+    // // 2. 6자리 난수 생성(인증 코드)
+    // String code = String.valueOf((int)(Math.random() * 899999) + 100000);
+    //
+    // // 3. DB 업데이트(이메일, 인증코드 저장)
+    // verificationRepository.save(new EmailVerification(email,code));
+    //
+    // // 4. 메일 전송(평문 PW 전송)
+    // SimpleMailMessage message = new SimpleMailMessage();
+    // message.setTo(email);
+    // message.setSubject("[WordMark] 본인확인 인증번호");
+    // message.setText("안녕하세요. 요청하신 인증번호는 [" + code + "] 입니다.\n5분 이내에 입력해 주세요.");
+    // mailSender.send(message);
+    //
+    // }
+    //
+    // @Transactional
+    // public void verifyAndSendTempPw(String email, String code){
+    // // 1. 최근 발급된 코드 조회
+    // EmailVerification verification =
+    // verificationRepository.findTopByEmailAndCodeOrderByExpiredAtDesc(email, code)
+    // .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,"인증번호가 일치하지
+    // 않습니다."));
+    //
+    // // 2. 만료 여부 확인
+    // if (verification.isExpired()) throw new RuntimeException("만료된 인증입니다.");
+    //
+    // // 3. 인증성공 처리
+    // verification.verify();
+    //
+    // // 4. 실제 임시 비밀번호 발송로직 호출
+    // sendTemporaryPassword(email);
+    // }
+    //
+    // @Transactional
+    // public void sendTemporaryPassword(String email) {
+    // // 1. 유저 존재 확인
+    // User user = userRepository.findByLoginId(email)
+    // .orElseThrow(() -> new RuntimeException("해당 이메일의 사용자를 찾을 수 없습니다."));
+    //
+    // // 2. 임시 비밀번호 생성 (8자리 무작위 문자열)
+    // String tempPassword = UUID.randomUUID().toString().substring(0, 8);
+    //
+    // // 3. DB 업데이트 (암호화하여 저장)
+    // user.updatePassword(passwordEncoder.encode(tempPassword));
+    //
+    // // 4. 메일 전송 (평문 비밀번호 발송)
+    // sendEmail(email, tempPassword);
+    // }
+    //
+    // private void sendEmail(String to, String tempPassword) {
+    // SimpleMailMessage message = new SimpleMailMessage();
+    // message.setTo(to);
+    // message.setSubject("[WordMark] 임시 비밀번호 발급 안내");
+    // message.setText("안녕하세요. 요청하신 임시 비밀번호는 [" + tempPassword + "] 입니다.\n로그인 후 반드시
+    // 비밀번호를 변경해 주세요.");
+    // mailSender.send(message);
+    // }
 
     private ResponseStatusException unauthorized() {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
-
 
     public record IssueResult(String accessToken, ResponseCookie refreshCookie) {
     }

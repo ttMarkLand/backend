@@ -30,6 +30,8 @@ public class QUploadStagingFile extends EntityPathBase<UploadStagingFile> {
 
     public final DateTimePath<java.time.LocalDateTime> createdAt = createDateTime("createdAt", java.time.LocalDateTime.class);
 
+    public final NumberPath<Integer> durationSec = createNumber("durationSec", Integer.class);
+
     public final DateTimePath<java.time.LocalDateTime> expiresAt = createDateTime("expiresAt", java.time.LocalDateTime.class);
 
     public final NumberPath<Long> fileSizeBytes = createNumber("fileSizeBytes", Long.class);

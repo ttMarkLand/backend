@@ -1,13 +1,11 @@
 package com.example.demo.domain.user.controller;
 
+import com.example.demo.domain.user.dto.PassWordReq;
 import com.example.demo.domain.user.dto.UserInsertReq;
 import com.example.demo.domain.user.service.UserService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/user")
@@ -22,5 +20,16 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/profile/{userId}")
+    public ResponseEntity<?> UserProfile(@PathVariable Long userId) {
+        return ResponseEntity.ok(userService.UserProfile(userId));
+    }
+
+    @PostMapping("/password")
+    public ResponseEntity<?> PasswordChange(@RequestBody PassWordReq req) {
+        userService.changePw(req);
+        return ResponseEntity.ok().build();
+
+    }
 
 }

@@ -52,7 +52,7 @@ public class CourseApplyService {
                         .build()
         );
 
-        for(String skill : req.course().learningSkills()){
+        for (String skill : req.course().learningSkills()) {
             if (skill == null) continue;
             learningSkillRepository.save(
                     LearningSkill.builder()
@@ -120,7 +120,7 @@ public class CourseApplyService {
 
         // S3: staging -> upload
         String introUploadKey = attService.moveStagingToUpload(intro.getS3Key());
-
+        
         Integer introDurationSec = intro.getDurationSec();
         if (introDurationSec == null || introDurationSec <= 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "intro video durationSec missing: " + introVideoStagingId);
@@ -185,6 +185,7 @@ public class CourseApplyService {
 
                 // S3: staging -> upload (copy 즉시, delete는 afterCommit)
                 String uploadKey = attService.moveStagingToUpload(uploadStagingFile.getS3Key());
+
 
                 Integer durationSec = uploadStagingFile.getDurationSec();
                 if (durationSec == null || durationSec <= 0) {

@@ -11,21 +11,27 @@ import com.querydsl.core.types.dsl.PathInits;
 
 
 /**
- * QMentoringOrderItem is a Querydsl query type for MentoringOrderItem
+ * QOrderItem is a Querydsl query type for OrderItem
  */
 @Generated("com.querydsl.codegen.DefaultEntitySerializer")
-public class QMentoringOrderItem extends EntityPathBase<MentoringOrderItem> {
+public class QOrderItem extends EntityPathBase<OrderItem> {
 
-    private static final long serialVersionUID = -691707845L;
+    private static final long serialVersionUID = 1258983654L;
 
     private static final PathInits INITS = PathInits.DIRECT2;
 
-    public static final QMentoringOrderItem mentoringOrderItem = new QMentoringOrderItem("mentoringOrderItem");
+    public static final QOrderItem orderItem = new QOrderItem("orderItem");
 
     public final com.example.demo.base.entity.QBasePkEntity _super = new com.example.demo.base.entity.QBasePkEntity(this);
 
+    public final com.example.demo.domain.course.entity.QCourse course;
+
+    public final NumberPath<Long> courseId = createNumber("courseId", Long.class);
+
     //inherited
     public final NumberPath<Long> id = _super.id;
+
+    public final NumberPath<Long> lineAmount = createNumber("lineAmount", Long.class);
 
     public final com.example.demo.domain.mentoring.entity.QMentoringPost mentoringPost;
 
@@ -35,26 +41,29 @@ public class QMentoringOrderItem extends EntityPathBase<MentoringOrderItem> {
 
     public final NumberPath<Long> orderId = createNumber("orderId", Long.class);
 
-    public final NumberPath<Long> orderPrice = createNumber("orderPrice", Long.class);
+    public final NumberPath<Integer> qty = createNumber("qty", Integer.class);
 
-    public QMentoringOrderItem(String variable) {
-        this(MentoringOrderItem.class, forVariable(variable), INITS);
+    public final NumberPath<Long> unitPrice = createNumber("unitPrice", Long.class);
+
+    public QOrderItem(String variable) {
+        this(OrderItem.class, forVariable(variable), INITS);
     }
 
-    public QMentoringOrderItem(Path<? extends MentoringOrderItem> path) {
+    public QOrderItem(Path<? extends OrderItem> path) {
         this(path.getType(), path.getMetadata(), PathInits.getFor(path.getMetadata(), INITS));
     }
 
-    public QMentoringOrderItem(PathMetadata metadata) {
+    public QOrderItem(PathMetadata metadata) {
         this(metadata, PathInits.getFor(metadata, INITS));
     }
 
-    public QMentoringOrderItem(PathMetadata metadata, PathInits inits) {
-        this(MentoringOrderItem.class, metadata, inits);
+    public QOrderItem(PathMetadata metadata, PathInits inits) {
+        this(OrderItem.class, metadata, inits);
     }
 
-    public QMentoringOrderItem(Class<? extends MentoringOrderItem> type, PathMetadata metadata, PathInits inits) {
+    public QOrderItem(Class<? extends OrderItem> type, PathMetadata metadata, PathInits inits) {
         super(type, metadata, inits);
+        this.course = inits.isInitialized("course") ? new com.example.demo.domain.course.entity.QCourse(forProperty("course"), inits.get("course")) : null;
         this.mentoringPost = inits.isInitialized("mentoringPost") ? new com.example.demo.domain.mentoring.entity.QMentoringPost(forProperty("mentoringPost"), inits.get("mentoringPost")) : null;
         this.order = inits.isInitialized("order") ? new QOrder(forProperty("order"), inits.get("order")) : null;
     }

@@ -32,6 +32,8 @@ public class QOrder extends EntityPathBase<Order> {
 
     public final NumberPath<Long> discountPercent = createNumber("discountPercent", Long.class);
 
+    public final DateTimePath<java.time.LocalDateTime> expiresAt = createDateTime("expiresAt", java.time.LocalDateTime.class);
+
     //inherited
     public final NumberPath<Long> id = _super.id;
 
@@ -39,13 +41,19 @@ public class QOrder extends EntityPathBase<Order> {
 
     public final DateTimePath<java.time.LocalDateTime> orderedAt = createDateTime("orderedAt", java.time.LocalDateTime.class);
 
+    public final StringPath orderType = createString("orderType");
+
     public final NumberPath<Long> paidAmount = createNumber("paidAmount", Long.class);
 
     public final NumberPath<Long> refundedAmount = createNumber("refundedAmount", Long.class);
 
+    public final StringPath scopeKey = createString("scopeKey");
+
     public final EnumPath<com.example.demo.base.enums.OrderStatus> status = createEnum("status", com.example.demo.base.enums.OrderStatus.class);
 
     public final NumberPath<Long> totalAmount = createNumber("totalAmount", Long.class);
+
+    public final DateTimePath<java.time.LocalDateTime> updatedAt = createDateTime("updatedAt", java.time.LocalDateTime.class);
 
     public final com.example.demo.domain.user.entity.QUser user;
 
