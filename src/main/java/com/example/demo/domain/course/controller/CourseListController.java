@@ -5,9 +5,12 @@ import com.example.demo.base.enums.Status;
 import com.example.demo.domain.course.dto.CourseListPageReq;
 import com.example.demo.domain.course.dto.CourseListPageRes;
 import com.example.demo.domain.course.dto.CourseListRes;
+import com.example.demo.domain.course.dto.wish.CourseWishlistToggleRes;
 import com.example.demo.domain.course.service.CourseListService;
+import com.example.demo.domain.course.service.CourseWishlistService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
@@ -22,15 +25,17 @@ import java.util.stream.Collectors;
 public class CourseListController {
 
     private final CourseListService courseListService;
+    private final CourseWishlistService courseWishlistService;
 
-    // ✅ 기존 유지
+    // (선택) list에서도 isWished 내려주고 싶으면 userId를 받아서 list(userId) 호출
+    // 지금은 기존 유지로 둠
     @GetMapping("/list")
     public ResponseEntity<CourseListRes> courseList() {
         CourseListRes courseListRes = courseListService.list();
         return ResponseEntity.ok(courseListRes);
     }
 
-    // ✅ 신규: 서버 페이징
+    // 서버 페이징 (여기서 userId 받아서 service에 넘겨야 isWished 계산 가능)
     @GetMapping("/pageList")
     public ResponseEntity<CourseListPageRes> courseListPage(
             @RequestParam(defaultValue = "0") int pageNumber,
@@ -38,11 +43,13 @@ public class CourseListController {
             @RequestParam(required = false) String status,  // "PENDING" or "APPROVED,REJECTED"
             @RequestParam(required = false) String q,
             @RequestParam(required = false) LanguageCode languageCode,
-            @RequestParam(required = false) String skills
+            @RequestParam(required = false) String skills,
+            @AuthenticationPrincipal(expression = "id") Long userId
     ) {
         boolean statusFilterEnabled = status != null && !status.isBlank();
         Set<Status> statuses = parseStatuses(status);
         Set<String> skillSet = parseSkills(skills);
+
         CourseListPageReq req = new CourseListPageReq(
                 Math.max(pageNumber, 0),
                 clampPageSize(pageSize),
@@ -53,7 +60,24 @@ public class CourseListController {
                 skillSet
         );
 
-        CourseListPageRes res = courseListService.pageList(req);
+        CourseListPageRes res = courseListService.pageList(req, userId);
+        return ResponseEntity.ok(res);
+    }
+
+    @PostMapping("/{courseId}/wishlist/toggle")
+    public CourseWishlistToggleRes toggle(
+            @PathVariable Long courseId,
+            @AuthenticationPrincipal(expression = "id") Long userId
+    ) {
+        return courseWishlistService.toggle(userId, courseId);
+    }
+
+
+    @GetMapping("/wishlist/list")
+    public ResponseEntity<CourseListRes> myWishlist(
+            @AuthenticationPrincipal(expression = "id") Long userId
+    ) {
+        CourseListRes res = courseListService.wishlistList(userId);
         return ResponseEntity.ok(res);
     }
 
@@ -73,11 +97,11 @@ public class CourseListController {
             try {
                 set.add(Status.valueOf(token));
             } catch (Exception ignore) {
-                // 잘못된 값은 무시 (enabled=true인데 set이 비면 spec에서 disjunction 처리)
             }
         }
         return set;
     }
+
     private static Set<String> parseSkills(String raw) {
         if (raw == null || raw.isBlank()) return Set.of();
 
