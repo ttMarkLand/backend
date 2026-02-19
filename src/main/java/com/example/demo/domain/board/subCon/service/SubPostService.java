@@ -13,7 +13,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class PostService implements PostUseCase {
+public class SubPostService implements PostUseCase {
 
     private final PostRepositoryPort postRepo;
     private final AuthorLookupPort authorLookup;

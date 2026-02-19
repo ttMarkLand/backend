@@ -37,6 +37,8 @@ public class QSupportClosure extends EntityPathBase<SupportClosure> {
 
     public final StringPath reason = createString("reason");
 
+    public final EnumPath<SupportClosureSource> source = createEnum("source", SupportClosureSource.class);
+
     public final DateTimePath<java.time.LocalDateTime> startAt = createDateTime("startAt", java.time.LocalDateTime.class);
 
     public QSupportClosure(String variable) {
