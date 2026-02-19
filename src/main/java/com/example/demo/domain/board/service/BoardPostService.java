@@ -19,7 +19,7 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
-public class PostService {
+public class BoardPostService {
 
     private final BoardResolverService boardResolverService;
     private final BoardStatusService boardStatusService;

@@ -90,4 +90,14 @@ public class Comment {
     private Comment parentComment;
 
     // @PrePersist 제거 (DB Default로 대체됨)
+    public static Comment create(Long postId, Long authorId, Long parentCommentId, String content, Boolean isAnswer) {
+        Comment c = new Comment();
+        c.postId = postId;
+        c.authorId = authorId;
+        c.parentCommentId = parentCommentId;
+        c.content = content;
+        c.isAnswer = isAnswer;
+        return c;
+    }
+
 }
