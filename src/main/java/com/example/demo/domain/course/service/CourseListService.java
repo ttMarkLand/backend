@@ -6,6 +6,7 @@ import com.example.demo.domain.course.dto.*;
 import com.example.demo.domain.course.entity.*;
 import com.example.demo.domain.course.repository.*;
 import com.example.demo.domain.course.spec.CourseListSpecification;
+import com.example.demo.domain.entitlement.repository.UserEntitlementAccessRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
@@ -26,8 +27,11 @@ public class CourseListService {
     private final CoursesCurriculumRepository coursesCurriculumRepository;
     private final LearningSkillRepository learningSkillRepository;
 
-    private final AttachmentDownloadService attachmentDownloadService;
+    // ✅ 추가
+    private final CourseReviewRepository courseReviewRepository;
+    private final UserEntitlementAccessRepository userEntitlementAccessRepository;
 
+    private final AttachmentDownloadService attachmentDownloadService;
 
     public CourseListRes list() {
         List<Course> courses = courseRepository.findAllWithUserOrderByCreatedAtDesc();
@@ -66,6 +70,16 @@ public class CourseListService {
     private List<CourseListDto> assembleDtos(List<Course> courses) {
 
         List<Long> courseIds = courses.stream().map(Course::getId).toList();
+
+        // ✅ (추가) 별점/리뷰수 집계 (courseIds 기준 1쿼리)
+        Map<Long, CourseRatingAgg> ratingAggByCourseId =
+                courseReviewRepository.aggregateByCourseIds(courseIds).stream()
+                        .collect(Collectors.toMap(CourseRatingAgg::courseId, it -> it));
+
+        // ✅ (추가) 수강권한 보유자 수 집계 (courseIds 기준 1쿼리)
+        Map<Long, Long> entitledCountByCourseId =
+                userEntitlementAccessRepository.countByCourseIds(courseIds).stream()
+                        .collect(Collectors.toMap(CourseEntitledAgg::courseId, CourseEntitledAgg::entitledUserCount));
 
         // 2) 섹션
         List<CourseSections> sections = courseSectionRepository.findByCourseIdInOrderBySortOrderAsc(courseIds);
@@ -133,6 +147,12 @@ public class CourseListService {
             Long courseId = c.getId();
             List<CourseAtt> courseAtts = attsByCourseId.getOrDefault(courseId, List.of());
 
+            // ✅ (추가) 평점/리뷰수/권한보유자수
+            CourseRatingAgg r = ratingAggByCourseId.get(courseId);
+            Double avgStar = (r == null) ? null : r.avgStar();
+            Long reviewCount = (r == null) ? 0L : r.reviewCount();
+            Long entitledUserCount = entitledCountByCourseId.getOrDefault(courseId, 0L);
+
             // 7-1) 썸네일(코스 레벨) presign URL 포함
             CourseAtt thumbAtt = firstCourseLevelByPurpose(courseAtts, AttPurpose.COURSE_THUMBNAIL);
             PresignedAttachmentDto thumbnail = null;
@@ -195,8 +215,15 @@ public class CourseListService {
                     c.getLanguageCode(),
                     c.getDescription(),
                     c.getCreatedAt(),
+
                     c.getUserId(),
                     creatorName,
+
+                    // ✅ 추가 3개 필드
+                    avgStar,
+                    reviewCount,
+                    entitledUserCount,
+
                     thumbnail,
                     introVideo,
                     sectionDtos,

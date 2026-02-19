@@ -56,12 +56,7 @@ public class CommentService {
 
         boolean isAnswer = Boolean.TRUE.equals(req.isAnswer()) && "QNA".equals(boardCode);
 
-        Comment c = new Comment();
-        c.setPostId(postId);
-        c.setAuthorId(userId);
-        c.setParentCommentId(req.parentCommentId());
-        c.setContent(req.content());
-        c.setIsAnswer(isAnswer);
+        Comment c = Comment.create(postId, userId, req.parentCommentId(), req.content(), isAnswer);
         Comment saved = commentRepository.save(c);
 
         // comment_count + 1

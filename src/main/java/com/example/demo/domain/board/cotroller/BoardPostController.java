@@ -4,7 +4,7 @@ import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.board.dto.BoardDtos.*;
-import com.example.demo.domain.board.service.PostService;
+import com.example.demo.domain.board.service.BoardPostService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/boards/{boardCode}/posts")
 public class BoardPostController {
 
-    private final PostService postService;
+    private final BoardPostService boardPostService;
 
     @GetMapping
     public Page<PostListItemRes> list(
@@ -27,7 +27,7 @@ public class BoardPostController {
             Pageable pageable
     ) {
         // pageable 기본값이 필요하면 여기서 PageRequest로 강제해도 됨
-        return postService.search(boardCode, statusCode, tagKey, q, pageable);
+        return boardPostService.search(boardCode, statusCode, tagKey, q, pageable);
     }
 
     @GetMapping("/{postId}")
@@ -35,7 +35,7 @@ public class BoardPostController {
             @PathVariable String boardCode,
             @PathVariable Long postId
     ) {
-        return postService.getDetail(boardCode, postId);
+        return boardPostService.getDetail(boardCode, postId);
     }
 
     @PostMapping
@@ -45,7 +45,7 @@ public class BoardPostController {
             @AuthenticationPrincipal CustomUserDetails user
     ) {
         if (user == null) throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
-        return postService.create(boardCode, req, user.getId());
+        return boardPostService.create(boardCode, req, user.getId());
     }
 
     @PatchMapping("/{postId}")
@@ -56,7 +56,7 @@ public class BoardPostController {
             @AuthenticationPrincipal CustomUserDetails user
     ) {
         if (user == null) throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
-        postService.update(boardCode, postId, req, user.getId());
+        boardPostService.update(boardCode, postId, req, user.getId());
     }
 
     @DeleteMapping("/{postId}")
@@ -66,7 +66,7 @@ public class BoardPostController {
             @AuthenticationPrincipal CustomUserDetails user
     ) {
         if (user == null) throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
-        postService.softDelete(boardCode, postId, user.getId());
+        boardPostService.softDelete(boardCode, postId, user.getId());
     }
 
     @PatchMapping("/{postId}/status")
@@ -77,6 +77,6 @@ public class BoardPostController {
             @AuthenticationPrincipal CustomUserDetails user
     ) {
         if (user == null) throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
-        postService.updateStatus(boardCode, postId, req.statusCode(), user.getId());
+        boardPostService.updateStatus(boardCode, postId, req.statusCode(), user.getId());
     }
 }

@@ -171,10 +171,11 @@ public class CourseApplyService {
                     throw new BusinessException(ErrorCode.CONFLICT, "checksum missing for stagingId=" + attid);
                 }
 
+                String title = normalizeCurriculumTitle(uploadStagingFile.getOriginalFileName());
                 CoursesCurriculum curriculum = courseCurriculumRepo.save(
                         CoursesCurriculum.builder()
                                 .courseSectionId(courseSection.getId())
-                                .title(uploadStagingFile.getOriginalFileName())
+                                .title(title)
                                 .sortOrder(i)
                                 .build()
                 );
@@ -213,5 +214,27 @@ public class CourseApplyService {
         }
 
         course.setTotalUnitsCount(totalUnits);
+    }
+
+    private static String normalizeCurriculumTitle(String originalFileName) {
+        if (originalFileName == null) return "영상";
+
+        // 혹시 경로가 섞여 들어오면 파일명만 추출 (Windows/Unix 모두)
+        String name = originalFileName.replace("\\", "/");
+        int slash = name.lastIndexOf('/');
+        if (slash >= 0) name = name.substring(slash + 1);
+
+        name = name.trim();
+
+        // 확장자 제거: 마지막 '.' 기준 (intro.final.mp4 -> intro.final)
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) {
+            name = name.substring(0, dot);
+        }
+
+        // 공백 정리 (연속 공백 -> 1개)
+        name = name.replaceAll("\\s+", " ").trim();
+
+        return name.isBlank() ? "영상" : name;
     }
 }
