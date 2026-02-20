@@ -77,8 +77,12 @@ public class SecurityConfig {
                                 "/api/community/boards/**"
                         ).permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/api/boards/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/post-attachments/**/file").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/boards/**/comments").permitAll()
+
                         // 소셜 로그인 공개
-                        .requestMatchers("/api/auth/social/**").permitAll()
+                        .requestMatchers("/api/auth/api/boards/**/comments/social/**").permitAll()
 
                         .requestMatchers("/chatTalk/admin/**")
                         .hasAnyAuthority("ROLE_ADMIN_COUNSEL", "ROLE_ADMIN_MASTER")

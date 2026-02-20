@@ -41,7 +41,6 @@ public class Post extends BasePkEntity {
     @Column(name = "title", nullable = false, length = 200)
     private String title;
 
-    @Lob
     @Column(name = "content", nullable = false, columnDefinition = "MEDIUMTEXT")
     private String content;
 
