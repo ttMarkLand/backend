@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
@@ -65,4 +66,5 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             @Param("to") LocalDateTime to
     );
 
+    Optional<Payment> findFirstByOrderIdOrderByCompletedAtDesc(Long id);
 }

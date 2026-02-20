@@ -5,6 +5,8 @@ import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
 import com.example.demo.domain.order.dto.*;
 import com.example.demo.domain.order.service.*;
+import com.example.demo.domain.payment.dto.OrderRefundReq;
+import com.example.demo.domain.payment.service.OrderRefundService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,6 +21,7 @@ public class OrderController {
     private final OrderPrepareCourseCartService orderPrepareCourseCartService;
     private final OrderPaymentService orderPaymentService;
     private final OrderCourseCartService orderCourseCartService;
+    private final OrderRefundService orderRefundService;
 
     // 강의 단일 prepare (기존 경로 유지)
     @PostMapping("/prepare")
@@ -52,9 +55,6 @@ public class OrderController {
         OrderConfirmRes res = orderPaymentService.confirm(userId, req);
         return ResponseEntity.ok(res);
     }
-
-
-
 
 
     // 공통 fail
@@ -114,4 +114,17 @@ public class OrderController {
 //        CourseCartAvailableCouponsRes res = orderCourseCartService.getAvailableCoupons(userId);
 //        return ResponseEntity.ok(res);
 //    }
+
+
+    @PostMapping("/refund")
+    public ResponseEntity<Void> refundOrder(
+            @RequestBody OrderRefundReq req,
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+        Long userId = requireUserId(user);
+        orderRefundService.requestRefund(userId, req);
+        return ResponseEntity.noContent().build();
+    }
+
+
 }

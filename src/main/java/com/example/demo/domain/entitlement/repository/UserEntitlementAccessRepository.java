@@ -19,15 +19,17 @@ public interface UserEntitlementAccessRepository extends JpaRepository<UserEntit
     boolean existsByCourseIdAndUserId(Long courseId, Long userId);
 
     @Query("""
-        select new com.example.demo.domain.course.dto.CourseEntitledAgg(
-            uea.courseId,
-            count(uea.id)
-        )
-        from UserEntitlementAccess uea
-        where uea.courseId in :courseIds
-        group by uea.courseId
-    """)
+                select new com.example.demo.domain.course.dto.CourseEntitledAgg(
+                    uea.courseId,
+                    count(uea.id)
+                )
+                from UserEntitlementAccess uea
+                where uea.courseId in :courseIds
+                group by uea.courseId
+            """)
     List<CourseEntitledAgg> countByCourseIds(@Param("courseIds") List<Long> courseIds);
+
+    void deleteByOrderItemId(Long id);
 }
 
 

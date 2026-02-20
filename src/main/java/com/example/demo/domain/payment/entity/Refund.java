@@ -1,6 +1,7 @@
 package com.example.demo.domain.payment.entity;
 
 import com.example.demo.base.entity.BasePkEntity;
+import com.example.demo.base.enums.RefundPurpose;
 import com.example.demo.domain.order.entity.Order;
 import com.example.demo.base.enums.FailCode;
 import com.example.demo.base.enums.ReasonCode;
@@ -71,7 +72,7 @@ public class Refund extends BasePkEntity {
 
     @Column(name = "reason_code", nullable = false, length = 30)
     @Enumerated(EnumType.STRING)
-    private ReasonCode reasonCode;
+    private RefundPurpose reasonCode;
 
     @Column(name = "reason_detail", length = 500)
     private String reasonDetail;
@@ -98,4 +99,6 @@ public class Refund extends BasePkEntity {
 
     @Column(name = "fail_detail", length = 500)
     private String failDetail;
+
+
 }
