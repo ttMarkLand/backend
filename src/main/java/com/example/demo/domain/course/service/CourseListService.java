@@ -27,23 +27,33 @@ public class CourseListService {
     private final CoursesCurriculumRepository coursesCurriculumRepository;
     private final LearningSkillRepository learningSkillRepository;
 
-    // ✅ 추가
+    private final CourseWishlistRepository courseWishlistRepository;
     private final CourseReviewRepository courseReviewRepository;
     private final UserEntitlementAccessRepository userEntitlementAccessRepository;
 
     private final AttachmentDownloadService attachmentDownloadService;
 
     public CourseListRes list() {
+        return list(null);
+    }
+
+    // (선택) 로그인 사용자 기준 찜 상태까지 포함해서 list 하고 싶을 때 사용
+    public CourseListRes list(Long viewerUserId) {
         List<Course> courses = courseRepository.findAllWithUserOrderByCreatedAtDesc();
         if (courses.isEmpty()) {
             return new CourseListRes(List.of());
         }
-        List<CourseListDto> items = assembleDtos(courses);
+        List<CourseListDto> items = assembleDtos(courses, viewerUserId);
         return new CourseListRes(items);
     }
 
     /* 서버 페이징 */
     public CourseListPageRes pageList(CourseListPageReq req) {
+        return pageList(req, null);
+    }
+
+    /* 서버 페이징 (로그인 사용자 찜 상태 포함 버전) */
+    public CourseListPageRes pageList(CourseListPageReq req, Long viewerUserId) {
         Sort sort = Sort.by(
                 Sort.Order.desc("createdAt"),
                 Sort.Order.desc("id")
@@ -59,7 +69,7 @@ public class CourseListService {
             return new CourseListPageRes(List.of(), PageMeta.from(coursePage));
         }
 
-        List<CourseListDto> items = assembleDtos(courses);
+        List<CourseListDto> items = assembleDtos(courses, viewerUserId);
 
         return new CourseListPageRes(items, PageMeta.from(coursePage));
     }
@@ -67,9 +77,15 @@ public class CourseListService {
     /** =========================
      *  DTO 조립(공통)
      *  ========================= */
-    private List<CourseListDto> assembleDtos(List<Course> courses) {
+    private List<CourseListDto> assembleDtos(List<Course> courses, Long viewerUserId) {
 
         List<Long> courseIds = courses.stream().map(Course::getId).toList();
+
+        // ✅ (추가) 찜 상태: 로그인 사용자일 때만 courseIds 기준 배치 조회
+        // viewerUserId == null 이면 빈 Set -> contains는 전부 false
+        Set<Long> wishedCourseIds = (viewerUserId == null)
+                ? Set.of()
+                : new HashSet<>(courseWishlistRepository.findCourseIdsByUserIdAndCourseIdIn(viewerUserId, courseIds));
 
         // ✅ (추가) 별점/리뷰수 집계 (courseIds 기준 1쿼리)
         Map<Long, CourseRatingAgg> ratingAggByCourseId =
@@ -153,6 +169,9 @@ public class CourseListService {
             Long reviewCount = (r == null) ? 0L : r.reviewCount();
             Long entitledUserCount = entitledCountByCourseId.getOrDefault(courseId, 0L);
 
+            // ✅ (추가) 찜 여부
+            Boolean isWished = wishedCourseIds.contains(courseId);
+
             // 7-1) 썸네일(코스 레벨) presign URL 포함
             CourseAtt thumbAtt = firstCourseLevelByPurpose(courseAtts, AttPurpose.COURSE_THUMBNAIL);
             PresignedAttachmentDto thumbnail = null;
@@ -219,10 +238,12 @@ public class CourseListService {
                     c.getUserId(),
                     creatorName,
 
-                    // ✅ 추가 3개 필드
                     avgStar,
                     reviewCount,
                     entitledUserCount,
+
+                    // ✅ 여기 추가
+                    isWished,
 
                     thumbnail,
                     introVideo,
@@ -232,6 +253,35 @@ public class CourseListService {
         }
 
         return items;
+    }
+
+    public CourseListRes wishlistList(Long viewerUserId) {
+        if (viewerUserId == null) {
+            // 네 프로젝트 ErrorCode에 맞춰 바꿔
+            throw new com.example.demo.base.exception.BusinessException(
+                    com.example.demo.base.exception.ErrorCode.UNAUTHORIZED
+            );
+        }
+
+        List<Long> courseIds = courseWishlistRepository.findCourseIdsByUserIdOrderByCreatedAtDesc(viewerUserId);
+        if (courseIds.isEmpty()) {
+            return new CourseListRes(List.of());
+        }
+
+        List<Course> unordered = courseRepository.findAllById(courseIds);
+
+        Map<Long, Course> byId = unordered.stream()
+                .collect(Collectors.toMap(Course::getId, c -> c));
+
+        List<Course> ordered = courseIds.stream()
+                .map(byId::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+        // ✅ viewerUserId 넘겨야 isWished가 true로 내려감
+        List<CourseListDto> items = assembleDtos(ordered, viewerUserId);
+
+        return new CourseListRes(items);
     }
 
     /* 코스 레벨 첨부만 대상으로 목적별 첫 번째 */

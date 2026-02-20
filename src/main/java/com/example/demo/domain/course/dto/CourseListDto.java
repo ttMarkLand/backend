@@ -22,6 +22,8 @@ public record CourseListDto(
         Long reviewCount,         // 리뷰 개수 (리뷰 없으면 0)
         Long entitledUserCount,   // 수강권한 보유자 수 (없으면 0)
 
+        Boolean isWished,
+
         PresignedAttachmentDto thumbnail,
         AttachmentMetaDto introVideo,
 
