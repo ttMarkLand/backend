@@ -41,7 +41,7 @@ public class AdminExpertApplicationService {
 
     /**
      * 관리자 목록 조회 (상태 + 검색 + 페이징)
-     * - 검색 범위: 이름/전화번호(신청 스냅샷)
+     * - 검색 범위: 이메일/전화번호(신청 스냅샷)
      * <p>
      * NOTE:
      * - teachingLanguages/Areas는 3단계 매핑테이블 도입 예정이라 목록에서는 비워둠.
@@ -55,7 +55,7 @@ public class AdminExpertApplicationService {
                 row.getStatus(),
                 row.getSubmittedAt(),
                 row.getReviewedAt(),
-                row.getApplicantName(),
+                row.getApplicantEmail(),
                 row.getApplicantPhoneNumber(),
                 List.of(),
                 List.of()
@@ -96,7 +96,7 @@ public class AdminExpertApplicationService {
                 app.getReviewedAt(),
 
                 app.getUserId(),
-                detail.getName(),
+                detail.getEmail(),
                 detail.getPhoneNumber(),
 
                 teachingLanguages,

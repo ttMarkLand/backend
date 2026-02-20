@@ -13,7 +13,7 @@ public interface AdminExpertApplicationListRow {
 
     LocalDateTime getReviewedAt();
 
-    String getApplicantName();
+    String getApplicantEmail();
 
     String getApplicantPhoneNumber();
 }

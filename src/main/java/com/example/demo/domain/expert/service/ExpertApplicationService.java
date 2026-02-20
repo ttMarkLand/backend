@@ -8,6 +8,7 @@ import com.example.demo.base.enums.StorageProvider;
 import com.example.demo.base.enums.UploadStagingStatus;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
+import com.example.demo.domain.expert.ExpertApplicationConstants;
 import com.example.demo.domain.expert.dto.ExpertApplicationRes;
 import com.example.demo.domain.expert.dto.ExpertApplyReq;
 import com.example.demo.domain.expert.entity.ExpertApplication;
@@ -53,7 +54,20 @@ public class ExpertApplicationService {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 심사 대기중인 전문가 신청이 존재합니다.");
         }
 
-        // 2) 전문가 신청 내역 저장
+        // 2) 수업 가능 언어 허용 코드 검증 (KO, EN, JA, ZH)
+        List<String> langCodes = Optional.ofNullable(req.teachingLanguages()).orElseGet(List::of).stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+        for (String code : langCodes) {
+            if (!ExpertApplicationConstants.ALLOWED_TEACHING_LANGUAGE_CODES.contains(code)) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "수업 가능 언어에 허용되지 않은 코드가 포함되어 있습니다. (허용: KO, EN, JA, ZH)");
+            }
+        }
+
+        // 3) 전문가 신청 내역 저장
         ExpertApplication app = new ExpertApplication();
         app.setUserId(userId);
         ExpertApplication savedApp = applicationRepository.save(app);
@@ -75,16 +89,16 @@ public class ExpertApplicationService {
         // 5) 증빙파일 stagingId 검증 + staging -> upload 승격 + expert_application_att 저장
         List<Long> stagingIds = Optional.ofNullable(req.proofStagingIds()).orElseGet(List::of);
 
-        if (stagingIds.isEmpty()) {
+        if (stagingIds.size() < ExpertApplicationConstants.MIN_PROOF_ATTACHMENTS) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "증빙파일을 1개 이상 첨부해주세요.");
         }
-        if (stagingIds.size() > 5) {
+        if (stagingIds.size() > ExpertApplicationConstants.MAX_PROOF_ATTACHMENTS) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "증빙파일은 최대 5개까지 첨부 가능합니다.");
         }
 
         // 중복 제거
         List<Long> uniqueIds = stagingIds.stream().distinct().collect(Collectors.toList());
-        if (uniqueIds.size() > 5) {
+        if (uniqueIds.size() > ExpertApplicationConstants.MAX_PROOF_ATTACHMENTS) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "증빙파일은 최대 5개까지 첨부 가능합니다.");
         }
 

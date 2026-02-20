@@ -32,7 +32,12 @@ public enum ErrorCode {
 
     // 500
     INTERNAL_ERROR(500, "서버 오류가 발생했습니다."),
-    SAME_AS_OLD_PASSWORD(600, "이미 사용했던 비밀번호 입니다.");
+    SAME_AS_OLD_PASSWORD(600, "이미 사용했던 비밀번호 입니다."),
+
+    // 번역 API (400/429/500)
+    TRANSLATE_TOO_LONG(400, "번역 요청 텍스트가 너무 깁니다."),
+    TRANSLATE_RATE_LIMIT(429, "번역 요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요."),
+    TRANSLATE_FAILED(500, "번역에 실패했습니다.");
 
 
     private final int status;

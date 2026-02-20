@@ -22,7 +22,7 @@ public record ExpertApplicationRes(
         String rejectReason,
 
         // 전문가 신청 폼 입력 내용 조회용
-        String name,
+        String email,
         String phoneNumber,
 
         List<String> teachingLanguages,

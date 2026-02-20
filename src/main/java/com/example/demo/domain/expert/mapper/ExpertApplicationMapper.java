@@ -44,7 +44,7 @@ public class ExpertApplicationMapper {
                 app.getReviewedAt(),
                 app.getRejectReason(),
 
-                detail.getName(),
+                detail.getEmail(),
                 detail.getPhoneNumber(),
 
                 teachingLanguages,

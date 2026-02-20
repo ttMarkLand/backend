@@ -14,7 +14,7 @@ public class ExpertApplicationDetailMapper {
         ExpertApplicationDetail d = new ExpertApplicationDetail();
 
         // record accessor 사용
-        d.setName(req.name());
+        d.setEmail(req.email());
         d.setPhoneNumber(req.phoneNumber());
 
         d.setBankCode(req.bankCode());

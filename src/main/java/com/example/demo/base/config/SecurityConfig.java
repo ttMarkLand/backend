@@ -108,6 +108,8 @@ public class SecurityConfig {
                         .hasAnyAuthority("ROLE_ADMIN_HR", "ROLE_ADMIN_MASTER")
 
                         .requestMatchers(HttpMethod.GET, "/api/policies/active").permitAll()
+                        // 번역 API: 레이트리밋으로 보호, 비로그인도 사용 가능 (UGC 번역 보기)
+                        .requestMatchers(HttpMethod.POST, "/api/translate").permitAll()
                         // 그 외 API는 로그인 필요 (중요: /api/** 는 permitAll 금지)
                         .requestMatchers("/api/**").authenticated()
 
