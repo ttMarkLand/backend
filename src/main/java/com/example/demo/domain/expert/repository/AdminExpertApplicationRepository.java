@@ -15,7 +15,7 @@ public interface AdminExpertApplicationRepository extends Repository<ExpertAppli
                     ea.status as status,
                     ea.submittedAt as submittedAt,
                     ea.reviewedAt as reviewedAt,
-                    d.name as applicantName,
+                    d.email as applicantEmail,
                     d.phoneNumber as applicantPhoneNumber
                 from ExpertApplication ea
                 join ExpertApplicationDetail d
@@ -23,7 +23,7 @@ public interface AdminExpertApplicationRepository extends Repository<ExpertAppli
                 where (:status is null or ea.status = :status)
                   and (
                     :q is null or trim(:q) = ''
-                    or d.name like concat('%', :q, '%')
+                    or d.email like concat('%', :q, '%')
                     or d.phoneNumber like concat('%', :q, '%')
                   )
                 order by ea.submittedAt desc

@@ -27,7 +27,7 @@ import java.time.LocalDateTime;
 public class ExpertApplicationDetail {
 // 변수명                 내용                 규격            제약조건
 // expert_application_id  전문가신청 ID        BIGINT          PK, FK NOT NULL
-// name                  이름                  VARCHAR(100)     NOT NULL
+// email                 이메일                VARCHAR(255)     NOT NULL
 // phone_number          전화번호              VARCHAR(20)      NOT NULL
 // bank_code             은행코드              VARCHAR(30)      NOT NULL
 // account_number        계좌번호              VARCHAR(30)      NOT NULL
@@ -51,8 +51,8 @@ public class ExpertApplicationDetail {
     )
     private ExpertApplication expertApplication;
 
-    @Column(name = "name", nullable = false, length = 100)
-    private String name;
+    @Column(name = "email", nullable = false, length = 255)
+    private String email;
 
     @Column(name = "phone_number", nullable = false, length = 20)
     private String phoneNumber;

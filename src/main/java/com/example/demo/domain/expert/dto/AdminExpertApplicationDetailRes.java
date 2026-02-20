@@ -13,7 +13,7 @@ public record AdminExpertApplicationDetailRes(
 
         // 신청자(스냅샷)
         Long userId,
-        String applicantName,
+        String applicantEmail,
         String applicantPhoneNumber,
 
         // 수업 정보
