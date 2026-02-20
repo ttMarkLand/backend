@@ -1,6 +1,7 @@
 package com.example.demo.domain.board.subCon.repository;
 
 import com.example.demo.domain.board.entity.Post;
+import com.example.demo.domain.board.subCon.entity.PostLike;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -15,6 +16,7 @@ import java.util.Optional;
 public class PostRepositoryAdapter implements PostRepositoryPort {
 
     private final PostJpaRepository jpa;
+    private final PostLikeJpaRepository likeJpa;
 
     @Override
     public Post save(Post post) {
@@ -48,6 +50,49 @@ public class PostRepositoryAdapter implements PostRepositoryPort {
         int updated = jpa.incrementViewCount(postId);
         if (updated == 0) {
             throw new IllegalArgumentException("POST_NOT_FOUND_OR_DELETED");
+        }
+    }
+
+    // --- ✅ 좋아요(Like) 구현부 ---
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasLiked(Long postId, Long userId) {
+        // 사용자가 해당 게시글에 좋아요를 눌렀는지 확인
+        return likeJpa.existsByPostIdAndUserId(postId, userId);
+    }
+
+    @Override
+    public void addLike(Long postId, Long userId) {
+        // 좋아요 기록 저장
+        PostLike like = PostLike.builder()
+                .postId(postId)
+                .userId(userId)
+                .build();
+        likeJpa.save(like);
+    }
+
+    @Override
+    public void removeLike(Long postId, Long userId) {
+        // 좋아요 기록 삭제
+        likeJpa.deleteByPostIdAndUserId(postId, userId);
+    }
+
+    @Override
+    public void incrementLikeCount(Long postId) {
+        // 게시글의 전체 좋아요 수 +1 (Atomic Update)
+        int updated = jpa.incrementLikeCount(postId);
+        if (updated == 0) {
+            throw new IllegalArgumentException("POST_NOT_FOUND_OR_DELETED");
+        }
+    }
+
+    @Override
+    public void decrementLikeCount(Long postId) {
+        // 게시글의 전체 좋아요 수 -1 (Atomic Update)
+        int updated = jpa.decrementLikeCount(postId);
+        if (updated == 0) {
+            throw new IllegalArgumentException("POST_NOT_FOUND_OR_DELETED_OR_ZERO_LIKE");
         }
     }
 

@@ -8,7 +8,7 @@ public interface PostUseCase {
 
     Long create(PostCreateCommand command);
 
-    PostDetail get(Long postId, boolean increaseView);
+    PostDetail get(Long postId, Long requesterUserId);
 
     // 반환 타입을 스프링의 Page로 변경
     Page<PostSummary> search(PostSearchQuery query);
@@ -45,14 +45,15 @@ public interface PostUseCase {
             Long boardId,
             String statusCode,
             Long authorId,
-            String authorDisplayName,
+            String authorNickname,
             String title,
             String content,
             int viewCount,
             int likeCount,
             int commentCount,
             LocalDateTime createdAt,
-            LocalDateTime updatedAt
+            LocalDateTime updatedAt,
+            boolean isLikedByMe
     ) {
     }
 
@@ -70,4 +71,6 @@ public interface PostUseCase {
             LocalDateTime createdAt
     ) {
     }
+
+    void toggleLike(Long postId, Long userId);
 }

@@ -13,6 +13,7 @@ import com.example.demo.domain.board.subCon.dto.PostUseCase;
 import com.example.demo.domain.board.subCon.repository.BoardStatusJpaRepository;
 import com.example.demo.domain.board.subCon.service.BoardLookupService;
 import com.example.demo.domain.board.subCon.service.SubCommentService;
+import com.example.demo.domain.board.subCon.service.SubPostService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -32,6 +33,7 @@ public class CommunityPostController {
     private final BoardStatusJpaRepository boardStatusJpaRepository;
     private final PostUseCase postUseCase;
     private final SubCommentService subCommentService;
+    private final SubPostService subPostService;
 
     @GetMapping
     public Page<PostUseCase.PostSummary> list(
@@ -54,12 +56,20 @@ public class CommunityPostController {
     public PostUseCase.PostDetail detail(
             @PathVariable String boardCode,
             @PathVariable Long postId,
-            @RequestParam(name = "incView", defaultValue = "false") boolean incView
+            // ✅ incView 파라미터를 삭제하고, 인증된 유저 정보를 받습니다. (비회원이면 null)
+            @AuthenticationPrincipal CustomUserDetails user
     ) {
+        // 1. 게시판 유효성 검사
         var board = boardLookupService.getActiveByCodeOrThrow(boardCode);
 
-        var detail = postUseCase.get(postId, incView);
+        // 2. 로그인한 유저의 ID 추출 (로그인 안 한 상태면 null)
+        Long requesterId = (user != null && user.getId() != null) ? user.getId() : null;
 
+        // 3. ✅ 서비스 호출: 프론트엔드의 요청이 아닌, 백엔드가 직접 유저 ID를 기반으로
+        // 조회수 증가 여부와 '내가 좋아요 눌렀는지' 여부를 판단합니다.
+        var detail = postUseCase.get(postId, requesterId);
+
+        // 4. 게시판 ID 매칭 검증
         if (!board.getId().equals(detail.boardId())) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -92,7 +102,6 @@ public class CommunityPostController {
         return new PostCreateRes(postId);
     }
 
-    // 기존 @PutMapping("/up/{postId}") 에서 프론트 규격에 맞춰 PATCH 로 수정
     @PatchMapping("/{postId}")
     public void update(
             @PathVariable String boardCode,
@@ -104,7 +113,9 @@ public class CommunityPostController {
 
         var board = boardLookupService.getActiveByCodeOrThrow(boardCode);
 
-        var detail = postUseCase.get(postId, false);
+        // ✅ 수정: false 대신 requesterId 전달
+        var detail = postUseCase.get(postId, requesterId);
+
         if (!board.getId().equals(detail.boardId())) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -112,7 +123,6 @@ public class CommunityPostController {
         postUseCase.update(postId, requesterId, new PostUseCase.PostUpdateCommand(req.title(), req.content()));
     }
 
-    // 기존 @DeleteMapping("/del/{postId}") 에서 수정
     @DeleteMapping("/{postId}")
     public void delete(
             @PathVariable String boardCode,
@@ -123,7 +133,9 @@ public class CommunityPostController {
 
         var board = boardLookupService.getActiveByCodeOrThrow(boardCode);
 
-        var detail = postUseCase.get(postId, false);
+        // ✅ 수정: false 대신 requesterId 전달
+        var detail = postUseCase.get(postId, requesterId);
+
         if (!board.getId().equals(detail.boardId())) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -172,15 +184,14 @@ public class CommunityPostController {
     }
 
 
-    @PostMapping("/{postId}/likes")
+    @PostMapping("/{postId}/like")
     public ResponseEntity<String> likePost(
             @PathVariable String boardCode,
             @PathVariable Long postId,
             @AuthenticationPrincipal CustomUserDetails user
     ) {
         Long requesterId = requireUserId(user);
-        // TODO: 중복 추천 방지를 위해 PostLike 테이블에서 이력 조회 로직 필요
-        // postUseCase.like(postId, requesterId);
+        postUseCase.toggleLike(postId, requesterId);
         return ResponseEntity.ok("추천되었습니다.");
     }
 

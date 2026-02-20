@@ -1,5 +1,6 @@
 package com.example.demo.domain.board.subCon.entity;
 
+import com.example.demo.base.entity.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
@@ -34,9 +35,17 @@ public class PostLike {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+
     @Builder
     public PostLike(Long postId, Long userId) {
         this.postId = postId;
         this.userId = userId;
     }
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+
+
 }

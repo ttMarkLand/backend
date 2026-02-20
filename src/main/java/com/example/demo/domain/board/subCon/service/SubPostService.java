@@ -35,14 +35,16 @@ public class SubPostService implements PostUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public PostDetail get(Long postId, boolean increaseView) {
-        if (increaseView) {
-            postRepo.incrementViewCount(postId);
-        }
-
+    public PostDetail get(Long postId, Long requesterUserId) {
         Post post = postRepo.findActiveById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("POST_NOT_FOUND"));
+        boolean isAuthor = requesterUserId != null && post.getAuthorId().equals(requesterUserId);
+        int currentViewCount = post.getViewCount();
 
+        boolean isLikedByMe = false;
+        if (requesterUserId != null) {
+            isLikedByMe = postRepo.hasLiked(postId, requesterUserId);
+        }
         String authorName = authorLookup.findDisplayNameById(post.getAuthorId())
                 .orElse("알 수 없음");
 
@@ -58,7 +60,8 @@ public class SubPostService implements PostUseCase {
                 post.getLikeCount(),
                 post.getCommentCount(),
                 post.getCreatedAt(),
-                post.getUpdatedAt()
+                post.getUpdatedAt(),
+                isLikedByMe
         );
     }
 
@@ -115,4 +118,21 @@ public class SubPostService implements PostUseCase {
 
         postRepo.softDelete(postId);
     }
+
+    // domain/board/subCon/service/SubPostService.java
+    @Override
+    @Transactional
+    public void toggleLike(Long postId, Long userId) {
+        // 1. 이미 좋아요를 눌렀는지 확인 (postLikeRepo 등이 필요함)
+        boolean alreadyLiked = postRepo.hasLiked(postId, userId);
+
+        if (alreadyLiked) {
+            postRepo.removeLike(postId, userId);
+            postRepo.decrementLikeCount(postId);
+        } else {
+            postRepo.addLike(postId, userId);
+            postRepo.incrementLikeCount(postId);
+        }
+    }
+
 }

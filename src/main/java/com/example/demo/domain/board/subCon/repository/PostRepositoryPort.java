@@ -17,6 +17,16 @@ public interface PostRepositoryPort {
 
     void incrementViewCount(Long postId);
 
+    boolean hasLiked(Long postId, Long userId);
+
+    void removeLike(Long postId, Long userId);
+
+    void decrementLikeCount(Long postId);
+
+    void addLike(Long postId, Long userId);
+
+    void incrementLikeCount(Long postId);
+
     record SearchResult(
             List<Post> items,
             long totalElements
