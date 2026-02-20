@@ -47,7 +47,7 @@ public class QRefund extends EntityPathBase<Refund> {
 
     public final StringPath providerRefundId = createString("providerRefundId");
 
-    public final EnumPath<com.example.demo.base.enums.ReasonCode> reasonCode = createEnum("reasonCode", com.example.demo.base.enums.ReasonCode.class);
+    public final EnumPath<com.example.demo.base.enums.RefundPurpose> reasonCode = createEnum("reasonCode", com.example.demo.base.enums.RefundPurpose.class);
 
     public final StringPath reasonDetail = createString("reasonDetail");
 

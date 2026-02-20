@@ -14,9 +14,10 @@ import java.util.List;
 */
 
 public record ExpertApplyReq(
-        @NotBlank(message = "이름을 입력해주세요.")
-        @Size(max = 100, message = "이름은 100자 이하여야 합니다.")
-        String name,
+        @NotBlank(message = "이메일을 입력해주세요.")
+        @Email(message = "올바른 이메일 형식이 아닙니다.")
+        @Size(max = 255, message = "이메일을 확인해주세요.")
+        String email,
 
         @NotBlank(message = "전화번호를 입력해주세요.")
         @Size(max = 20, message = "전화번호를 확인해주세요.")

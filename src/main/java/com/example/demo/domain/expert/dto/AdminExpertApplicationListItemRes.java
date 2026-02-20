@@ -11,7 +11,7 @@ public record AdminExpertApplicationListItemRes(
         LocalDateTime submittedAt,
         LocalDateTime reviewedAt,
 
-        String applicantName,
+        String applicantEmail,
         String applicantPhoneNumber,
 
         List<String> teachingLanguages,

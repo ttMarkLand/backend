@@ -38,4 +38,7 @@ public interface PostJpaRepository extends JpaRepository<Post, Long> {
     @Modifying
     @Query("update Post p set p.viewCount = p.viewCount + 1 where p.id = :id and p.deletedAt is null")
     int incrementViewCount(@Param("id") Long id);
+
+    Page<Post> findByAuthorIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long authorId, Pageable pageable);
+
 }

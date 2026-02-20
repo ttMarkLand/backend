@@ -5,14 +5,16 @@ import java.util.List;
 
 public record ErrorResponse(
         String code,              // 예: "LECTURE_FULL"
-        String message,           // 예: "정원 초과입니다."
-        int status,               // 예: 409
-        String path,              // 예: "/lectures/apply"
-        OffsetDateTime timestamp, // 발생 시각
-        List<FieldError> errors   // validation 에러 목록(없으면 빈 리스트)
+        String messageKey,        // i18n 키 (에러 코드와 동일)
+        String message,           // 요청 Locale에 맞춘 메시지
+        int status,
+        String path,
+        OffsetDateTime timestamp,
+        List<FieldError> errors
 ) {
     public static ErrorResponse of(ErrorCode errorCode, String message, int status, String path) {
         return new ErrorResponse(
+                errorCode.name(),
                 errorCode.name(),
                 message,
                 status,
@@ -24,6 +26,7 @@ public record ErrorResponse(
 
     public static ErrorResponse of(ErrorCode errorCode, String message, int status, String path, List<FieldError> errors) {
         return new ErrorResponse(
+                errorCode.name(),
                 errorCode.name(),
                 message,
                 status,
