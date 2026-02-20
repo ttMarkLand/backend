@@ -34,11 +34,11 @@ public class QExpertApplicationDetail extends EntityPathBase<ExpertApplicationDe
 
     public final DateTimePath<java.time.LocalDateTime> createdAt = createDateTime("createdAt", java.time.LocalDateTime.class);
 
+    public final StringPath email = createString("email");
+
     public final QExpertApplication expertApplication;
 
     public final NumberPath<Long> expertApplicationId = createNumber("expertApplicationId", Long.class);
-
-    public final StringPath name = createString("name");
 
     public final StringPath phoneNumber = createString("phoneNumber");
 
