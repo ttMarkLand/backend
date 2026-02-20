@@ -211,11 +211,7 @@ public class PostAttachmentController {
     public record PresignViewRes(List<PresignViewItem> items) {}
 
     @PostMapping("/presign-view")
-    public PresignViewRes presignView(
-            @RequestBody @Valid PresignViewReq req,
-            @AuthenticationPrincipal CustomUserDetails user
-    ) {
-        if (user == null) throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
+    public PresignViewRes presignView(@RequestBody @Valid PresignViewReq req) {
 
         List<PostAtt> atts = postAttRepository.findAllById(req.attachmentIds());
         Map<Long, PostAtt> map = atts.stream().collect(Collectors.toMap(PostAtt::getId, a -> a));

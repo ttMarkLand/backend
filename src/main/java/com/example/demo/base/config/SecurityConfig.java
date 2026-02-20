@@ -79,6 +79,7 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.GET, "/api/boards/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/post-attachments/**/file").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/post-attachments/presign-view").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/boards/**/comments").permitAll()
 
                         // 소셜 로그인 공개
