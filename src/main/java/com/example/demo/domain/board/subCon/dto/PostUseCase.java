@@ -59,7 +59,6 @@ public interface PostUseCase {
     ) {
     }
 
-    // 프론트엔드에서 필요로 하는 필드들 추가 (statusCode, authorId, likeCount 등)
     record PostSummary(
             Long postId,
             Long boardId,

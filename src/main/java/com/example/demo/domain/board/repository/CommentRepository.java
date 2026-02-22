@@ -13,6 +13,12 @@ import java.util.Arrays;
 public interface CommentRepository extends JpaRepository<Comment, Long>, CommentRepositoryCustom {
 
     @EntityGraph(attributePaths = {"post"})
-    @Query("SELECT c FROM Comment c WHERE c.authorId = :authorId AND c.deletedAt IS NULL AND (:boardId IS NULL OR c.post.boardId = :boardId) ORDER BY c.createdAt DESC")
+    @Query("SELECT c FROM Comment c" +
+            " WHERE c.authorId = :authorId " +
+            "AND c.deletedAt IS NULL" +
+            " AND (:boardId IS NULL" +
+            " OR c.post.boardId = :boardId" +
+            ") " +
+            "ORDER BY c.createdAt DESC")
     Page<Comment> findMyComments(@Param("authorId") Long authorId, @Param("boardId") Long boardId, Pageable pageable);
 }

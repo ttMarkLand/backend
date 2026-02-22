@@ -39,7 +39,6 @@ public class UserService {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 존재하는 닉네임입니다.");
         }
 
-
         User user = User.builder()
                 .nickname(req.nickname())
                 .birth(req.birth())
@@ -54,13 +53,11 @@ public class UserService {
         Roles role = rolesrepository.findByCode(req.role())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "잘못 된 역할입니다."));
 
-
         userRolesRepository.save(
                 UserRoles.builder()
                         .user(user)
                         .role(role)
-                        .build()
-        );
+                        .build());
 
     }
 
@@ -68,7 +65,8 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        return new UserProfile(user.getId(), user.getNickname(), user.getAddress(), user.getAddressDetail(), user.getBirth());
+        return new UserProfile(user.getId(), user.getNickname(), user.getAddress(), user.getAddressDetail(),
+                user.getBirth());
 
     }
 

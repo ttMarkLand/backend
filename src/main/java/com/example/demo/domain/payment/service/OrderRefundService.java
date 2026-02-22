@@ -50,7 +50,7 @@ public class OrderRefundService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "결제 완료된 주문만 환불이 가능합니다.");
         }
 
-        // 2. 이미 처리 중(PENDING)인 환불 요청이 있는지 중복 검증 (필수 방어 로직)
+        // 2. 이미 처리 중(PENDING)인 환불 요청이 있는지 중복 검증
         boolean alreadyRequested = refundRepository.existsByOrderIdAndStatus(order.getId(), Status.PENDING);
         if (alreadyRequested) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "이미 환불 요청이 접수되어 관리자 확인 중입니다.");

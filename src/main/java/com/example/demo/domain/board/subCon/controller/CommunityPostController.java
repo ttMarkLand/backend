@@ -89,8 +89,6 @@ public class CommunityPostController {
             newCookie.setPath("/"); // 모든 경로에서 유효
             response.addCookie(newCookie);
         }
-        // 3. ✅ 서비스 호출: 프론트엔드의 요청이 아닌, 백엔드가 직접 유저 ID를 기반으로
-        // 조회수 증가 여부와 '내가 좋아요 눌렀는지' 여부를 판단합니다.
         var detail = postUseCase.get(postId, requesterId,shouldIncreaseView);
 
         // 4. 게시판 ID 매칭 검증

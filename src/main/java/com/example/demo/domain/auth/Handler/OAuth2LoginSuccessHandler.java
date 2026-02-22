@@ -52,44 +52,31 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
     ) throws IOException, ServletException {
         OAuth2AuthenticationToken auth = (OAuth2AuthenticationToken) authentication;
         String registrationId = auth.getAuthorizedClientRegistrationId();
-
         OAuthProvider provider = OAuthProvider.fromRegistrationId(registrationId);
-
         OAuth2User principal = auth.getPrincipal();
         Map<String, Object> attributes = principal.getAttributes();
-
         Map<String, Object> idTokenClaims = null;
         if (principal instanceof OidcUser oidcUser) {
             idTokenClaims = oidcUser.getIdToken().getClaims();
         }
-
         Oauth2UserInfoReq info = oAuth2UserInfoMapper.map(provider, attributes, idTokenClaims);
         Optional<User> existingUser = userRepository.findByProviderAndProviderUserId(provider, info.providerUserId());
         if (existingUser.isPresent()) {
-            // ==========================================
-            // 🚪 CASE 1: 이미 가입된 유저 -> 로그인 처리
-            // ==========================================
+            //  CASE 1: 이미 가입된 유저 -> 로그인 처리
             User user = existingUser.get();
-
-            // A. 액세스/리프레시 토큰 발급
+            // 액세스/리프레시 토큰 발급
             AuthService.IssueResult tokens = authService.issueToken(user.getId(),false);
-
-            // B. 리프레시 토큰은 HttpOnly 쿠키로 설정 (보안)
+            // 리프레시 토큰은 HttpOnly 쿠키로 설정
             response.addHeader(HttpHeaders.SET_COOKIE, tokens.refreshCookie().toString());
-
-            // C. 메인 페이지로 리다이렉트 (액세스 토큰 전달)
-            String redirectUrl = UriComponentsBuilder.fromUriString(frontUrl) // 메인 홈으로
+            // 메인 페이지로 리다이렉트
+            String redirectUrl = UriComponentsBuilder.fromUriString(frontUrl) //
                     .queryParam("accessToken", tokens.accessToken())
                     .build()
                     .toUriString();
 
             response.sendRedirect(redirectUrl);
         } else {
-            // ==========================================
-            // 📝 CASE 2: 신규 유저 -> 회원가입(추가정보) 페이지로 이동
-            // ==========================================
-
-            // 기존 로직 유지
+            //  CASE 2: 신규 유저 -> 회원가입(추가정보) 페이지로 이동
             String rawToken = pendingSocialAuthService.createPending(info);
 
             String redirectUrl = UriComponentsBuilder

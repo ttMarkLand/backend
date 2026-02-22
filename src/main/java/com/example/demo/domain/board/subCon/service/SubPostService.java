@@ -56,8 +56,7 @@ public class SubPostService implements PostUseCase {
         return new PostDetail(
                 post.getId(), post.getBoardId(), post.getStatusCode(), post.getAuthorId(),
                 authorName, post.getTitle(), post.getContent(), currentViewCount, // 변경된 조회수 적용
-                post.getLikeCount(), post.getCommentCount(), post.getCreatedAt(), post.getUpdatedAt(), isLikedByMe
-        );
+                post.getLikeCount(), post.getCommentCount(), post.getCreatedAt(), post.getUpdatedAt(), isLikedByMe);
     }
 
     @Override
@@ -72,8 +71,7 @@ public class SubPostService implements PostUseCase {
                 query.moduleCode(),
                 query.q(), // (DTO 필드명에 따라 q() 일 수 있음)
                 page,
-                size
-        );
+                size);
 
         List<PostSummary> items = result.items().stream().map(p -> {
             String authorName = authorLookup.findDisplayNameById(p.getAuthorId()).orElse("알 수 없음");
@@ -87,8 +85,7 @@ public class SubPostService implements PostUseCase {
                     p.getViewCount(),
                     p.getLikeCount(),
                     p.getCommentCount(),
-                    p.getCreatedAt()
-            );
+                    p.getCreatedAt());
         }).toList();
 
         return new PageImpl<>(items, PageRequest.of(page, size), result.totalElements());
@@ -97,17 +94,21 @@ public class SubPostService implements PostUseCase {
     @Override
     public void update(Long postId, Long requesterUserId, PostUpdateCommand cmd) {
         Post post = postRepo.findActiveById(postId).orElseThrow(() -> new IllegalArgumentException("POST_NOT_FOUND"));
-        if (!post.getAuthorId().equals(requesterUserId)) throw new IllegalArgumentException("FORBIDDEN");
+        if (!post.getAuthorId().equals(requesterUserId))
+            throw new IllegalArgumentException("FORBIDDEN");
 
-        if (cmd.title() != null) post.setTitle(cmd.title());
-        if (cmd.content() != null) post.setContent(cmd.content());
+        if (cmd.title() != null)
+            post.setTitle(cmd.title());
+        if (cmd.content() != null)
+            post.setContent(cmd.content());
         postRepo.save(post);
     }
 
     @Override
     public void delete(Long postId, Long requesterUserId) {
         Post post = postRepo.findActiveById(postId).orElseThrow(() -> new IllegalArgumentException("POST_NOT_FOUND"));
-        if (!post.getAuthorId().equals(requesterUserId)) throw new IllegalArgumentException("FORBIDDEN");
+        if (!post.getAuthorId().equals(requesterUserId))
+            throw new IllegalArgumentException("FORBIDDEN");
         postRepo.softDelete(postId);
     }
 

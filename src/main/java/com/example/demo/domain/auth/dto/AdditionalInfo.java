@@ -8,7 +8,6 @@ public record AdditionalInfo(
         String addressDetail,
         String address,
         String nickname,
-        LocalDate birth,
-        ROLE[] role
+        LocalDate birth
 ) {
 }

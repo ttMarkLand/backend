@@ -57,13 +57,13 @@ public class MyPageOrderService {
                 .map(Order::getId)
                 .toList();
 
-        // OrderItem 배치 조회 (N+1 방지)
+        // OrderItem 배치 조회
         Map<Long, List<OrderItem>> itemsByOrderId = orderIds.isEmpty()
                 ? Map.of()
                 : orderItemRepository.findByOrderIdIn(orderIds).stream()
                 .collect(Collectors.groupingBy(OrderItem::getOrderId));
 
-        // Payment 배치 조회 (orderId -> 최신 Payment 1건)
+        // Payment 배치 조회
         Map<Long, Payment> paymentByOrderId = orderIds.isEmpty()
                 ? Map.of()
                 : paymentRepository.findByOrderIdIn(orderIds).stream()
@@ -244,7 +244,7 @@ public class MyPageOrderService {
                 case FAILED -> List.of(OrderStatus.FAILED, OrderStatus.REJECTED);
                 case ALL -> List.of(
                         OrderStatus.PAID,
-                        OrderStatus.REFUND,   // ✅ ALL에 환불 포함
+                        OrderStatus.REFUND,
                         OrderStatus.PENDING,
                         OrderStatus.FAILED,
                         OrderStatus.REJECTED

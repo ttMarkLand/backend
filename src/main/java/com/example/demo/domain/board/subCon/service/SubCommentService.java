@@ -45,18 +45,17 @@ public class SubCommentService {
         }
 
         // 삭제되지 않은 댓글만 조회하여 새 DTO 규격으로 변환
-        // (findByPostIdAndDeletedAtIsNull 등 기존 메서드명에 맞게 호출)
         return commentRepository.findListByPostId(postId).stream()
-                .filter(c -> c.deletedAt() == null) // Soft Delete된 항목 제외
+                .filter(c -> c.deletedAt() == null)
                 .map(c -> {
-                    // 1. 기존 DTO에 닉네임이 있으면 그대로 사용, 없으면 룩업 포트로 조회
+                    // 기존 DTO에 닉네임이 있으면 그대로 사용, 없으면 룩업 포트로 조회
                     String nickname = (c.authorNickname() != null && !c.authorNickname().isBlank())
                             ? c.authorNickname()
                             : authorLookup.findDisplayNameById(c.authorId()).orElse("알 수 없음");
 
                     return new CommentRes(
-                            c.commentId(),         // 레코드는 필드명을 그대로 메서드처럼 사용합니다.
-                            postId,                // 2. 파라미터로 넘어온 postId를 그대로 삽입
+                            c.commentId(),
+                            postId,
                             c.authorId(),
                             c.parentCommentId(),
                             c.content(),
@@ -66,7 +65,7 @@ public class SubCommentService {
                             new CommentRes.AuthorInfo(
                                     c.authorId(),
                                     nickname,
-                                    null           // 아바타 URL 필요 시 추가
+                                    null
                             )
                     );
                 }).collect(Collectors.toList());

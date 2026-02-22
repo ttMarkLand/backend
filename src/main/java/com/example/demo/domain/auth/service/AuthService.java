@@ -243,20 +243,13 @@ public class AuthService {
                 .build();
 
         User savedUser = userRepository.save(newUser);
-
-        ROLE[] rolesArr = req.additionalInfo().role();
-        if (rolesArr == null || rolesArr.length == 0) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "role이 비어있습니다.");
-        }
-
-        for (ROLE r : rolesArr) {
-            String roleCode = r.name();
-
-            Roles role = rolesRepository.findByCode(r)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, "존재하지 않는 role: " + r));
-
-            userRolesRepository.save(UserRoles.builder().user(savedUser).role(role).build());
-        }
+        Roles reqRole = rolesRepository.findByCode(ROLE.ROLE_USER)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR));
+        UserRoles userRoles = UserRoles.builder()
+                .user(savedUser)
+                .role(reqRole)
+                .build();
+        userRolesRepository.save(userRoles);
 
         saveConsents(savedUser, req.consentDtos());
 
@@ -273,8 +266,7 @@ public class AuthService {
                 .collect(Collectors.toMap(
                         SignUpReq.PolicyConsentDto::policyId,
                         SignUpReq.PolicyConsentDto::agreed,
-                        (oldVal, newVal) -> newVal
-                ));
+                        (oldVal, newVal) -> newVal));
 
         var policyIds = uniqueConsentMap.keySet().stream().toList();
         if (!policyIds.isEmpty()) {

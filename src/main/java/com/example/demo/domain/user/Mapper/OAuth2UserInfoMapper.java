@@ -23,7 +23,6 @@ public class OAuth2UserInfoMapper {
     }
 
     private Oauth2UserInfoReq mapGoogleOAuth2(Map<String, Object> attributes) {
-        // Google userinfo는 보통 sub/email/name을 준다(환경에 따라 키가 조금 다를 수 있음)
         String sub = Attrs.asString(attributes.get("sub"));
         if (sub == null) throw new BusinessException(ErrorCode.BAD_REQUEST, "google sub이 없습니다.");
 
