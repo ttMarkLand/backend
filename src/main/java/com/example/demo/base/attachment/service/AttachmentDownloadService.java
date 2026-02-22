@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -46,11 +47,11 @@ public class AttachmentDownloadService {
                 .distinct()
                 .toList();
 
-        // ✅ 강의 첨부 + 전문가 첨부 둘 다에서 조회
+        // 강의 첨부 + 전문가 첨부 둘 다에서 조회
         List<CourseAtt> courseAtts = courseAttRepository.findAllById(ids);
         List<ExpertAtt> expertAtts = expertAttRepository.findAllById(ids);
 
-        // ✅ 둘 중 하나에라도 존재하면 OK, 둘 다 없으면 NOT_FOUND
+        // 둘 중 하나에라도 존재하면 OK, 둘 다 없으면 NOT_FOUND
         Set<Long> found = new HashSet<>();
         found.addAll(courseAtts.stream().map(CourseAtt::getId).collect(Collectors.toSet()));
         found.addAll(expertAtts.stream().map(ExpertAtt::getId).collect(Collectors.toSet()));
@@ -64,7 +65,7 @@ public class AttachmentDownloadService {
         Duration ttl = Duration.ofMinutes(10);
         LocalDateTime expiresAtBase = LocalDateTime.now(KST).plus(ttl);
 
-        // ✅ 결과 아이템 구성
+        // 결과 아이템 구성
         List<PresignDownloadRes.Item> items = new ArrayList<>(courseAtts.size() + expertAtts.size());
 
         for (CourseAtt att : courseAtts) {
@@ -98,7 +99,7 @@ public class AttachmentDownloadService {
                 .getObjectRequest(getReq)
                 .build();
 
-        var presigned = s3Presigner.presignGetObject(presignReq);
+        PresignedGetObjectRequest presigned = s3Presigner.presignGetObject(presignReq);
 
         return new PresignDownloadRes.Item(
                 id,

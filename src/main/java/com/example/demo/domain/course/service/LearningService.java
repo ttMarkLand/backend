@@ -264,14 +264,13 @@ public class LearningService {
                         .chunkSizeSec(DEFAULT_CHUNK_SIZE_SEC)
                         .watchedChunkCount(0)
                         .lastPositionSec(0)
-                        // ✅ 추가 필드(엔티티에 있어야 함)
                         .lastSeenSec(0)
                         .lastClientEpochMs(null)
                         .lastAccessedAt(now)
                         .completed(false)
                         .build());
 
-        // ✅ durationSec 동기화(attachment 기준)
+        //  durationSec 동기화(attachment 기준)
         if (progress.getDurationSec() <= 0 || progress.getDurationSec() != durationSecFromAtt) {
             progress.setDurationSec(durationSecFromAtt);
         }
@@ -283,7 +282,7 @@ public class LearningService {
         int chunkSize = progress.getChunkSizeSec();
         int totalChunks = calcTotalChunks(durationSec, chunkSize);
 
-        // ✅ bitmap/카운트 정합성 복구
+        // bitmap/카운트 정합성 복구
         byte[] bitmap = ensureBitmap(progress.getWatchedChunks(), totalChunks);
         progress.setWatchedChunks(bitmap);
 
@@ -292,7 +291,7 @@ public class LearningService {
             progress.setWatchedChunkCount(recount);
         }
 
-        // ✅ clamp (resume/seen)
+        // clamp (resume/seen)
         int oldResume = clamp(progress.getLastPositionSec(), 0, durationSec);
         if (progress.getLastPositionSec() != oldResume) {
             progress.setLastPositionSec(oldResume);
@@ -312,7 +311,7 @@ public class LearningService {
 
         Long lastMs = progress.getLastClientEpochMs();
         if (lastMs != null && clientMs <= lastMs) {
-            // ✅ 더 과거 요청이면 무시(역행 방지). 현재 상태 그대로 반환
+            // 더 과거 요청이면 무시(역행 방지). 현재 상태 그대로 반환
             return buildProgressUpdateRes(progress, bitmap, totalChunks, chunkSize, durationSec);
         }
 
@@ -325,7 +324,7 @@ public class LearningService {
         }
 
         // ---------------------------------------
-        // ✅ 1) SEEK는 coverage(청크) 증가 금지
+        // 1) SEEK는 coverage(청크) 증가 금지
         // ---------------------------------------
         if (eventType == LearningProgressEventType.SEEK) {
             progress.setLastSeenSec(newPos);          // coverage 기준 위치만 이동
@@ -339,7 +338,7 @@ public class LearningService {
         }
 
         // ---------------------------------------
-        // ✅ 2) 자연 증가 검증 (Δpos <= Δt*rate + epsilon)
+        // 2) 자연 증가 검증 (Δpos <= Δt*rate + epsilon)
         // ---------------------------------------
         boolean canMark = false;
 
@@ -372,7 +371,7 @@ public class LearningService {
         }
 
         // ---------------------------------------
-        // ✅ 3) coverage 마킹
+        //  3) coverage 마킹
         // - HEARTBEAT/PAUSE/ENDED에서만
         // - 자연 증가일 때만
         // ---------------------------------------
@@ -384,13 +383,13 @@ public class LearningService {
         }
 
         // ---------------------------------------
-        // ✅ 4) lastSeenSec는 항상 최신으로 (단, 역행 방지)
+        // 4) lastSeenSec는 항상 최신으로 (단, 역행 방지)
         // ---------------------------------------
         int nextSeen = Math.max(oldSeen, newPos);
         progress.setLastSeenSec(nextSeen);
 
         // ---------------------------------------
-        // ✅ 5) resume(lastPositionSec)는 PAUSE/ENDED에서만 갱신
+        //  5) resume(lastPositionSec)는 PAUSE/ENDED에서만 갱신
         // ---------------------------------------
         if (eventType == LearningProgressEventType.PAUSE || eventType == LearningProgressEventType.ENDED) {
             progress.setLastPositionSec(newPos);
@@ -400,7 +399,7 @@ public class LearningService {
         progress.setLastClientEpochMs(clientMs);
         progress.setLastAccessedAt(now);
 
-        // ✅ 완료 판정(90% 이상)
+        // 완료 판정(90% 이상)
         if (!progress.isCompleted()) {
             int threshold = (int) Math.ceil(totalChunks * COMPLETE_THRESHOLD);
             if (progress.getWatchedChunkCount() >= threshold) {
@@ -415,7 +414,7 @@ public class LearningService {
     }
 
     /**
-     * ✅ updateProgress 응답 생성(공통)
+     * updateProgress 응답 생성(공통)
      */
     private LearningProgressUpdateRes buildProgressUpdateRes(
             UserCourseUnitProgress progress,
