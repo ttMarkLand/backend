@@ -1,4 +1,4 @@
-package com.example.demo.domain.user.Controller;
+package com.example.demo.domain.user.controller;
 
 import com.example.demo.domain.user.dto.CounselUserSearchItemDto;
 import com.example.demo.domain.user.service.CounselUserSearchService;

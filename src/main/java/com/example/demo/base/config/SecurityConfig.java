@@ -78,12 +78,12 @@ public class SecurityConfig {
                         ).permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/api/boards/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/post-attachments/**/file").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/post-attachments/presign-view").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/boards/**/comments").permitAll()
+                        .requestMatchers(new AntPathRequestMatcher("/api/post-attachments/**/file", "GET")).permitAll()
+                        .requestMatchers(new AntPathRequestMatcher("/api/boards/**/comments", "GET")).permitAll()
 
                         // 소셜 로그인 공개
-                        .requestMatchers("/api/auth/api/boards/**/comments/social/**").permitAll()
+                        .requestMatchers(new AntPathRequestMatcher("/api/auth/api/boards/**/comments/social/**")).permitAll()
 
                         .requestMatchers("/chatTalk/admin/**")
                         .hasAnyAuthority("ROLE_ADMIN_COUNSEL", "ROLE_ADMIN_MASTER")
