@@ -1,7 +1,7 @@
 package com.example.demo.domain.auth.JWT;
 
 import com.example.demo.domain.user.entity.User;
-import com.example.demo.domain.user.repository.UserRepository; // ✅ 너 프로젝트에 맞게 수정
+import com.example.demo.domain.user.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

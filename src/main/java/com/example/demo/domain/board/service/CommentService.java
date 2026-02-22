@@ -4,6 +4,7 @@ import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.board.dto.BoardDtos.CommentCreateReq;
 import com.example.demo.domain.board.dto.BoardDtos.CommentItemRes;
+import com.example.demo.domain.board.dto.BoardDtos.CommentUpdateReq;
 import com.example.demo.domain.board.entity.Comment;
 import com.example.demo.domain.board.entity.Post;
 import com.example.demo.domain.board.repository.CommentRepository;
@@ -59,11 +60,8 @@ public class CommentService {
         Comment c = Comment.create(postId, userId, req.parentCommentId(), req.content(), isAnswer);
         Comment saved = commentRepository.save(c);
 
-        // comment_count + 1
-        queryFactory.update(post)
-                .set(post.commentCount, post.commentCount.add(1))
-                .where(post.id.eq(postId))
-                .execute();
+        // comment_count는 증감 대신 재계산으로 정합성 유지
+        refreshCommentCount(postId);
 
         // QNA면 answerCount/status 재계산(정합성 우선)
         if ("QNA".equals(boardCode) && isAnswer) {
@@ -71,6 +69,37 @@ public class CommentService {
         }
 
         return saved.getCommentId();
+    }
+
+    @Transactional
+    public void update(String boardCode, Long postId, Long commentId, CommentUpdateReq req, Long userId) {
+        Long boardId = boardResolverService.getBoardId(boardCode);
+
+        Post p = postRepository.findById(postId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "post not found"));
+
+        if (!Objects.equals(p.getBoardId(), boardId) || p.getDeletedAt() != null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "post not found");
+        }
+
+        Comment c = commentRepository.findById(commentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "comment not found"));
+
+        if (!Objects.equals(c.getPostId(), postId)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "comment.post mismatch");
+        }
+        if (!Objects.equals(c.getAuthorId(), userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "only author can update");
+        }
+        if (c.getDeletedAt() != null) {
+            throw new BusinessException(ErrorCode.CONFLICT, "comment deleted");
+        }
+
+        String content = (req.content() == null) ? "" : req.content().trim();
+        if (content.isBlank()) throw new BusinessException(ErrorCode.BAD_REQUEST, "content is blank");
+
+        c.setContent(content);
+        // commentCount 변화 없음
     }
 
     @Transactional
@@ -97,15 +126,30 @@ public class CommentService {
 
         c.setDeletedAt(LocalDateTime.now());
 
-        // comment_count - 1 (0 아래로 내려가는 건 데이터 이상이므로 최소 0 보장하려면 재계산으로 바꿔도 됨)
-        queryFactory.update(post)
-                .set(post.commentCount, post.commentCount.add(-1))
-                .where(post.id.eq(postId))
-                .execute();
+        // comment_count는 증감 대신 재계산으로 정합성 유지
+        refreshCommentCount(postId);
 
         if ("QNA".equals(boardCode) && Boolean.TRUE.equals(c.getIsAnswer())) {
             refreshQnaAnswerStatus(postId);
         }
+    }
+
+    private void refreshCommentCount(Long postId) {
+        Long cnt = queryFactory
+                .select(comment.commentId.count())
+                .from(comment)
+                .where(
+                        comment.postId.eq(postId),
+                        comment.deletedAt.isNull()
+                )
+                .fetchOne();
+
+        long c = (cnt == null) ? 0 : cnt;
+
+        queryFactory.update(post)
+                .set(post.commentCount, (int) c)
+                .where(post.id.eq(postId))
+                .execute();
     }
 
     private void refreshQnaAnswerStatus(Long postId) {

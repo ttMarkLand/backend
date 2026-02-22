@@ -77,8 +77,13 @@ public class SecurityConfig {
                                 "/api/community/boards/**"
                         ).permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/api/boards/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/post-attachments/presign-view").permitAll()
+                        .requestMatchers(new AntPathRequestMatcher("/api/post-attachments/**/file", "GET")).permitAll()
+                        .requestMatchers(new AntPathRequestMatcher("/api/boards/**/comments", "GET")).permitAll()
+
                         // 소셜 로그인 공개
-                        .requestMatchers("/api/auth/social/**").permitAll()
+                        .requestMatchers(new AntPathRequestMatcher("/api/auth/api/boards/**/comments/social/**")).permitAll()
 
                         .requestMatchers("/chatTalk/admin/**")
                         .hasAnyAuthority("ROLE_ADMIN_COUNSEL", "ROLE_ADMIN_MASTER")
@@ -126,7 +131,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:3000"));
+        config.setAllowedOrigins(List.of("http://localhost:3000", "http://127.0.0.1:*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

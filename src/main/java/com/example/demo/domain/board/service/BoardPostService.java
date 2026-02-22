@@ -4,7 +4,6 @@ import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.board.dto.BoardDtos.*;
 import com.example.demo.domain.board.entity.Post;
-import com.example.demo.domain.board.repository.PostAttRepository;
 import com.example.demo.domain.board.repository.PostRepository;
 import com.example.demo.domain.board.repository.PostTagNativeRepository;
 import com.example.demo.domain.board.repository.TagRepository;
@@ -29,13 +28,11 @@ public class BoardPostService {
     private final PostTagNativeRepository postTagNativeRepository;
 
     private final PostAttachmentService postAttachmentService;
-    private final PostAttRepository postAttRepository;
 
     @Transactional(readOnly = true)
     public Page<PostListItemRes> search(String boardCode, String statusCode, String tagKey, String q, Pageable pageable) {
         Long boardId = boardResolverService.getBoardId(boardCode);
 
-        // FREE는 status 필터 의미 없게(요구사항 반영)
         if ("FREE".equals(boardCode)) {
             statusCode = null;
         }
@@ -44,7 +41,7 @@ public class BoardPostService {
         if (tagKey != null && !tagKey.isBlank()) {
             tagId = tagRepository.findByTagKey(tagKey.trim())
                     .map(Tag::getTagId)
-                    .orElse(-1L); // 없으면 빈 결과
+                    .orElse(-1L);
             if (tagId == -1L) return Page.empty(pageable);
         }
 
@@ -78,7 +75,7 @@ public class BoardPostService {
                 boardCode,
                 post.getStatusCode(),
                 post.getAuthorId(),
-                post.getAuthor().getNickname(), // lazy 1쿼리 발생 가능 (상세는 허용)
+                post.getAuthor().getNickname(),
                 post.getTitle(),
                 post.getContent(),
                 post.getCreatedAt(),
@@ -97,12 +94,10 @@ public class BoardPostService {
     public Long create(String boardCode, PostCreateReq req, Long authorId) {
         Long boardId = boardResolverService.getBoardId(boardCode);
 
-        // 기본 status
         String statusCode = (req.statusCode() == null || req.statusCode().isBlank())
                 ? boardStatusService.getDefaultStatusCode(boardId)
                 : req.statusCode().trim();
 
-        // FREE는 default만 강제
         if ("FREE".equals(boardCode)) {
             statusCode = boardStatusService.getDefaultStatusCode(boardId);
         }
@@ -165,6 +160,9 @@ public class BoardPostService {
         }
         if (post.getDeletedAt() != null) return;
 
+        // 게시글 삭제 시 첨부(S3 포함) 같이 삭제
+        postAttachmentService.deleteAllByPostId(postId);
+
         post.setDeletedAt(LocalDateTime.now());
     }
 
@@ -196,7 +194,6 @@ public class BoardPostService {
 
         if (tags == null || tags.isEmpty()) return;
 
-        // normalize + distinct
         List<String> normalized = tags.stream()
                 .filter(Objects::nonNull)
                 .map(String::trim)
