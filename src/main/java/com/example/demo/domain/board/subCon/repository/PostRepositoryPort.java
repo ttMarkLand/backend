@@ -11,7 +11,7 @@ public interface PostRepositoryPort {
 
     Optional<Post> findActiveById(Long postId);
 
-    SearchResult searchActive(Long boardId, String q, int page, int size);
+    SearchResult searchActive(Long boardId,String moduleCode, String q, int page, int size);
 
     void softDelete(Long postId);
 

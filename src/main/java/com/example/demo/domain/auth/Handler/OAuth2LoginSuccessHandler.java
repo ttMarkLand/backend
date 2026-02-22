@@ -72,7 +72,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
             User user = existingUser.get();
 
             // A. 액세스/리프레시 토큰 발급
-            AuthService.IssueResult tokens = authService.issueToken(user.getId());
+            AuthService.IssueResult tokens = authService.issueToken(user.getId(),false);
 
             // B. 리프레시 토큰은 HttpOnly 쿠키로 설정 (보안)
             response.addHeader(HttpHeaders.SET_COOKIE, tokens.refreshCookie().toString());

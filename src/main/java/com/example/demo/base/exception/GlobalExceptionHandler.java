@@ -3,6 +3,7 @@ package com.example.demo.base.exception;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.RequestContextUtils;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -132,6 +133,36 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(code.status())
                 .body(ErrorResponse.of(code, message, code.status(), req.getRequestURI()));
     }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatus(ResponseStatusException e, HttpServletRequest req) {
+        ErrorCode code;
+        int status = e.getStatusCode().value();
+
+        // 상태 코드에 맞춰 매핑
+        if (status == HttpStatus.UNAUTHORIZED.value()) {
+            code = ErrorCode.UNAUTHORIZED; // ErrorCode에 UNAUTHORIZED가 정의되어 있다고 가정
+        } else if (status == HttpStatus.FORBIDDEN.value()) {
+            code = ErrorCode.FORBIDDEN;
+        } else if (status == HttpStatus.NOT_FOUND.value()) {
+            code = ErrorCode.RESOURCE_NOT_FOUND;
+        } else if (status == HttpStatus.BAD_REQUEST.value()) {
+            code = ErrorCode.BAD_REQUEST;
+        } else {
+            code = ErrorCode.INTERNAL_ERROR;
+        }
+
+        // 예외 메시지가 있으면 사용하고, 없으면 기본 메시지 사용
+        String reason = e.getReason();
+        String fallback = (reason == null || reason.isBlank()) ? code.defaultMessage() : reason;
+        String message = resolveMessage(req, code.name(), fallback);
+
+        ErrorResponse body = ErrorResponse.of(code, message, status, req.getRequestURI());
+
+        return ResponseEntity.status(status).body(body);
+    }
+
+
 
     // 4) 그 외 예상 못한 예외는 500으로 통일 (운영에서는 로그 꼭 남기기)
     @ExceptionHandler(Exception.class)

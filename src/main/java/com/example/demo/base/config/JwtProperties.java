@@ -10,7 +10,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class JwtProperties {
     private String issuer;
     private String audience;
-    private int accessTokenTtlSeconds;
+    private long accessTokenTtlSeconds;
     private String secretCurrentBase64;
     private String secretPreviousBase64;
+    private long refreshTokenExpirationMs;
+    private long autoLoginExpirationMs;
 }

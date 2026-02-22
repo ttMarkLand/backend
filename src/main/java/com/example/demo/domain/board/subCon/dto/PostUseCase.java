@@ -8,7 +8,7 @@ public interface PostUseCase {
 
     Long create(PostCreateCommand command);
 
-    PostDetail get(Long postId, Long requesterUserId);
+    PostDetail get(Long postId, Long requesterUserId, boolean shouldIncreaseView);
 
     // 반환 타입을 스프링의 Page로 변경
     Page<PostSummary> search(PostSearchQuery query);
@@ -16,6 +16,7 @@ public interface PostUseCase {
     void update(Long postId, Long requesterUserId, PostUpdateCommand command);
 
     void delete(Long postId, Long requesterUserId);
+
 
     record PostCreateCommand(
             Long boardId,
@@ -34,6 +35,7 @@ public interface PostUseCase {
 
     record PostSearchQuery(
             Long boardId,
+            String moduleCode,
             String q,
             int page,
             int size

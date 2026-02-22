@@ -31,9 +31,9 @@ public class PostRepositoryAdapter implements PostRepositoryPort {
 
     @Override
     @Transactional(readOnly = true)
-    public SearchResult searchActive(Long boardId, String q, int page, int size) {
+    public SearchResult searchActive(Long boardId,String moduleCode, String q, int page, int size) {
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        var result = jpa.searchActive(boardId, normalize(q), pageable);
+        var result = jpa.searchActive(boardId,moduleCode, normalize(q), pageable);
         return new SearchResult(result.getContent(), result.getTotalElements());
     }
 

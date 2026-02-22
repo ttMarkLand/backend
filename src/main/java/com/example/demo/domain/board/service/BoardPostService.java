@@ -48,7 +48,7 @@ public class BoardPostService {
             if (tagId == -1L) return Page.empty(pageable);
         }
 
-        return postRepository.search(boardId, statusCode, tagId, q, pageable);
+        return postRepository.search(boardId,null, statusCode, tagId, q, pageable);
     }
 
     @Transactional(readOnly = true)

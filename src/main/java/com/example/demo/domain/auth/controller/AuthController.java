@@ -24,7 +24,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest req) {
         // 서비스에서 토큰과 쿠키 생성까지 모두 처리해서 반환받음
-        AuthService.IssueResult result = authService.login(req.email(), req.password());
+        AuthService.IssueResult result = authService.login(req.getEmail(), req.getPassword(), req.isRememberMe());
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, result.refreshCookie().toString())

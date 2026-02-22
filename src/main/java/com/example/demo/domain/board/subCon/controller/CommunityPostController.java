@@ -16,6 +16,9 @@ import com.example.demo.domain.board.subCon.service.SubCommentService;
 import com.example.demo.domain.board.subCon.service.SubPostService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -46,6 +49,7 @@ public class CommunityPostController {
 
         return postUseCase.search(new PostUseCase.PostSearchQuery(
                 board.getId(),
+                null,
                 q,
                 page,
                 size
@@ -57,7 +61,9 @@ public class CommunityPostController {
             @PathVariable String boardCode,
             @PathVariable Long postId,
             // ✅ incView 파라미터를 삭제하고, 인증된 유저 정보를 받습니다. (비회원이면 null)
-            @AuthenticationPrincipal CustomUserDetails user
+            @AuthenticationPrincipal CustomUserDetails user,
+            HttpServletRequest request,
+            HttpServletResponse response
     ) {
         // 1. 게시판 유효성 검사
         var board = boardLookupService.getActiveByCodeOrThrow(boardCode);
@@ -65,9 +71,27 @@ public class CommunityPostController {
         // 2. 로그인한 유저의 ID 추출 (로그인 안 한 상태면 null)
         Long requesterId = (user != null && user.getId() != null) ? user.getId() : null;
 
+        boolean shouldIncreaseView = true;
+        String viewCookieName = "viewed_post_" + postId;
+        Cookie[] cookies = request.getCookies();
+
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if (cookie.getName().equals(viewCookieName)) {
+                    shouldIncreaseView = false; // 이미 본 글이면 조회수 증가 X
+                    break;
+                }
+            }
+        }
+        if (shouldIncreaseView) {
+            Cookie newCookie = new Cookie(viewCookieName, "true");
+            newCookie.setMaxAge(60 * 60 * 24); // 24시간(초 단위)
+            newCookie.setPath("/"); // 모든 경로에서 유효
+            response.addCookie(newCookie);
+        }
         // 3. ✅ 서비스 호출: 프론트엔드의 요청이 아닌, 백엔드가 직접 유저 ID를 기반으로
         // 조회수 증가 여부와 '내가 좋아요 눌렀는지' 여부를 판단합니다.
-        var detail = postUseCase.get(postId, requesterId);
+        var detail = postUseCase.get(postId, requesterId,shouldIncreaseView);
 
         // 4. 게시판 ID 매칭 검증
         if (!board.getId().equals(detail.boardId())) {
@@ -114,7 +138,7 @@ public class CommunityPostController {
         var board = boardLookupService.getActiveByCodeOrThrow(boardCode);
 
         // ✅ 수정: false 대신 requesterId 전달
-        var detail = postUseCase.get(postId, requesterId);
+        var detail = postUseCase.get(postId, requesterId, false);
 
         if (!board.getId().equals(detail.boardId())) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
@@ -134,7 +158,7 @@ public class CommunityPostController {
         var board = boardLookupService.getActiveByCodeOrThrow(boardCode);
 
         // ✅ 수정: false 대신 requesterId 전달
-        var detail = postUseCase.get(postId, requesterId);
+        var detail = postUseCase.get(postId, requesterId, false);
 
         if (!board.getId().equals(detail.boardId())) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
