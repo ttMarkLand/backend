@@ -57,9 +57,6 @@ public class SettlementService {
     }
 
 
-
-
-
     /**
      * 1. 정산 데이터 생성 (배치 또는 관리자 수동 실행)
      * 특정 년/월의 매출을 집계하여 정산 레코드를 생성합니다.
@@ -85,8 +82,7 @@ public class SettlementService {
             // 2. 금액 계산
             BigDecimal totalSales = agg.getTotalAmount(); // 총 판매액
             BigDecimal feeAmount = totalSales.multiply(PLATFORM_FEE_RATE).divide(BigDecimal.valueOf(100)); // 수수료
-            BigDecimal taxAmount = totalSales.subtract(feeAmount).multiply(TAX_RATE).divide(BigDecimal.valueOf(100)); // 원천징수세 (매출-수수료 기준일 경우)
-            // *정책에 따라 세금 계산 방식은 달라질 수 있습니다 (여기선 (매출-수수료) * 3.3% 로 가정)*
+            BigDecimal taxAmount = totalSales.subtract(feeAmount).multiply(TAX_RATE).divide(BigDecimal.valueOf(100));
 
             BigDecimal payoutAmount = totalSales.subtract(feeAmount).subtract(taxAmount);
 
