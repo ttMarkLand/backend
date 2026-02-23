@@ -247,7 +247,7 @@ public class AttService {
                 long max = 300L * 1024 * 1024;
                 if (fileSizeBytes > max) throw new BusinessException(ErrorCode.BAD_REQUEST, "intro video too large");
 
-                // ✅ intro는 무조건 영상이니까 durationSec 필수
+                // intro는 무조건 영상이니까 durationSec 필수
                 if (durationSec == null || durationSec <= 0) {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "durationSec is required for intro video");
                 }
@@ -319,7 +319,7 @@ public class AttService {
         }
     }
 
-    // 추가 메소드
+
     /**
      * S3 key를 staging/... -> upload/... 로 이동
      * - COPY는 즉시 수행(커밋 전에 upload 객체 존재 보장)
@@ -334,20 +334,22 @@ public class AttService {
         }
 
         String uploadKey = "upload/" + stagingKey.substring("staging/".length());
-        String copySource = bucket + "/" + SdkHttpUtils.urlEncodeIgnoreSlashes(stagingKey);
 
-        // 1) COPY는 커밋 전에 반드시 성공해야 함 (DB가 uploadKey를 가리키는데 객체가 없으면 안 됨)
+        // 1) COPY는 커밋 전에 반드시 성공해야 함
         try {
             s3Client.copyObject(CopyObjectRequest.builder()
-                    .copySource(copySource)
+                    .sourceBucket(bucket)
+                    .sourceKey(stagingKey)
                     .destinationBucket(bucket)
                     .destinationKey(uploadKey)
                     .build());
         } catch (Exception e) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "s3 copy failed: " + stagingKey);
+            // 가능하면 원인도 남겨라 (디버깅할 때 지옥 방지)
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR,
+                    "s3 copy failed: " + stagingKey + " -> " + uploadKey + " / " + e.getMessage());
         }
 
-        // 2) DELETE는 afterCommit에 best-effort (트랜잭션 롤백되면 실행 안 됨)
+        // 2) DELETE는 afterCommit에 best-effort
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -358,20 +360,19 @@ public class AttService {
                                 .key(stagingKey)
                                 .build());
                     } catch (Exception ignore) {
-                        // best-effort: 실패해도 uploadKey는 존재하므로 "유실"은 아니고 "중복"만 남음
+                        // best-effort
                     }
                 }
             });
         } else {
-            // 트랜잭션 밖에서 호출되는 경우: 그냥 즉시 삭제
             try {
                 s3Client.deleteObject(DeleteObjectRequest.builder()
                         .bucket(bucket)
                         .key(stagingKey)
                         .build());
             } catch (Exception e) {
-                // 여기서 던질지/무시할지는 정책 선택. 일단 내부오류로 던짐.
-                throw new BusinessException(ErrorCode.INTERNAL_ERROR, "s3 delete failed: " + stagingKey);
+                throw new BusinessException(ErrorCode.INTERNAL_ERROR,
+                        "s3 delete failed: " + stagingKey + " / " + e.getMessage());
             }
         }
 

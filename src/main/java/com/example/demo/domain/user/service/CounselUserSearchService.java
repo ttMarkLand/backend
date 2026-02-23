@@ -29,7 +29,6 @@ public class CounselUserSearchService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "email 또는 address 중 하나는 필수입니다.");
         }
 
-        // address는 LIKE 검색이라 너무 짧으면 풀스캔 위험 -> 최소 길이 제한 권장
         if (normalizedAddress != null && normalizedAddress.length() < 2) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "address 검색어는 2자 이상 입력하세요.");
         }
@@ -38,7 +37,6 @@ public class CounselUserSearchService {
         try {
             roleUser = ROLE.valueOf("ROLE_USER");
         } catch (IllegalArgumentException e) {
-            // roles.code 값/enum 불일치면 여기서 바로 터져서 원인 파악 가능
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "ROLE enum에 ROLE_USER가 없습니다. roles.code/ROLE enum 값을 확인하세요.");
         }
 

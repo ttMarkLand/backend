@@ -3,6 +3,7 @@ package com.example.demo.domain.board.cotroller;
 import com.example.demo.base.exception.BusinessException;
 import com.example.demo.base.exception.ErrorCode;
 import com.example.demo.domain.auth.JWT.CustomUserDetails;
+import com.example.demo.domain.board.dto.BoardDtos;
 import com.example.demo.domain.board.dto.BoardDtos.CommentCreateReq;
 import com.example.demo.domain.board.dto.BoardDtos.CommentItemRes;
 import com.example.demo.domain.board.service.CommentService;
@@ -44,9 +45,10 @@ public class BoardCommentController {
             @PathVariable String boardCode,
             @PathVariable Long postId,
             @PathVariable Long commentId,
+            @RequestBody @Valid BoardDtos.CommentUpdateReq req,
             @AuthenticationPrincipal CustomUserDetails user
     ) {
         if (user == null) throw new BusinessException(ErrorCode.UNAUTHORIZED, "login required");
-        commentService.delete(boardCode, postId, commentId, user.getId());
+        commentService.update(boardCode, postId, commentId, req, user.getId());
     }
 }

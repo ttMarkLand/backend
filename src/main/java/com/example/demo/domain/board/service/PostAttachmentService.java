@@ -15,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
@@ -31,6 +33,7 @@ public class PostAttachmentService {
     private final PostAttCommandRepository postAttCommandRepository;
     private final PostAttRepository postAttRepository;
     private final S3Presigner s3Presigner;
+    private final S3Client s3Client; // 추가 (삭제용)
     private final AttService attService;
 
     @Value("${aws.s3.bucket}")
@@ -67,15 +70,14 @@ public class PostAttachmentService {
         validateBoardAttachment(contentType, req.originalFileName());
 
         String safeName = sanitizeFileName(req.originalFileName());
-        // ✅ s3_key 255 제한 방어: 파일명 길이 truncate
         safeName = truncateFileName(safeName, 140);
 
         String uuid = UUID.randomUUID().toString().replace("-", "");
-        String s3Key = "staging/" + userId + "/bp/" + uuid + "_" + safeName; // 짧게
+        String s3Key = "staging/" + userId + "/bp/" + uuid + "_" + safeName;
 
         UploadStagingFile saved = uploadStagingFileRepository.save(
                 UploadStagingFile.builder()
-                        .userId(userId)
+                        .userId(userId) // UploadStagingFile builder 파라미터 이름이 userId지만 내부는 uploadById에 세팅됨
                         .storageProvider(StorageProvider.S3)
                         .s3Key(s3Key)
                         .contentType(contentType)
@@ -101,7 +103,6 @@ public class PostAttachmentService {
         boolean isImage = contentType.toLowerCase(Locale.ROOT).startsWith("image/");
         String fileUrl = "/api/post-attachments/" + saved.getId() + "/file";
 
-        // ✅ post_attachment 임시 row 생성 (attachment_id = stagingId)
         postAttCommandRepository.insertTemp(
                 saved.getId(),
                 req.originalFileName(),
@@ -127,7 +128,7 @@ public class PostAttachmentService {
 
     @Transactional
     public void deleteStagingAndTempRow(Long attachmentId) {
-        // staging 삭제(기존 로직 재사용)
+        // staging 삭제(기존 로직 재사용) -> 보통 staging s3Key 삭제 포함
         attService.deleteStaging(attachmentId);
         // post_attachment 임시 row 삭제
         postAttCommandRepository.deleteById(attachmentId);
@@ -142,18 +143,41 @@ public class PostAttachmentService {
                 .distinct()
                 .toList();
 
-        List<UploadStagingFile> stagings = uploadStagingFileRepository.findAllById(ids);
+        // 1) post_attachment에 이미 존재하는지 먼저 확인 (idempotent)
+        Map<Long, PostAtt> attMap = new HashMap<>();
+        for (PostAtt a : postAttRepository.findAllById(ids)) {
+            attMap.put(a.getId(), a);
+        }
 
+        // 2) staging도 조회 (새로 업로드된 것들만 처리)
+        List<UploadStagingFile> stagings = uploadStagingFileRepository.findAllById(ids);
         Map<Long, UploadStagingFile> stagingMap = new HashMap<>();
         for (UploadStagingFile s : stagings) stagingMap.put(s.getId(), s);
 
-        for (int i = 0; i < ids.size(); i++) {
-            Long attachmentId = ids.get(i);
+        int sort = 0;
+        for (Long attachmentId : ids) {
 
+            PostAtt existing = attMap.get(attachmentId);
+
+            // 이미 finalize된 첨부면 스킵 (수정/재저장 시 핵심)
+            if (existing != null && Boolean.FALSE.equals(existing.getIsTemp())) {
+                // 다른 글에 붙은 첨부를 재사용하려는 시도는 차단
+                if (existing.getPostId() != null && !Objects.equals(existing.getPostId(), postId)) {
+                    throw new BusinessException(ErrorCode.FORBIDDEN, "attachment belongs to another post: " + attachmentId);
+                }
+
+                // 같은 글이면 그냥 sortOrder만 맞춰주고 스킵
+                existing.setPostId(postId);
+                existing.setSortOrder(sort++);
+                continue;
+            }
+
+            // temp row가 없으면 이상(attachToPost는 staging 기반이어야 함)
             UploadStagingFile staging = stagingMap.get(attachmentId);
             if (staging == null) {
                 throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "staging not found: " + attachmentId);
             }
+
             if (!Objects.equals(staging.getUploadById(), authorId)) {
                 throw new BusinessException(ErrorCode.FORBIDDEN, "attachment owner mismatch: " + attachmentId);
             }
@@ -161,10 +185,11 @@ public class PostAttachmentService {
                 throw new BusinessException(ErrorCode.CONFLICT, "attachment not uploaded yet: " + attachmentId);
             }
 
-            // staging -> upload 이동 (기존 move 로직 재사용)
+            // staging -> upload 이동
             String uploadKey = attService.moveStagingToUpload(staging.getS3Key());
 
-            boolean isImage = staging.getContentType() != null && staging.getContentType().toLowerCase(Locale.ROOT).startsWith("image/");
+            boolean isImage = staging.getContentType() != null
+                    && staging.getContentType().toLowerCase(Locale.ROOT).startsWith("image/");
             String checksum = staging.getChecksum();
             if (checksum != null && checksum.length() > 64) checksum = checksum.substring(0, 64);
 
@@ -174,12 +199,17 @@ public class PostAttachmentService {
                     uploadKey,
                     checksum,
                     isImage,
-                    i
+                    sort++
             );
 
             if (updated == 0) {
                 throw new BusinessException(ErrorCode.CONFLICT, "post_attachment row not found: " + attachmentId);
             }
+
+            // ✅ (선택) staging row 상태도 갱신해서 재처리 가능성 줄이기
+            staging.setS3Key(uploadKey);
+            staging.setStatus(UploadStagingStatus.UPLOADED); // enum에 없으면 너 enum에 맞춰 변경
+            // 저장은 JPA dirty checking으로 반영
         }
     }
 
@@ -196,6 +226,32 @@ public class PostAttachmentService {
                 ))
                 .toList();
     }
+
+    // 게시글 삭제 시 첨부(S3 포함) 같이 삭제
+    @Transactional
+    public void deleteAllByPostId(Long postId) {
+        if (postId == null) return;
+
+        List<PostAtt> atts = postAttRepository.findByPostIdOrderBySortOrderAsc(postId);
+        if (atts.isEmpty()) return;
+
+        for (PostAtt att : atts) {
+            deleteS3Quiet(att.getS3Key());
+        }
+
+        postAttRepository.deleteAll(atts);
+    }
+
+    private void deleteS3Quiet(String key) {
+        if (key == null || key.isBlank()) return;
+        try {
+            s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
+        } catch (Exception ignored) {
+            // 운영이면 log 권장
+        }
+    }
+
+    // ---------------- validation helpers ----------------
 
     private void validateBoardAttachment(String contentType, String originalFileName) {
         String ct = (contentType == null) ? "" : contentType.toLowerCase(Locale.ROOT);
@@ -221,7 +277,7 @@ public class PostAttachmentService {
                         || ct.equals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                         || ct.equals("text/plain")
                         || ct.equals("text/csv")
-                        || ct.equals("application/octet-stream"); // ext로 보완
+                        || ct.equals("application/octet-stream");
 
         if (!(mimeOk && (isImage || isDoc))) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "file type not allowed: " + contentType);
@@ -235,7 +291,6 @@ public class PostAttachmentService {
     private String truncateFileName(String name, int maxLen) {
         if (name == null) return "";
         if (name.length() <= maxLen) return name;
-        // 확장자 보존
         int dot = name.lastIndexOf('.');
         if (dot > 0 && dot < name.length() - 1) {
             String base = name.substring(0, dot);

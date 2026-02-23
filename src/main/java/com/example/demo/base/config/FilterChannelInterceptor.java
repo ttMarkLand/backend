@@ -205,7 +205,7 @@ public class FilterChannelInterceptor implements ChannelInterceptor {
             // -------------------------
             if (StompCommand.SEND.equals(cmd)) {
 
-                // ✅ 공통 SEND: /app/chat/send/{roomId}
+                // 공통 SEND: /app/chat/send/{roomId}
                 if (dest.startsWith("/app/chat/send/")) {
                     String roomIdStr = dest.substring("/app/chat/send/".length()).trim();
                     Long roomId;
@@ -217,7 +217,6 @@ public class FilterChannelInterceptor implements ChannelInterceptor {
 
                     ChatSessionAccessView view = chatSessionAccessService.mustGetAccessView(roomId);
 
-                    // 여기서는 "권한"만 확인. startedAt 체크는 Controller에서 errors로 안내하는 게 UX가 좋음.
                     if (isCounselor) {
                         if (!chatSessionAccessService.canCounselorSubscribe(view, myUserId)) {
                             throw new MessageDeliveryException("상담사에게 배정되지 않은 방입니다. roomId=" + roomId);

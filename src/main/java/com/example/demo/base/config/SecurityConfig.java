@@ -1,5 +1,6 @@
 package com.example.demo.base.config;
 
+
 import com.example.demo.domain.auth.JWT.JWTAuthenticationFilter;
 import com.example.demo.domain.auth.Handler.OAuth2LoginSuccessHandler;
 import org.springframework.context.annotation.Bean;
@@ -74,8 +75,13 @@ public class SecurityConfig {
                                                                 "/api/community/boards/**")
                                                 .permitAll()
 
-                                                // 소셜 로그인 공개
-                                                .requestMatchers("/api/auth/social/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/boards/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/post-attachments/presign-view").permitAll()
+                        .requestMatchers(new AntPathRequestMatcher("/api/post-attachments/**/file", "GET")).permitAll()
+                        .requestMatchers(new AntPathRequestMatcher("/api/boards/**/comments", "GET")).permitAll()
+
+                        // 소셜 로그인 공개
+                        .requestMatchers(new AntPathRequestMatcher("/api/auth/api/boards/**/comments/social/**")).permitAll()
 
                                                 .requestMatchers("/chatTalk/admin/**")
                                                 .hasAnyAuthority("ROLE_ADMIN_COUNSEL", "ROLE_ADMIN_MASTER")

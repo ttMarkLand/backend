@@ -109,6 +109,10 @@ public class BoardDtos {
             Boolean isAnswer // QNA에서만 의미
     ) {}
 
+    public record CommentUpdateReq(
+            @NotBlank String content
+    ) {}
+
     public record CommentItemRes(
             Long commentId,
             Long authorId,

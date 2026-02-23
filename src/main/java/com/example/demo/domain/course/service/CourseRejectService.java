@@ -12,6 +12,7 @@ import com.example.demo.domain.course.repository.CourseAttRepository;
 import com.example.demo.domain.course.repository.CourseRepository;
 import com.example.demo.domain.course.repository.CourseRequestRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -20,6 +21,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.List;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class CourseRejectService {
 
@@ -70,7 +72,8 @@ public class CourseRejectService {
                     try {
                         attDeleteService.delete(key);
                     } catch (Exception e) {
-                        // TODO: 로그 남기기
+                        log.error("S3 delete failed afterCommit. courseId={}, processedById={}, s3Key={}",
+                                courseId, id, key, e);
                     }
                 }
             }

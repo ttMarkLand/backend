@@ -47,7 +47,7 @@ public class OrderPrepareCourseService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.COURSE_NOT_FOUND));
 
         if (userEntitlementAccessRepository.findByCourseIdAndUserId(course.getId(), userId).isPresent()) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "already purchased");
+            throw new BusinessException(ErrorCode.COURSE_ALREADY_OWNED);
         }
 
         Long totalAmount = course.getPrice();
@@ -56,8 +56,8 @@ public class OrderPrepareCourseService {
         }
 
         Long couponId = req.couponId();
-        Long discountPercent = 0L;
-        Long discountAmount = 0L;
+        long discountPercent = 0L;
+        long discountAmount = 0L;
 
         if (couponId != null) {
             LocalDateTime now = LocalDateTime.now();
